@@ -692,7 +692,7 @@ setDiff(diff);updSoundBtn();
 /* ================== ONLINE (Supabase) ================== */
 const SB_URL='https://azptytqxijtrlumxowrm.supabase.co';
 const SB_KEY='sb_publishable_OFMpmcKe5l6MbyGqRa4xgQ_Y1vvgH5V';
-const APP_VERSION='1.9';
+const APP_VERSION='1.10';
 /* ---- PRO (Whop) ---- */
 const FREE_CASES=['sara'],FREE_EXAMS=['ex_as'];
 const WHOP_MONTHLY_URL='https://whop.com/checkout/plan_lvmRqqocbE1Co';
@@ -1522,8 +1522,8 @@ function drawLines(){
 function activeChips(){
   const ch=[];
   const add=(n,rm)=>ch.push(`<span class="chip">${n}${rm?`<button onclick="${rm}">✕</button>`:''}</span>`);
-  if(G.airway==='ett'||G.airway==='esoph') add('ETT in situ','extubate()');
-  if(G.airway==='lma') add('LMA in situ','extubate()');
+  if(G.airway==='ett'||G.airway==='esoph') add('ETT in situ','askExtubate()');
+  if(G.airway==='lma') add('LMA in situ','askExtubate()');
   if(G.airway==='fona') add('Front-of-neck tube','');
   if(G.mask) add('O₂ mask','G.mask=false;G.bmv=false;renderSheet()');
   if(G.bmv) add('Bagging','G.bmv=false;renderSheet()');
@@ -1542,7 +1542,9 @@ function toolsHTML(){
     h+=`<div class="grpT">${g}</div><div class="grid3">`+TOOLS.filter(t=>t.g===g).map(t=>{
       const used=(G.mon[t.id])||accDone(t.id);
       const hot=(t.id==='circuit'&&G.disconnected)||(t.id==='defib'&&isShockable())||(t.id==='cpr'&&isArrest()&&!G.cpr);
-      return `<button class="tool ${used?'used':''} ${hot?'hot':''}" onclick="pickTool('${t.id}')"><i>${t.i}</i>${t.n}</button>`}).join('')+'</div>';
+      return `<button class="tool ${used?'used':''} ${hot?'hot':''}" onclick="pickTool('${t.id}')"><i>${t.i}</i>${t.n}</button>`}).join('')
+      +(g==='Airway'?(()=>{const on=['ett','esoph','lma'].includes(G.airway),ready=on&&G.phase>=4&&G.depth<0.28&&G.par<0.1;
+        return `<button class="tool ${ready?'hot':''}" ${on?'':'disabled style="opacity:.4"'} onclick="askExtubate()"><i>⏏️</i>${G.airway==='lma'?'Remove LMA':'Extubate'}</button>`})():'')+'</div>';
   }
   return h;
 }
@@ -1640,7 +1642,7 @@ function computeHint(){
   if(G.phase===4){
     if(G.sevoDial>0||pumpRunning('propInf')) return `Surgery is done: turn the <b>sevoflurane off</b> / stop TIVA.`;
     if(G.par>0.1){const benzy=E('atra')+E('cis')+E('panc')>0.005;return benzy?`Reverse with <b>neostigmine 0.05 mg/kg + glycopyrrolate</b> — only once TOF shows ≥2 twitches (now ${tofTxt()}). Sugammadex won't work for this relaxant.`:`Reverse the block: <b>sugammadex 2 mg/kg</b> (TOF ≥2) or 4 mg/kg if deeper (now ${tofTxt()}).`;}
-    if(G.airway==='ett'||G.airway==='lma') return G.depth<0.28?`Awake and breathing — <b>extubate</b> now (Tools → ✕ on ETT), then O₂ mask.`:`Wait until the patient is awake (eyes open) and breathing before extubating. Don't extubate in the light "stage 2" — laryngospasm risk.`;
+    if(G.airway==='ett'||G.airway==='lma') return G.depth<0.28?`Awake and breathing — <b>extubate</b> now (Tools → ⏏️ Extubate), then O₂ mask.`:`Wait until the patient is awake (eyes open) and breathing before extubating. Don't extubate in the light "stage 2" — laryngospasm risk.`;
     return `Give O₂ by face mask and get ready to transfer.`;
   }
   if(G.phase===5) return G.painScore>3?`Patient is in pain — give <b>fentanyl 0.5–1 mcg/kg</b> or paracetamol.`:`All good — hand over to the PACU nurse.`;
@@ -1821,6 +1823,11 @@ function airwayIrritation(p){
 function doFona(){
   G.airway='fona';G.mask=false;G.bmv=false;G.flags.fona=true;G.flags.fonaJustified=G.spo2<85&&(G.sc.failed>=2||G.lsp>0.5);
   say('Front-of-neck airway placed — connect ventilator','warn');
+}
+function askExtubate(){
+  if(!['ett','esoph','lma'].includes(G.airway)) return;
+  const what=G.airway==='lma'?'remove the LMA':'extubate';
+  showModal(`<h2>${G.airway==='lma'?'Remove the LMA?':'Extubate?'}</h2><p>Are you sure you want to ${what}?</p><div class="row"><button class="btn" onclick="hideModal()">No</button><button class="btn primary" onclick="hideModal();extubate();closeSheet&&closeSheet()">Yes, ${what}</button></div>`);
 }
 function extubate(){
   const was=G.airway;
