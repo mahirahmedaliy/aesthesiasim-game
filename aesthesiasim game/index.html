@@ -194,6 +194,9 @@ h1,h2,h3{margin:0}
 #ibar .m{position:absolute;top:-2px;bottom:-2px;width:5px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
 /* account / online */
 .acct{position:absolute;top:12px;right:12px;left:12px;display:flex;justify-content:flex-end}
+#supportFab{position:absolute;left:14px;bottom:14px;width:42px;height:42px;border-radius:50%;border:1px solid #2d4a52;background:#12252b;color:#9fe7dc;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:3;box-shadow:0 4px 14px #0006}
+#supportFab:active{background:#1b3940}
+#supportFab svg{width:20px;height:20px}
 .acct button{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-size:12.5px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acct button b{color:var(--teal)}
 .field{display:flex;flex-direction:column;gap:5px;margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
@@ -311,6 +314,7 @@ h1,h2,h3{margin:0}
     <button class="btn" onclick="showHelp()">❓  How to play</button>
     <button class="btn" id="sndBtn" onclick="toggleSound()">🔊  Sound: On</button>
   </div>
+  <button id="supportFab" onclick="showSupport()" aria-label="Customer support" title="Customer support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
 </section>
 
 <!-- CASES -->
@@ -692,7 +696,7 @@ setDiff(diff);updSoundBtn();
 /* ================== ONLINE (Supabase) ================== */
 const SB_URL='https://azptytqxijtrlumxowrm.supabase.co';
 const SB_KEY='sb_publishable_OFMpmcKe5l6MbyGqRa4xgQ_Y1vvgH5V';
-const APP_VERSION='1.10';
+const APP_VERSION='1.11';
 /* ---- PRO (Whop) ---- */
 const FREE_CASES=['sara'],FREE_EXAMS=['ex_as'];
 const WHOP_MONTHLY_URL='https://whop.com/checkout/plan_lvmRqqocbE1Co';
@@ -1656,8 +1660,20 @@ function menuHTML(){
   <button class="btn" onclick="cycleSpeed();renderSheet()">⏩ Speed: ${G.speed}×</button>
   <button class="btn" onclick="toggleSound();renderSheet()">${soundOn?'🔊 Sound on':'🔇 Sound off'}</button>
   <button class="btn" onclick="showHelp()">❓ How to play</button>
+  <button class="btn" onclick="showSupport()">✉️ Customer support</button>
   <button class="btn" onclick="startGame(curCaseIdx)">↻ Restart case</button>
   <button class="btn danger" onclick="confirmQuit()">Quit to home</button></div>`;
+}
+const SUPPORT_EMAIL='nsjot29@gmail.com';
+function showSupport(){
+  const who=(typeof sbUser!=='undefined'&&sbUser&&sbUser.email)?sbUser.email:'';
+  const body=encodeURIComponent(`Hi AesthesiaSim support,\n\n(Describe your issue here)\n\n---\nAccount: ${who||'not signed in'}\nApp version: ${APP_VERSION}\nDevice: ${navigator.userAgent}`);
+  const href=`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('AesthesiaSim support')}&body=${body}`;
+  showModal(`<h2>Customer support</h2><p>Questions, payment or Pro access problems, bugs — email us and we'll get back to you.</p>
+   <p style="font-weight:700;font-size:16px;text-align:center;margin:10px 0;user-select:all">${SUPPORT_EMAIL}</p>
+   ${who?`<p class="muted" style="font-size:12px;text-align:center">Please email from <b>${esc(who)}</b> (your account) so we can find you.</p>`:''}
+   <div class="row"><button class="btn" onclick="navigator.clipboard&&navigator.clipboard.writeText(SUPPORT_EMAIL).then(()=>{this.textContent='Copied ✓'})">Copy email</button><a class="btn primary" style="text-align:center;text-decoration:none" href="${href}">Email us</a></div>
+   <div class="row" style="margin-top:4px"><button class="btn" onclick="hideModal()">Close</button></div>`);
 }
 function confirmQuit(){showModal(`<h2>Quit this case?</h2><p>Progress will be lost.</p><div class="row"><button class="btn" onclick="hideModal()">Stay</button><button class="btn danger" onclick="hideModal();G.running=false;setHum(false);show('home')">Quit</button></div>`);}
 function togglePause(){G.paused=!G.paused;renderSheet();note(G.paused?'⏸ Paused':'Resumed');}
