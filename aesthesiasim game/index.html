@@ -600,6 +600,13 @@ const ACC={hand:'Hand IV (18G)',foot:'Foot IV (20G)',cvc:'Central line (R IJ)'};
 const ACC_SHORT={hand:'Hand IV',foot:'Foot IV',cvc:'Central'};
 const ACC_CAP={hand:5400,foot:3600,cvc:3000}; // max mL/h by gravity
 DRUGS.dexInf={n:'Dexmedetomidine',u:'mcg/kg/h',pump:true,k:LN2/600};
+Object.assign(DRUGS,{
+ etomidate:{n:'Etomidate',u:'mg',cat:'Hypnotics',col:'#f7e08a',conc:'2 mg/mL · CVS-stable, adrenal suppression',rng:[0.2,0.3],pre:[0.1,0.2,0.3,0.4],step:2,k:LN2/140,ke0:0.18,pro:true},
+ thiopental:{n:'Thiopental',u:'mg',cat:'Hypnotics',col:'#f7e08a',conc:'25 mg/mL (2.5%) · barbiturate',rng:[3,5],pre:[2,3,4,5,6],step:25,k:LN2/270,ke0:0.16,pro:true},
+ methohex:{n:'Methohexital',u:'mg',cat:'Hypnotics',col:'#f7e08a',conc:'10 mg/mL · short barbiturate',rng:[1,1.5],pre:[0.5,1,1.5,2],step:10,k:LN2/170,ke0:0.18,pro:true},
+ dexmed:{n:'Dexmedetomidine (load)',u:'mcg',cat:'Hypnotics',col:'#7fd0c8',conc:'4 mcg/mL · α2 sedation, load over 10 min',rng:[0.5,1],pre:[0.25,0.5,1],step:4,k:LN2/400,ke0:0.035,pro:true},
+ miva:{n:'Mivacurium',u:'mg',cat:'Muscle relaxants',col:'#ff6b6b',conc:'2 mg/mL · SHORT-acting, ~15–20 min, histamine',rng:[0.15,0.25],pre:[0.07,0.15,0.2,0.25],step:1,k:LN2/120,ke0:0.009,nmb:true,pro:true}
+});
 DRUGS.furosemide={n:'Furosemide',u:'mg',cat:'Other',col:'#e9eef2',conc:'10 mg/mL · diuretic',rng:[0.1,0.5],pre:[0.1,0.25,0.5],step:5,k:LN2/600,ke0:0.05};
 const DCATS=['Hypnotics','Opioids','Muscle relaxants','Reversal','Vasopressors','Cardiovascular & obstetric','Emergency','Other'];
 
@@ -685,7 +692,7 @@ setDiff(diff);updSoundBtn();
 /* ================== ONLINE (Supabase) ================== */
 const SB_URL='https://azptytqxijtrlumxowrm.supabase.co';
 const SB_KEY='sb_publishable_OFMpmcKe5l6MbyGqRa4xgQ_Y1vvgH5V';
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 /* ---- PRO (Whop) ---- */
 const FREE_CASES=['sara'],FREE_EXAMS=['ex_as'];
 const WHOP_MONTHLY_URL='https://whop.com/checkout/plan_lvmRqqocbE1Co';
@@ -1339,7 +1346,7 @@ function drugsHTML(){
   if(doseSel) return doseHTML();
   let h='';
   for(const cat of DCATS){
-    const ks=Object.keys(DRUGS).filter(k=>DRUGS[k].cat===cat);
+    const ks=Object.keys(DRUGS).filter(k=>DRUGS[k].cat===cat&&!(DRUGS[k].pro&&FREE_CASES.includes(C.id)));
     h+=`<div class="grpT">${cat}</div><div class="grid2">`+ks.map(k=>{const d=DRUGS[k];const tot=G.tot[k];return `<button class="tool drug" style="border-left-color:${d.col}" onclick="pickDrug('${k}')">${d.n}<small>${d.conc}${tot?` · given ${fmtDose(tot,d.u)}`:''}</small></button>`}).join('')+'</div>';
   }
   h+=rackHTML();
@@ -1673,12 +1680,13 @@ function giveDrug(k,amt){
   beep(1400,0.05,0.04);
   addLog(`${d.n} ${fmtDose(amt,d.u)}${d.fixed?'':` (${pk.toFixed(pk<0.1?3:2)} ${d.u}/kg)`}`,'info');
   note(`Applied ${d.n} ${fmtDose(amt,d.u)}`);
-  if(G.phase===0&&['propofol','ketamine','roc','sux','vec','atra','cis','panc','fentanyl'].includes(k)) G.flags.monBeforeInd=G.flags.monBeforeInd??(G.mon.ecg&&G.mon.nibp&&G.mon.spo2);
-  if(!d.instant){G.d[k].a+=pk;}
+  if(G.phase===0&&['propofol','ketamine','etomidate','thiopental','methohex','roc','sux','vec','atra','cis','panc','miva','fentanyl'].includes(k)) G.flags.monBeforeInd=G.flags.monBeforeInd??(G.mon.ecg&&G.mon.nibp&&G.mon.spo2);
+  if(k==='dexmed'){G.dexLoad={rem:((G.dexLoad&&G.dexLoad.rem)||0)+pk,rate:Math.max(pk/600,((G.dexLoad&&G.dexLoad.rate)||0))};}
+  else if(!d.instant){G.d[k].a+=pk;}
   // instant & special effects
   switch(k){
     case 'sugammadex': {const rem=pk/8,remV=pk/80; G.d.roc.a=Math.max(0,G.d.roc.a-rem); G.d.roc.e=Math.max(0,G.d.roc.e-rem); G.d.vec.a=Math.max(0,G.d.vec.a-remV); G.d.vec.e=Math.max(0,G.d.vec.e-remV);
-      if(E('atra')+E('cis')+E('panc')>0.01){say('Sugammadex does NOT reverse atracurium, cisatracurium or pancuronium!','warn');G.flags.wrongReversal=true;}
+      if(E('atra')+E('cis')+E('panc')+E('miva')>0.01){say('Sugammadex does NOT reverse atracurium, cisatracurium, mivacurium or pancuronium!','warn');G.flags.wrongReversal=true;}
       if(G.airway!=='none') G.flags.reversed=true; break;}
     case 'neostig':
       if(G.parND>0.9){say('Neostigmine at deep block (TOF 0–1) — it can\'t reverse this. Wait for 2+ twitches.','warn');G.flags.neoDeep=true;}
@@ -1687,6 +1695,20 @@ function giveDrug(k,amt){
       G.flags.reversed=true; break;
     case 'atra': if(pk>=0.3){G.histT=50;addLog('Histamine release — flushing, BP dip','warn');if(C.asthma&&rnd()<0.35){G.bronchT=Math.max(G.bronchT,0.6);G.flags.bronchHad=true;setTimeout(()=>{if(G&&!G.ended)say('Wheeze after atracurium — histamine BRONCHOSPASM','crit')},2500);}} break;
     case 'panc': G.flags.panc=true; break;
+    case 'miva': if(pk>=0.15){G.histT=Math.max(G.histT,pk>=0.2?45:30);addLog('Mivacurium — histamine release: flushing, BP dip (give large doses slowly)','warn');if(C.asthma&&rnd()<0.3){G.bronchT=Math.max(G.bronchT,0.55);G.flags.bronchHad=true;setTimeout(()=>{if(G&&!G.ended)say('Wheeze after mivacurium — histamine BRONCHOSPASM','crit')},2500);}} break;
+    case 'etomidate':
+      if(pk>=0.15&&E('fentanyl')<0.3&&E('remiInf')<0.3&&E('midazolam')<0.01&&rnd()<0.6) setTimeout(()=>{if(G&&!G.ended)say('Myoclonic jerks after etomidate — pre-treat with an opioid or midazolam','warn')},1800);
+      if(C.sepsis){G.flags.etoSepsis=true;addLog('Etomidate in sepsis: a single dose suppresses cortisol synthesis (11β-hydroxylase) for 6–24 h','warn');}
+      if(pk>0.45) G.flags.etoOD=true; break;
+    case 'thiopental':
+      if(C.asthma&&rnd()<0.3){G.bronchT=Math.max(G.bronchT,0.55);G.flags.bronchHad=true;setTimeout(()=>{if(G&&!G.ended)say('Thiopental in an asthmatic — histamine release, BRONCHOSPASM','crit')},2500);}
+      if(pk>7) G.flags.thioOD=true; break;
+    case 'methohex':
+      if(pk>=0.8&&rnd()<0.35) setTimeout(()=>{if(G&&!G.ended)addLog('Methohexital — hiccups / twitching (excitatory effects)','info')},1500);
+      if(pk>2.5) G.flags.methoOD=true; break;
+    case 'dexmed':
+      say(`Dexmedetomidine ${fmtDose(amt,'mcg')} loading over 10 minutes`,'info');
+      if(pk>1.05) G.flags.dexOD=true; break;
     case 'calcium': G.flags.calcium=true; if(G.kPeak){G.kPeak=false;} say('Calcium chloride given — membrane stabilised','info'); break;
     case 'oxytocin': G.flags.oxy=true; if(G.bleedT>0&&G.flags.atony){G.bleedT=Math.min(G.bleedT,12);say('Oxytocin — uterus contracting, bleeding slowing','good');} if(amt>5){G.oxyT=30;say('Fast oxytocin bolus — hypotension and tachycardia!','warn');} else G.oxyT=8; if(!G.delivered) say('Oxytocin before delivery?! Wait for the baby','warn'); break;
     case 'naloxone': G.d.fentanyl.a*=0.15;G.d.fentanyl.e*=0.15;say('Opioid reversed with naloxone','info');break;
@@ -1974,6 +1996,7 @@ function physTick(dt){
       if(rnd()<0.03&&!g.pneumo){g.pneumo=0.03;addLog('(Iatrogenic pneumothorax from the central line)','bad');}}
   }
   // pharmacokinetics
+  if(g.dexLoad&&g.dexLoad.rem>0){const x=Math.min(g.dexLoad.rem,g.dexLoad.rate*dt);g.d.dexmed.a+=x;g.dexLoad.rem-=x;}
   for(const k in g.d){const d=DRUGS[k];if(d.instant||!d.k) continue;const s=g.d[k];
     if(d.pump){s.a*=Math.exp(-d.k*dt);s.e=s.a;continue;}
     s.e+=(s.a-s.e)*(1-Math.exp(-d.ke0*dt));s.a*=Math.exp(-d.k*dt);}
@@ -1987,11 +2010,12 @@ function physTick(dt){
   g.mac=g.sevoEt/C.mac;
   if(C.mh&&!g.mhOn&&g.sevoEt>0.3) triggerMH('sevo');
   // depth / analgesia / paralysis
-  const hyp=E('dexInf')/2+E('propofol')/1.0+E('ketamine')/0.9+E('midazolam')/0.12+g.mac*2.2;
+  const dexS=E('dexmed')/(E('dexmed')+0.6)*0.6; // α2 sedation has a ceiling: rousable, never alone a general anaesthetic
+  const hyp=E('dexInf')/2+dexS+E('propofol')/1.0+E('ketamine')/0.9+E('midazolam')/0.12+E('etomidate')/0.15+E('thiopental')/2.0+E('methohex')/0.75+g.mac*2.2*(1+0.35*Math.min(1,E('dexmed')/0.5));
   g.depth=hyp/(1+hyp);
-  g.op=E('fentanyl')/1.5+E('remiInf')+E('ketamine')*0.4;
+  g.op=E('fentanyl')/1.5+E('remiInf')+E('ketamine')*0.4+Math.min(0.35,E('dexmed')*0.3);
   const neoN=clamp(E('neostig')/0.045,0,1.2);
-  const nd=(E('roc')/0.3+E('vec')/0.05+E('atra')/0.25+E('cis')/0.075+E('panc')/0.05)*(C.magnesium?1.35:1);
+  const nd=(E('roc')/0.3+E('vec')/0.05+E('atra')/0.25+E('cis')/0.075+E('panc')/0.05+E('miva')/0.08)*(C.magnesium?1.35:1);
   g.parND=clamp(nd,0,1.6);
   g.par=clamp(E('sux')/0.7+Math.max(0,Math.min(nd,1.6)-0.65*neoN),0,1);
   const analg=clamp(g.op/(g.op+0.55)+g.mac*0.25,0,0.97);
@@ -2132,10 +2156,11 @@ function physTick(dt){
   let mapT=C.map0*volF-E('propofol')*15*C.sens-g.mac*13*C.sens+E('ketamine')*9+g.resp*30*(C.preeclampsia?1.8:1)
     +E('ephedrine')*120+E('phenylephrine')*14+E('norInf')*22+E('adrenaline')*35-g.anaph*52
     +(g.paco2>55?(g.paco2-55)*0.3:0)-(g.depth>0.82?10:0)+anx*6+(g.mh*15)-(g.histT>0?14*g.histT/50:0)-E('dexInf')*6
+    -E('etomidate')/0.15*1.5*C.sens-E('thiopental')/2.0*13*C.sens-E('methohex')/0.75*11*C.sens+g.d.dexmed.a*22-E('dexmed')*14
     +g.clamp*38-g.reperf*32-g.pneumo*38-E('gtn')*25-E('labetalol')*120-(g.oxyT>0?18*g.oxyT/30:0)
     -(C.pregnant&&!g.delivered&&!g.tilt&&g.depth>0.4?14:0)+(C.magnesium?-4:0);
   let hrT=C.hr0+g.resp*32-g.op*5+E('ketamine')*12+E('ephedrine')*150-E('phenylephrine')*12+E('atropine')*3000+E('adrenaline')*28
-    +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
+    +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+E('thiopental')/2.0*12+E('methohex')/0.75*14-E('dexmed')*18+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
   hrT-=g.vagal*48*(1-clamp(E('atropine')*120,0,1));
   if(g.spo2d<86&&g.spo2d>=65) hrT+=(86-g.spo2d)*1.1;
   if(g.spo2d<65) hrT-=(65-g.spo2d)*2.6;
@@ -2206,7 +2231,7 @@ function physTick(dt){
     else if(!g.nibpPending&&g.t>g.nibpNext&&g.nibpNext>0) measureNibp(false);
   }
   // induction marker
-  if(g.inductedAt==null&&g.depth>0.5){g.inductedAt=g.t;g.flags.preoxS=g.S;g.flags.artAtInd=!!g.mon.art;g.flags.mapPreInd=g.map;g.flags.indProp=(g.tot.propofol||0)/C.wt;g.flags.indKet=!!g.tot.ketamine;g.flags.norAtInd=pumpRunning('norInf');}
+  if(g.inductedAt==null&&g.depth>0.5){g.inductedAt=g.t;g.flags.preoxS=g.S;g.flags.artAtInd=!!g.mon.art;g.flags.mapPreInd=g.map;g.flags.indProp=(g.tot.propofol||0)/C.wt;g.flags.indKet=!!g.tot.ketamine;g.flags.indEto=!!g.tot.etomidate;g.flags.indBarb=!!(g.tot.thiopental||g.tot.methohex);g.flags.norAtInd=pumpRunning('norInf');}
   // series
   if(!g.lastSeries||g.t-g.lastSeries>=2){g.lastSeries=g.t;g.series.push([g.t,g.spo2d,g.map,g.hr,g.etco2]);}
   // phases
@@ -2461,6 +2486,11 @@ function endCase(died){
   if(g.flags.reversed) add(true,20,'Reversed neuromuscular block before extubation');
   if(g.flags.surgEarly) add(false,100,null,'Called the surgeon before the patient was asleep 😬');
   if(g.flags.propOD) add(false,40,null,'Propofol overdose (>3 mg/kg)');
+  if(g.flags.etoOD) add(false,30,null,'Etomidate overdose (>0.45 mg/kg)');
+  if(g.flags.dexOD) add(false,15,null,'Dexmedetomidine load above 1 mcg/kg — bradycardia and hypotension risk');
+  if(g.flags.thioOD) add(false,40,null,'Thiopental overdose (>7 mg/kg)');
+  if(g.flags.methoOD) add(false,30,null,'Methohexital overdose (>2.5 mg/kg)');
+  if(g.flags.etoSepsis) add(false,10,null,'Etomidate in septic shock — adrenal suppression (ketamine is usually preferred)');
   if(g.flags.adrenOD) add(false,80,null,'Arrest-dose adrenaline in a perfusing patient');
   if(g.flags.badShock) add(false,80,null,'Defibrillated a patient with a pulse');
   if(g.flags.ponv) add(true,20,'PONV prophylaxis given');
@@ -2472,7 +2502,7 @@ function endCase(died){
   if(g.flags.pressorCvc) add(true,30,'Vasopressor infusion through a central line');
   if((g.sc.periph||0)>300) add(false,30,null,`Vasopressor infusion ran peripherally for ${fmtT(g.sc.periph)} — use a central line`);
   if(g.flags.overload) add(false,40,null,'Fluid overload — watch your infusion rates');
-  if(C.vol0){add(g.flags.indKet||(g.flags.indProp!=null&&g.flags.indProp<=1.2),50,'Gentle induction for a shocked patient (ketamine / reduced propofol)','Full-dose propofol induction in haemorrhagic shock');
+  if(C.vol0){add((g.flags.indKet||g.flags.indEto||(g.flags.indProp!=null&&g.flags.indProp<=1.2))&&!g.flags.indBarb,50,'Gentle induction for a shocked patient (ketamine / etomidate / reduced propofol)',g.flags.indBarb?'Barbiturate induction in haemorrhagic shock — vasodilation and myocardial depression':'Full-dose propofol induction in haemorrhagic shock');
     add(!!g.flags.blood,40,'Transfused blood for major haemorrhage','No blood given despite major haemorrhage');}
   if(C.highK) add(!g.flags.suxK,120,'Avoided suxamethonium with K⁺ 6.1','Suxamethonium with K⁺ 6.1 — causes hyperkalaemic cardiac arrest');
   if(g.flags.kArrest) add(!!g.flags.calcium,40,'Gave calcium for hyperkalaemic arrest','No calcium in a hyperkalaemic arrest');
