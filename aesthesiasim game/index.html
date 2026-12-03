@@ -122,6 +122,9 @@ h1,h2,h3{margin:0}
 #lineLayer{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
 .pump{position:relative}
 .pump .port{position:absolute;right:-3px;top:13px;width:6px;height:8px;border-radius:2px;background:#6b8a99;border:1px solid #3e5866}
+.drillList{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.drillCard{display:flex;gap:10px;align-items:center;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--text);font:inherit}
+.drillCard .av{flex:0 0 auto}.drillCard b{display:block;font-size:14.5px}.drillCard small{color:var(--muted);font-size:12px}
 #eblBtn{position:absolute;right:14px;bottom:10px;z-index:4;font-size:12px;padding:7px 10px;border-radius:9px;background:#3a161b;border:1px solid #a8434e;color:#ffc4ca;font-weight:700}
 .eblRow{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:13.5px}.eblRow b{white-space:nowrap}.eblRow.tot{font-size:14.5px;color:#ffc4ca}
 .eblBtns .btn{white-space:nowrap;padding:8px 10px;font-size:12.5px;flex:1}
@@ -311,6 +314,7 @@ h1,h2,h3{margin:0}
     <button class="btn primary" onclick="openCases()">▶  Play</button>
     <button class="btn" style="border-color:#3a6b6a;color:#bff5ec" onclick="openExams()">🩺  Clinical exam · CVS</button>
     <button class="btn" style="border-color:#5a4a8a;color:#d9ccff" onclick="openIntubation()">🫁  Intubation practice</button>
+    <button class="btn" style="border-color:#8a3a44;color:#ffc4ca" onclick="openDrills()">🚨  Crisis drills</button>
     <button class="btn" id="upgradeBtn" style="background:linear-gradient(90deg,#3a2f0a,#3a240a);border-color:#8a6a1a;color:#f5d77a" onclick="showUpgrade()">⭐  Go Pro — unlock all cases</button>
     <button class="btn" onclick="openBoard()">🏆  Leaderboard</button>
     <button class="btn" onclick="openStats()">📊  My stats</button>
@@ -587,6 +591,11 @@ const DRUGS={
 };
 Object.assign(DRUGS,{
  gtn:{n:'GTN (nitroglycerin)',u:'mcg',cat:'Cardiovascular & obstetric',col:'#c39bff',conc:'100 mcg/mL',rng:[0.5,1.5],pre:[0.5,1,2],step:10,k:LN2/90,ke0:0.2},
+ esmolol:{n:'Esmolol',u:'mg',cat:'Cardiovascular & obstetric',col:'#b38cff',conc:'10 mg/mL · ultra-short β-blocker',rng:[0.5,1],pre:[0.25,0.5,1],step:10,k:LN2/540,ke0:0.2},
+ propranolol:{n:'Propranolol',u:'mg',cat:'Cardiovascular & obstetric',col:'#a37cf0',conc:'1 mg/mL · give 1 mg increments',rng:[0.01,0.02],pre:[0.0143,0.0286],step:1,k:LN2/14400,ke0:0.04},
+ hydrocortisone:{n:'Hydrocortisone',u:'mg',cat:'Emergency',col:'#ffd27f',conc:'100 mg vial',rng:[1.4,3],pre:[1.43,2.86],step:50,instant:true},
+ ptu:{n:'Propylthiouracil (PTU)',u:'mg',cat:'Emergency',col:'#ffe0a8',conc:'50 mg tablets · crushed, via NG tube',rng:[7,14],pre:[7.1,14.3],step:50,instant:true,noIV:true},
+ iodine:{n:"Lugol's iodine",u:'mg',cat:'Emergency',col:'#e8c66a',conc:'≈6 mg/drop · via NG, AFTER the PTU',rng:[0.5,1],pre:[0.5,0.9],step:6,instant:true,noIV:true},
  labetalol:{n:'Labetalol',u:'mg',cat:'Cardiovascular & obstetric',col:'#c39bff',conc:'5 mg/mL',rng:[0.1,0.3],pre:[0.07,0.15,0.3],step:5,k:LN2/600,ke0:0.05},
  calcium:{n:'Calcium chloride 10%',u:'mg',cat:'Cardiovascular & obstetric',col:'#e9eef2',conc:'100 mg/mL',rng:[10,20],pre:[5,10,20],step:100,instant:true},
  oxytocin:{n:'Oxytocin',u:'IU',cat:'Cardiovascular & obstetric',col:'#ffd1f0',conc:'5 IU/mL — give slowly',fixed:true,rng:[3,5],pre:[3,5,10],step:1,instant:true}
@@ -1133,12 +1142,13 @@ function openPreop(i){
 function pickPre(k,v,el){preopSel[k]=v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));el.classList.add('on');updEnter();}
 function updEnter(){const ok=preopSel.asa&&preopSel.airway;$('#enterOR').style.opacity=ok?1:.5;$('#enterOR').textContent=ok?'Enter theatre →':'Complete your assessment';}
 function enterOR(){if(!(preopSel.asa&&preopSel.airway)) return; if(caseLocked(CASES[curCaseIdx].id)){showUpgrade();return;} initAudio(); startGame(curCaseIdx);}
-function retryCase(){openPreop(curCaseIdx);}
+function retryCase(){if(C&&C.drill){startDrill(curDrill);return;}openPreop(curCaseIdx);}
+function restartCase(){if(C&&C.drill){startDrill(curDrill);return;}startGame(curCaseIdx);}
 
 /* ================== GAME INIT ================== */
 function newDrugState(){const d={};for(const k in DRUGS) d[k]={a:0,e:0};return d;}
-function startGame(i){
-  C=CASES[i];
+function startGame(i,caseObj){
+  C=caseObj||CASES[i];
   const D=DIFF[diff];
   G={t:0,running:true,paused:false,speed:1,phase:0,d:newDrugState(),tot:{},
     mon:{},iv:false,mask:false,bmv:false,jaw:false,cpr:false,cooling:false,airway:'none',
@@ -1179,6 +1189,151 @@ function startGame(i){
   show('game');G.running=true;setHum(true);
   lastFrame=performance.now();acc=0;
 }
+
+/* ================== CRISIS DRILLS ================== */
+const DRILLS=[
+ {id:'dr_mh',icon:'🔥',t:'Malignant hyperthermia',base:'michael',drill:'mh',
+  sub:'Rising EtCO₂, tachycardia and rigidity mid-operation',
+  brief:'Michael, 28, is 25 minutes into an ankle fixation under sevoflurane. He is intubated and ventilated, monitors and an IV are in place. His cousin once had a "bad reaction" to an anaesthetic. Watch the monitor and manage whatever happens.'},
+ {id:'dr_ts',icon:'🦋',t:'Thyroid storm',base:'sara',drill:'ts',
+  sub:'Fever, tachycardia, hypertension — untreated hyperthyroidism',
+  brief:'Sarah, 24, is under general anaesthesia for an urgent knee washout. Her mother later tells you she lost 8 kg in two months, has a tremor and a swollen neck, and never took her "thyroid tablets". Intubated, ventilated, monitored. Manage what happens next.'},
+ {id:'dr_lsp',icon:'😮‍💨',t:'Laryngospasm',base:'yonas',drill:'lsp',
+  sub:'Stridor then silence after extubation',
+  brief:'Jonah, 6, has just been extubated at the end of an adenotonsillectomy — a little too light. He makes a high-pitched noise, then his chest moves but no air goes in. Face mask, bag and drugs are ready. Break the spasm before he desaturates.'},
+ {id:'dr_anaph',icon:'🐝',t:'Anaphylaxis',base:'daniel',drill:'anaph',
+  sub:'Rash, hypotension and wheeze after the antibiotic',
+  brief:'Daniel, 46, is anaesthetised for a laparoscopic cholecystectomy. The antibiotic has just gone in. Intubated, ventilated and monitored. Recognise and treat what happens.'},
+ {id:'dr_bronch',icon:'🌬️',t:'Severe bronchospasm',base:'hana',drill:'bronch',
+  sub:'High airway pressure, falling tidal volumes, wheeze',
+  brief:'Hannah, 19, an asthmatic, is intubated for an appendicectomy. The airway pressure alarm starts ringing and the capnograph shape changes. Manage the airway and the bronchospasm.'}
+];
+let curDrill=0;
+function openDrills(){
+  const card=(d,i)=>{const b=CASES.find(c=>c.id===d.base),lk=caseLocked(d.id);
+    return `<button class="drillCard" onclick="hideModal();briefDrill(${i})">${avatar(b)}<div><b>${d.icon} ${d.t}${lk?proBadge():''}</b><small>${d.sub}</small></div></button>`;};
+  showModal(`<h2>🚨 Crisis drills</h2><p class="muted" style="margin:2px 0 10px;font-size:13px">Jump straight into an anaesthetic emergency and manage it. You're scored on what you do and how fast.</p>
+   <div class="drillList">${DRILLS.map(card).join('')}</div><div class="row"><button class="btn" onclick="hideModal()">Close</button></div>`);
+}
+function briefDrill(i){
+  const d=DRILLS[i];
+  if(caseLocked(d.id)){showUpgrade();return;}
+  showModal(`<h2>${d.icon} ${d.t}</h2><p style="font-size:14px;line-height:1.5">${d.brief}</p>
+   <p class="muted" style="font-size:12px">Tip: the 💡 Help tab has the consultant if you get stuck (costs points). The drill ends once the crisis is controlled and the patient is stable.</p>
+   <div class="row"><button class="btn" onclick="openDrills()">Back</button><button class="btn primary" onclick="hideModal();startDrill(${i})">Start drill</button></div>`);
+}
+function startDrill(i){
+  const d=DRILLS[i];if(caseLocked(d.id)){showUpgrade();return;}
+  const b=CASES.find(c=>c.id===d.base);
+  const c=Object.assign({},b,{id:d.id,base:d.base,drill:d.drill,proc:b.proc+' · '+d.t+' drill',pool:[],fixed:[],events:[],mh:false,preBleed:null,vol0:1,
+    surgDur:999999,needRelax:false,clamp:false});
+  curDrill=i;preopSel={asa:'',airway:''};
+  startGame(-1,c);
+  setupDrill(d.drill);
+}
+function setupDrill(type){
+  const g=G;g.drill=type;
+  g.iv=true;g.acc.hand=true;['ecg','nibp','spo2','temp'].forEach(m=>g.mon[m]=true);
+  if(type==='lsp') g.d.fentanyl.a+=1; else {g.d.fentanyl.a+=2;g.d.propofol.a+=2;g.d.roc.a+=0.6;}
+  g.airway='ett';g.capno=true;g.vent.on=true;g.vent.mode='PCV';g.vent.pip=C.peds?14:16;g.vent.peep=5;g.vent.rr=C.peds?20:12;g.vent.fio2=0.5;
+  g.sevoDial=C.mac;g.flags.monBeforeInd=true;g.flags.induced=true;g.flags.capConfirmed=true;
+  for(let k=0;k<1500;k++){physTick(0.1);updatePhase();}
+  g.surgery=true;g.surgP=type==='lsp'?100:35;g._lastSurgP=g.surgP;g.flags.surgStart=0;
+  if(type==='lsp'){ // the end of the case: extubated a little too light
+    g.sevoDial=0;g.vent.fio2=1;
+    for(let k=0;k<900;k++){physTick(0.1);updatePhase();}
+    g.vent.on=false;g.airway='none';g.capno=false;
+    g.lsp=0.92;g.flags.lspHad=true;
+  }
+  for(let k=0;k<20;k++){physTick(0.1);updatePhase();}
+  g.t=0;g.series=[];g.lastSeries=0;g.nibpNext=0;g.log=[];g.sc={hypox:0,hypot:0,aware:0,pain:0,moving:0,hints:0,failed:0,esophT:0,arrest:false,hypertens:0,relaxPoor:0,fight:0,psvT:0,severeHtn:0};
+  g.firstT={};g.drillAt=type==='lsp'?0:12;g.drillFired=false;g.flags.mv0=null;
+  renderRack();renderPhaseDots();
+  addLog('Crisis drill: '+DRILLS[curDrill].t,'info');
+  note(type==='lsp'?'Just extubated — listen to the breathing…':'Anaesthesia maintained — watch the monitor','info');
+  if(type==='lsp') fireDrill();
+}
+function fireDrill(){
+  const g=G;g.drillFired=true;g.flags.drillT0=g.t;g.flags.mv0=curRR()*curVT();
+  switch(g.drill){
+    case 'mh': C.mh=true;g.mh=0.12;break;
+    case 'ts': g.tsOn=true;g.ts=0.35;addLog('(Thyroid storm began)','bad');break;
+    case 'anaph': g.anaphOn=true;g.anaph=0.15;addLog('(Anaphylaxis to the antibiotic began)','bad');note('Rash appearing on the chest…','warn');break;
+    case 'bronch': g.bronchT=1;g.bronch=0.5;g.flags.bronchHad=true;addLog('(Severe bronchospasm began)','bad');note('Airway pressure alarm — wheeze','warn');break;
+    case 'lsp': addLog('(Laryngospasm after extubation)','bad');say('High-pitched inspiratory noise… now silent. Chest moving, no air entry!','crit');break;
+  }
+}
+function drillResolved(){const g=G,f=g.flags;
+  switch(g.drill){case 'mh':return !!f.mhTreated;case 'ts':return !!f.tsControlled;case 'lsp':return !!f.lspResolved&&g.lsp<0.05;
+    case 'anaph':return !!f.anaphTreated;case 'bronch':return g.bronch<0.15&&g.bronchT<0.12;}return false;}
+function drillTick(dt){
+  const g=G,f=g.flags;
+  if(!g.drillFired){if(g.t>=g.drillAt) fireDrill();return;}
+  const T=k=>{if(f[k]==null)f[k]=g.t;};
+  if(g.sevoDial===0) T('sevoOffT');
+  if(g.vent.on&&g.vent.fio2>=0.95&&['ett','lma','fona'].includes(g.airway)) T('fio2T');
+  if(g.mask||g.bmv) T('maskT');
+  if(g.bmv) T('cpapT');
+  if(g.jaw) T('jawT');
+  if(g.cooling) T('coolT');
+  if(pumpRunning('propInf')) T('tivaT');
+  if(f.mv0&&g.vent.on&&curRR()*curVT()>1.45*f.mv0) T('mvUpT');
+  if(g.mac>1.2) T('deepT');
+  if(g.pumps.some(p=>DEV[p.k].kind==='bag'&&devRunning(p))) T('fluidT');
+  if(g.pumps.some(p=>DEV[p.k].kind==='bag'&&devRunning(p)&&(p.press||p.rate>=1000))) T('fluidFastT');
+  if(g.drillDone) return;
+  if(drillResolved()&&g.spo2d>92&&g.map>60){g.drillOkT=(g.drillOkT||0)+dt;
+    if(g.drillOkT>20){g.drillDone=true;say('✓ Crisis controlled and the patient is stable — ending the drill','good');setTimeout(()=>{if(G&&G.drill&&!G.ended)endCase(false);},2500);}}
+  else g.drillOkT=0;
+  if(g.t>600){g.drillDone=true;say('Time is up for this drill','warn');setTimeout(()=>{if(G&&G.drill&&!G.ended)endCase(false);},2000);}
+}
+function drillScore(add,good,bad){
+  const g=G,f=g.flags,t0=f.drillT0||0,ft=g.firstT||{},dt=k=>ft[k]!=null?ft[k]-t0:null,fx=k=>f[k]!=null?f[k]-t0:null,mg=k=>(g.tot[k]||0)/C.wt;
+  const sec=v=>v==null?'—':fmtT(Math.max(0,v));
+  const A=(ok,p,gt,bt)=>add(ok,p,gt,bt,true);
+  switch(g.drill){
+   case 'mh':
+    A(fx('sevoOffT')!=null&&fx('sevoOffT')<90,80,`Sevoflurane off after ${sec(fx('sevoOffT'))} — trigger removed`,'Sevoflurane left on (or off very late) — the trigger kept running');
+    A(fx('fio2T')!=null,40,'FiO₂ 100%','FiO₂ not increased to 100%');
+    A(fx('mvUpT')!=null,50,'Increased minute ventilation to wash out CO₂','Minute ventilation not increased (raise RR / pressure to blow off CO₂)');
+    A(fx('tivaT')!=null,40,'Switched to propofol TIVA to keep the patient asleep','No TIVA started after turning sevo off — awareness risk');
+    A(dt('dantrolene')!=null&&dt('dantrolene')<180,120,`Dantrolene within ${sec(dt('dantrolene'))}`,dt('dantrolene')==null?'No dantrolene — the only specific treatment for MH':`Dantrolene late (${sec(dt('dantrolene'))}) — give 2.5 mg/kg as soon as MH is suspected`);
+    if(dt('dantrolene')!=null) A(mg('dantrolene')>=2.4,40,`Dantrolene ${mg('dantrolene').toFixed(1)} mg/kg total`,`Dantrolene only ${mg('dantrolene').toFixed(1)} mg/kg — repeat until EtCO₂ and HR settle (up to 10 mg/kg)`);
+    A(fx('coolT')!=null,30,'Active cooling','No active cooling');
+    break;
+   case 'ts':{
+    const bbT=[dt('esmolol'),dt('propranolol'),dt('labetalol')].filter(v=>v!=null).sort((a,b)=>a-b)[0];
+    A(bbT!=null&&bbT<240,90,`β-blocker after ${sec(bbT)} — controls the adrenergic surge`,'No (or late) β-blocker — esmolol or propranolol controls heart rate in thyroid storm');
+    A(mg('hydrocortisone')>=1.2,60,'Hydrocortisone given (blocks T4→T3, covers adrenal insufficiency)','No hydrocortisone (100–200 mg IV)');
+    A(mg('ptu')>=6,80,'PTU given — stops new hormone synthesis','No PTU (or carbimazole) — hormone synthesis continues');
+    if(g.tot.iodine) A(!f.iodFirst,40,"Lugol's iodine given after the PTU","Iodine given BEFORE PTU — it fuels more hormone synthesis (give PTU first, iodine ≥1 h later)");
+    A(fx('coolT')!=null,30,'Active cooling','No active cooling');
+    if(f.para) A(true,20,'Paracetamol for fever (no aspirin — it frees thyroid hormone)');
+    A(fx('fluidT')!=null,20,'IV fluids for the high-output state','No IV fluids — fever and tachycardia cause big fluid losses');
+    if(g.tot.dantrolene) good.push('Note: dantrolene treats MH, not thyroid storm — the key here is β-blocker, steroid and PTU');
+    break;}
+   case 'lsp':
+    A(fx('maskT')!=null&&fx('maskT')<20,60,`Face mask with 100% O₂ after ${sec(fx('maskT'))}`,'Slow to apply the face mask with 100% oxygen');
+    A(fx('cpapT')!=null,40,'CPAP / gentle bag-mask pressure','No CPAP — gentle positive pressure helps open the cords');
+    A(fx('jawT')!=null,40,"Jaw thrust (Larson's manoeuvre)","No jaw thrust (Larson's point, behind the ear lobe)");
+    if(g.tot.propofol) A(true,40,'Deepened with propofol');
+    if(g.tot.sux) A(true,50,`Suxamethonium after ${sec(dt('sux'))} — breaks a complete spasm`);
+    else if(Math.min(...g.series.map(x=>x[1]),100)<80) A(false,60,null,'SpO₂ fell below 80% without suxamethonium — give 0.1–0.5 mg/kg IV (or 2–4 mg/kg IM) when CPAP and propofol fail');
+    break;
+   case 'anaph':
+    A(dt('adrenaline')!=null&&dt('adrenaline')<120,110,`Adrenaline after ${sec(dt('adrenaline'))}`,dt('adrenaline')==null?'No adrenaline — the first-line treatment for anaphylaxis':`Adrenaline late (${sec(dt('adrenaline'))})`);
+    A(fx('fio2T')!=null,30,'FiO₂ 100%','FiO₂ not increased to 100%');
+    A(fx('fluidFastT')!=null,50,'Rapid fluid bolus running (pressure bag / ≥ 1 L/h)','Not enough fluid — run 1–2 L crystalloid fast (pressure bag)');
+    if(g.tot.hydrocortisone) A(true,20,'Hydrocortisone as a second-line treatment');
+    break;
+   case 'bronch':
+    A(fx('fio2T')!=null,30,'FiO₂ 100%','FiO₂ not increased to 100%');
+    A(fx('deepT')!=null||!!g.tot.ketamine,50,'Deepened anaesthesia (volatile / ketamine bronchodilates)','Did not deepen the anaesthetic — sevoflurane and ketamine are bronchodilators');
+    A(!!g.tot.salbutamol,60,'Salbutamol given','No salbutamol');
+    if(g.tot.adrenaline) A(true,30,'Adrenaline for severe bronchospasm');
+    break;
+  }
+}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 /* ================== PATIENT SVG ================== */
@@ -1190,7 +1345,7 @@ const PT_PAL=['#2c4a7a','#6db8dc','#9b7fb3','#4f6b45','#d47a8a','#3d3d40','#e3a3
 function ptOpts(c,delivered){
   const a=c.age||30,F=c.sex==='F',base=a<13?'boy':F?'woman':'man';
   let h=0;for(const ch of (c.id||c.name||'x'))h=(h*31+ch.charCodeAt(0))>>>0;
-  return {base,skin:c.skin,hair:c.hair,under:PT_UNDER[c.id]||PT_PAL[h%PT_PAL.length],
+  return {base,skin:c.skin,hair:c.hair,under:PT_UNDER[c.id]||PT_UNDER[c.base]||PT_PAL[h%PT_PAL.length],
     build:c.obese?'obese':(F&&a>=70?'thin':''),beard:!!c.beard&&!F,stache:!F&&a>=72&&!c.beard,recede:!F&&a>=70,
     wrinkles:a>=60,soft:!F&&a>=60,preg:!!c.pregnant&&!delivered};
 }
@@ -1770,6 +1925,7 @@ function computeHint(){
   if(G.airway==='esoph') return `No EtCO₂ after intubation and the stomach is inflating — <b>the tube is in the oesophagus</b>. Remove it (Tools → ✕ on ETT), bag-mask ventilate, and try again (video laryngoscope?).`;
   if(G.disconnected) return `Low airway pressure and no capnography trace — <b>check the circuit</b>. It may have come disconnected.`;
   if(G.lsp>0.3) return `<b>Laryngospasm!</b> 100% O₂ with <b>jaw thrust + CPAP</b>, deepen with <b>propofol ~0.5–1 mg/kg</b>. If it persists and SpO₂ keeps falling: <b>suxamethonium</b> (0.5–1 mg/kg).`;
+  if(G.tsOn&&G.ts>0.12) return `Fever, tachycardia and hypertension in a patient with untreated hyperthyroidism = <b>thyroid storm</b>. Give a <b>β-blocker</b> (esmolol 0.5 mg/kg or propranolol 1 mg increments), <b>hydrocortisone</b> 100–200 mg and <b>PTU</b> via NG — then <b>Lugol's iodine</b> only AFTER the PTU. Cool, paracetamol, fluids. (Dantrolene is for MH, not thyroid storm.)`;
   if(G.mhOn&&G.mh>0.08) return `Rising EtCO₂, tachycardia and fever = <b>malignant hyperthermia</b>. Turn <b>sevoflurane OFF</b>, switch to propofol TIVA, ventilate with FiO₂ 100% and high minute ventilation, give <b>dantrolene 2.5 mg/kg</b> (repeat as needed), and cool the patient.`;
   if(G.anaph>0.25) return `Rash, hypotension and bronchospasm = <b>anaphylaxis</b>. Give <b>adrenaline 50 mcg IV</b> (~0.5–1 mcg/kg) and repeat. Give fluids fast, FiO₂ 100%.`;
   if(G.bronchEff>0.3) return `Shark-fin capnography, low tidal volumes, wheeze = <b>bronchospasm</b>. FiO₂ 100%, deepen anaesthesia (sevo up), give <b>salbutamol puffs</b> via the circuit. If severe: adrenaline.`;
@@ -1837,7 +1993,7 @@ function menuHTML(){
   <button class="btn" onclick="toggleSound();renderSheet()">${soundOn?'🔊 Sound on':'🔇 Sound off'}</button>
   <button class="btn" onclick="showHelp()">❓ How to play</button>
   <button class="btn" onclick="showSupport()">✉️ Customer support</button>
-  <button class="btn" onclick="startGame(curCaseIdx)">↻ Restart case</button>
+  <button class="btn" onclick="restartCase()">↻ Restart case</button>
   <button class="btn danger" onclick="confirmQuit()">Quit to home</button>
   <div class="muted" style="font-size:11px;text-align:center;margin-top:6px">Patient illustrations: brgfx / Freepik</div></div>`;
 }
@@ -1870,6 +2026,8 @@ function giveDrug(k,amt){
   if(!d.noIV&&!G.iv){say('No IV access! Place a peripheral IV first.','warn');return;}
   if(k==='salbutamol'&&!['ett','lma','fona'].includes(G.airway)&&!G.mask){/* inhaler awake */}
   G.tot[k]=(G.tot[k]||0)+amt;
+  G.firstT=G.firstT||{};if(G.firstT[k]==null)G.firstT[k]=G.t;
+  if(k==='iodine'&&G.tsOn&&G.firstT.ptu==null) G.flags.iodFirst=true;
   const pk=d.fixed?amt:amt/C.wt;
   floatText('+ '+fmtDose(amt,d.u),'30%','58%');
   beep(1400,0.05,0.04);
@@ -2170,11 +2328,13 @@ function spontVT(){return C.ibw*7*clamp((1-G.par)*(1-G.depth*0.4),0,1.1)*(G.rrS>
 function curRR(){if(isArrest())return 0;if(G.vent.on&&['ett','lma','fona'].includes(G.airway)&&!G.disconnected)return G.vent.mode==='PSV'&&!G.backup?G.rrS:G.vent.rr;if(G.bmv)return C.peds?20:12;return G.rrS;}
 function etVisible(){return !!G.capno;}
 function curResponse(){return G.resp||0;}
+function tsBB(){return clamp(E('esmolol')/0.3+E('propranolol')/0.012+E('labetalol')/0.15,0,1);}
 function lspEff(){return G.lsp*(G.jaw?0.7:1);}
 
 function physTick(dt){
   const g=G;
   g.t+=dt;
+  if(g.drill) drillTick(dt);
   // pumps -> drug amounts
   for(const p of g.pumps){
     if(!devRunning(p)) continue;
@@ -2252,6 +2412,13 @@ function physTick(dt){
     const trig=g.sevoEt>0.2?0.0042:0.0014;
     if(dEff>=1) g.mh=Math.max(0,g.mh-0.012*dt); else g.mh=clamp(g.mh+(trig*(1-dEff)-0.004*dEff)*dt,0,1);
     if(g.mh<=0.005&&dEff>=1&&!g.flags.mhTreated){g.flags.mhTreated=true;g.mhOn=false;say('MH crisis controlled ✓ EtCO₂ falling','good');}
+  }
+  // thyroid storm
+  if(g.tsOn){
+    const bb=tsBB(),ptu=(g.tot.ptu||0)/C.wt>=6,ster=(g.tot.hydrocortisone||0)/C.wt>=1.2,iod=(g.tot.iodine||0)>0&&!g.flags.iodFirst;
+    if(ptu&&ster) g.ts=Math.max(0,g.ts-(0.0045+(iod?0.0025:0)+bb*0.001)*dt);
+    else g.ts=clamp(g.ts+0.0035*Math.max(0.15,1-0.35*bb-(ptu?0.4:0)-(ster?0.25:0))*dt,0,1);
+    if(!g.flags.tsControlled&&ptu&&ster&&g.ts<0.15&&g.hr<115&&g.temp<38.6){g.flags.tsControlled=true;g.tsOn=false;say('Thyroid storm controlled ✓ heart rate and temperature settling','good');}
   }
   // bleeding / fluids / vagal
   // ----- high-risk case mechanics -----
@@ -2343,7 +2510,7 @@ function physTick(dt){
   g.spo2=sat;
   g.spo2d+=(sat-g.spo2d)*Math.min(1,0.25*dt);
   // ---------- CO2 ----------
-  const prod=1+g.mh*2.6+g.reperf*0.7;
+  const prod=1+g.mh*2.6+g.reperf*0.7+(g.ts||0)*1.3;
   if(g.V>0.05){const tgt=40*prod/Math.max(g.V,0.18);g.paco2+=(tgt-g.paco2)*0.035*Math.min(g.V,1)*dt;}
   else g.paco2+=0.11*prod*dt;
   g.paco2=clamp(g.paco2,15,160);
@@ -2359,10 +2526,10 @@ function physTick(dt){
     +E('ephedrine')*120+E('phenylephrine')*14+E('norInf')*22+E('adrenaline')*35-g.anaph*52
     +(g.paco2>55?(g.paco2-55)*0.3:0)-(g.depth>0.82?10:0)+anx*6+(g.mh*15)-(g.histT>0?14*g.histT/50:0)-E('dexInf')*6
     -E('etomidate')/0.15*1.5*C.sens-E('thiopental')/2.0*13*C.sens-E('methohex')/0.75*11*C.sens+g.d.dexmed.a*22-E('dexmed')*14
-    +g.clamp*38-g.reperf*32-g.pneumo*38-E('gtn')*25-E('labetalol')*120-(g.oxyT>0?18*g.oxyT/30:0)
+    +g.clamp*38-g.reperf*32-g.pneumo*38-E('gtn')*25-E('labetalol')*120-E('esmolol')*12-E('propranolol')*180+(g.ts||0)*28*(1-0.5*tsBB())-(g.ts>0.85&&g.temp>40.5?22:0)-(g.oxyT>0?18*g.oxyT/30:0)
     -(C.pregnant&&!g.delivered&&!g.tilt&&g.depth>0.4?14:0)+(C.magnesium?-4:0);
   let hrT=C.hr0+g.resp*32-g.op*5+E('ketamine')*12+E('ephedrine')*150-E('phenylephrine')*12+E('atropine')*3000+E('adrenaline')*28
-    +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+E('thiopental')/2.0*12+E('methohex')/0.75*14-E('dexmed')*18+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
+    +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+E('thiopental')/2.0*12+E('methohex')/0.75*14-E('dexmed')*18+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80-E('esmolol')*55-E('propranolol')*900+(g.ts||0)*85*(1-0.6*tsBB())+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
   hrT-=g.vagal*48*(1-clamp(E('atropine')*120,0,1));
   if(g.spo2d<86&&g.spo2d>=65) hrT+=(86-g.spo2d)*1.1;
   if(g.spo2d<65) hrT-=(65-g.spo2d)*2.6;
@@ -2375,8 +2542,8 @@ function physTick(dt){
   g.map+=(mapT-g.map)*Math.min(1,0.15*dt);
   g.map=clamp(g.map,0,220);
   // temperature
-  g.temp+=(g.mh*0.022-(g.cooling?0.012:0)-(g.depth>0.5?0.0004:0))*dt;
-  if(!g.mhOn&&g.cooling&&g.temp<37){g.cooling=false;addLog('Cooling stopped — temperature normal','info');}
+  g.temp+=(g.mh*0.022+(g.ts||0)*0.016-(g.cooling?0.012:0)-(g.flags.para&&g.temp>37.5?0.002:0)-(g.depth>0.5?0.0004:0))*dt;
+  if(!g.mhOn&&!g.tsOn&&g.cooling&&g.temp<37){g.cooling=false;addLog('Cooling stopped — temperature normal','info');}
   g.temp=clamp(g.temp,33,43.5);
   // ---------- rhythm ----------
   g.lowSatT=g.spo2d<42?g.lowSatT+dt:0;
@@ -2532,7 +2699,7 @@ function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
 function updPatient(){
   const g=G;const vis=(id,on)=>{const e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
   const q12=v=>Math.round(v*12)/12;
-  const cy=q12(clamp((93-g.spo2d)/35,0,1)),fl=q12(Math.max(g.anaph*0.5,g.mh*0.4,g.histT>0?0.25*g.histT/50:0,(g.resp>0.3&&g.depth<0.5)?0.2:0));
+  const cy=q12(clamp((93-g.spo2d)/35,0,1)),fl=q12(Math.max(g.anaph*0.5,g.mh*0.4,(g.ts||0)*0.35,g.histT>0?0.25*g.histT/50:0,(g.resp>0.3&&g.depth<0.5)?0.2:0));
   let skin=mix(C.skin,'#7f8fc9',cy*0.65);skin=mix(skin,'#e2604c',fl);
   if(isArrest()) skin=mix(C.skin,'#8d96b8',0.6);
   const pk=skin+(C.pregnant&&g.delivered?'d':'');if(pk!==C._ptKey){C._ptKey=pk;ptPaint(skin);}
@@ -2671,7 +2838,9 @@ function endCase(died){
   const g=G;g.ended=true;g.running=false;setHum(false);closeSheet();
   if(died) addLog('The patient died.','bad'); else addLog('Handed over to PACU nurse','good');
   const good=[],bad=[];let s=1000;
-  const add=(ok,pts,gtxt,btxt)=>{if(ok===true){s+=pts;if(gtxt)good.push(gtxt);}else if(ok===false){s-=Math.abs(pts);if(btxt)bad.push(btxt);}};
+  const DR=!!C.drill;
+  const add=(ok,pts,gtxt,btxt,force)=>{if(DR&&!force)return;if(ok===true){s+=pts;if(gtxt)good.push(gtxt);}else if(ok===false){s-=Math.abs(pts);if(btxt)bad.push(btxt);}};
+  if(DR) drillScore(add,good,bad);
   add(g.flags.asaOK,30,'Correct ASA class',`ASA class: you chose ${preopSel.asa}, the answer was ${C.asa}`);
   add(g.flags.airOK,30,'Correct airway prediction',`Airway prediction was wrong (it was ${C.diffAirway?'difficult':'easy'})`);
   add(!!g.flags.monBeforeInd,50,'Full monitoring before induction','Induced without full monitoring (ECG, NIBP, SpO₂)');
@@ -2747,6 +2916,7 @@ function endCase(died){
   if(mv) {s-=mv;bad.push(`Patient moved during surgery ${g.sc.moving}× (−${mv})`);}
   if(g.sc.arrest) {s-=300;bad.push('Cardiac arrest occurred (−300)');}
   const hc=g.sc.hints*g.D.hintCost;if(hc){s-=hc;bad.push(`${g.sc.hints} consultant hint(s) (−${hc})`);}
+  if(DR&&!died&&!drillResolved()) {s-=150;bad.push('The crisis was not controlled before the drill ended (−150)');}
   if(!died){s+=200;good.push('Patient survived (+200)');} else s=s*0.3;
   s=Math.max(0,Math.round(s*g.D.mult));
   const max=1700*g.D.mult;const pct=s/max;
@@ -2758,7 +2928,7 @@ function endCase(died){
   const rec={case_id:C.id,case_name:C.name,difficulty:diff,score:Math.min(5000,s),grade,survived:!died,duration_s:Math.round(g.t),
     min_spo2:Math.round(Math.min(...g.series.map(x=>x[1]),100)),min_map:Math.round(Math.min(...g.series.map(x=>x[2]),200)),resilience:Math.round(g.res),
     hints_used:g.sc.hints,events:[...g.firedEvents],mistakes:mistakeCodes(bad),good:good.map(strip),bad:bad.map(strip),app_version:APP_VERSION};
-  saveGameOnline(rec).then(r=>{const n=$('#saveNote');if(!n)return;
+  (DR?Promise.resolve('drill'):saveGameOnline(rec)).then(r=>{const n=$('#saveNote');if(!n)return;if(r==='drill'){n.innerHTML='<span class="muted">Drill result saved on this device</span>';return;}
     n.innerHTML=r==='ok'?'<span style="color:#8ef0cf">☁ Saved to your account</span>':r==='queued'?'<span style="color:#f5d77a">Saved on this device — will upload when you\'re back online</span>':(sb?'<button class="btn small primary" onclick="openAuth(\'signup\')">Sign in to save your score & join the leaderboard</button>':'<span class="muted">Playing offline — score saved on this device</span>');});
   $('#debBody').innerHTML=`
    <div class="card" style="text-align:center"><div class="muted" style="font-size:13px">${C.name}, ${C.age}${C.sex} · ${C.proc} · ${DIFF[diff].name}</div>
