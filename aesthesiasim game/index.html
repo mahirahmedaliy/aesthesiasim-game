@@ -2371,7 +2371,7 @@ function physTick(dt){
   if(sevoDeliv) g.sevoEt+=(g.sevoDial*0.92-g.sevoEt)*0.03*vk*dt; else g.sevoEt+=(0-g.sevoEt)*0.022*vk*dt;
   g.sevoEt=Math.max(0,g.sevoEt);
   g.mac=g.sevoEt/C.mac;
-  if(C.mh&&!g.mhOn&&g.sevoEt>0.3) triggerMH('sevo');
+  if(C.mh&&!g.mhOn&&!g.flags.mhTreated&&g.sevoEt>0.3) triggerMH('sevo');
   // depth / analgesia / paralysis
   const dexS=E('dexmed')/(E('dexmed')+0.6)*0.6; // α2 sedation has a ceiling: rousable, never alone a general anaesthetic
   const hyp=E('dexInf')/2+dexS+E('propofol')/1.0+E('ketamine')/0.9+E('midazolam')/0.12+E('etomidate')/0.15+E('thiopental')/2.0+E('methohex')/0.75+g.mac*2.2*(1+0.35*Math.min(1,E('dexmed')/0.5));
@@ -2413,7 +2413,7 @@ function physTick(dt){
   g.bronchEff=Math.max(g.bronch,g.anaph*0.6);
   // MH
   if(g.mhOn){
-    const dEff=clamp(g.dantro/2.5,0,1);
+    const dEff=clamp(g.dantro/2.4,0,1); // 2.5 mg/kg rounded to whole 20 mg vials still counts
     const trig=g.sevoEt>0.2?0.0042:0.0014;
     if(dEff>=1) g.mh=Math.max(0,g.mh-0.012*dt); else g.mh=clamp(g.mh+(trig*(1-dEff)-0.004*dEff)*dt,0,1);
     if(g.mh<=0.005&&dEff>=1&&!g.flags.mhTreated){g.flags.mhTreated=true;g.mhOn=false;say('MH crisis controlled ✓ EtCO₂ falling','good');}
