@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1620">
+<title>AesthesiaSim Pro — Checkout</title>
+<style>
+:root{--bg:#0b1620;--panel:#122230;--panel2:#16293a;--line:#24384a;--text:#e6f0f5;--muted:#8fa6b5;--teal:#4fd1c5;--teal2:#2a9d8f;--gold:#f5d042}
+*{box-sizing:border-box}
+/* the page itself scrolls (no inner scroll box) so the payment form never gets stuck on iPhone */
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--teal)}
+.top{background:linear-gradient(180deg,#123040,#0b1620);padding:14px 16px 18px;border-bottom:1px solid var(--line)}
+.top a{color:#9ff3d9;text-decoration:none;font-weight:700;font-size:15px}
+.top h1{margin:10px 0 4px;font-size:22px}
+.top h1 span{background:linear-gradient(90deg,#f5d042,#f39c4a);color:#2a1a00;font-size:12px;font-weight:800;border-radius:7px;padding:3px 8px;vertical-align:4px;margin-left:6px}
+.top p{margin:0;color:var(--muted);font-size:14px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 60px}
+.plans{display:flex;gap:8px;margin:0 0 10px}
+.plan{flex:1;border:2px solid var(--line);border-radius:14px;padding:11px;background:var(--panel);text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.plan.on{border-color:var(--teal);box-shadow:0 0 0 2px #4fd1c533}
+.plan b{display:block;font-size:16px}.plan small{color:var(--muted)}
+.plan i{font-style:normal;font-size:10px;font-weight:800;background:var(--gold);color:#2a1a00;border-radius:5px;padding:2px 5px;margin-left:5px;vertical-align:2px}
+.note{color:var(--muted);font-size:13.5px;text-align:center;margin:4px 0 12px}
+.msg{font-weight:800;text-align:center;margin:26px 0 12px;font-size:18px}
+.big{display:block;width:100%;min-height:52px;border-radius:14px;font-weight:800;font-size:16px;color:#05201d;background:var(--teal);text-align:center;text-decoration:none;line-height:52px;border:0}
+#mount{min-height:220px;background:#fff;border-radius:14px;padding:6px;color:#111}
+#mount .note{color:#555}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="/" id="back">← Back to the game</a>
+  <h1>AesthesiaSim <span>PRO</span></h1>
+  <p>All 11 cases · all CVS exam patients · intubation practice · new cases as they're released</p>
+</div>
+<main>
+  <div id="planBox" class="plans"></div>
+  <p class="note" id="foot">Secure payment by Whop · <span id="who"></span> · <a id="alt" target="_blank" rel="noopener">trouble? pay on Whop's page</a></p>
+  <div id="mount"><p class="note" style="padding-top:60px">Loading secure checkout…</p></div>
+  <div id="done" hidden></div>
+  <p class="note" style="margin-top:22px"><a id="help" href="mailto:nsjot29@gmail.com?subject=AesthesiaSim%20payment%20help">Problem paying? Email support</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script async src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
+<script>
+(async function(){
+  const SB_URL='https://azptytqxijtrlumxowrm.supabase.co';
+  const SB_KEY='sb_publishable_OFMpmcKe5l6MbyGqRa4xgQ_Y1vvgH5V';
+  const PLANS=[
+    {id:'plan_lvmRqqocbE1Co',label:'Monthly',price:'$15 / month · cancel anytime'},
+    {id:'plan_h9OEo63QFsu0d',label:'Lifetime',price:'$29 once · keep forever',tag:'BEST VALUE'}
+  ];
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  if(!window.supabase){location.replace('/?pro=1');return;}
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  const {data:{session}}=await sb.auth.getSession();
+  const user=session&&session.user;
+  if(!user){location.replace('/?pro=1');return;}   // must be signed in so Pro lands on their account
+  $('who').textContent=user.email;
+  $('help').href='mailto:nsjot29@gmail.com?subject='+encodeURIComponent('AesthesiaSim payment help')+'&body='+encodeURIComponent('Hi, I had a problem paying:\n\n---\nAccount: '+user.email);
+
+  const proNow=p=>p&&(p.plan==='lifetime'||(p.plan==='pro'&&(!p.pro_until||new Date(p.pro_until)>new Date())));
+  {const {data}=await sb.from('profiles').select('plan,pro_until').eq('id',user.id).maybeSingle();
+   if(proNow(data)){showDone(true,data.plan==='lifetime');return;}}
+
+  const q=new URLSearchParams(location.search);
+  let plan=PLANS.some(p=>p.id===q.get('plan'))?q.get('plan'):PLANS[1].id, ck=null;
+  function renderPlans(){
+    $('planBox').innerHTML=PLANS.map(p=>`<button class="plan${p.id===plan?' on':''}" data-plan="${esc(p.id)}"><b>${esc(p.label)}${p.tag?`<i>${esc(p.tag)}</i>`:''}</b><small>${esc(p.price)}</small></button>`).join('');
+    $('alt').href='https://whop.com/checkout/'+plan;
+  }
+  $('planBox').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(!b||b.dataset.plan===plan)return;
+    plan=b.dataset.plan;history.replaceState(null,'','?plan='+plan);renderPlans();mount();});
+  function fail(){
+    $('mount').innerHTML=`<p class="msg" style="color:#111">Couldn't load the payment form here.</p><a class="big" href="https://whop.com/checkout/${esc(plan)}" target="_blank" rel="noopener">Pay securely on Whop</a><p class="note">Use <b>${esc(user.email)}</b> so Pro unlocks on your account.</p>`;
+  }
+  function mount(){
+    try{ck&&ck.destroy&&ck.destroy();}catch(e){}
+    ck=null;$('mount').innerHTML='<div id="whopMount"></div>';
+    let tries=0;
+    (function go(){
+      if(!window.WhopElements){if(++tries<40)return setTimeout(go,250);return fail();}
+      try{
+        ck=window.WhopElements({appearance:{theme:{appearance:'light'}}}).checkout.create({
+          plan,
+          returnUrl:location.origin+'/?paid=1',
+          metadata:{app:'aesthesiasim',user_id:user.id,supabase_user_id:user.id},
+          onComplete:paid
+        });
+        ck.create('checkout',{buyerEmail:user.email||'',lockBuyerEmail:true,onError:fail}).mount('#whopMount');
+      }catch(e){console.error(e);fail();}
+    })();
+  }
+  function showDone(ok,life){
+    $('planBox').hidden=true;$('foot').hidden=true;$('mount').hidden=true;
+    const d=$('done');d.hidden=false;
+    d.innerHTML=ok?`<p class="msg">✓ Pro is unlocked${life?' — lifetime':''}!</p><a class="big" href="/?paid=1">Back to the game</a>`
+                  :'<p class="msg">Payment received! Pro can take a minute to switch on.</p><a class="big" href="/?paid=1">Back to the game</a>';
+  }
+  function paid(){
+    $('planBox').hidden=true;$('foot').hidden=true;$('mount').hidden=true;
+    const d=$('done');d.hidden=false;d.innerHTML='<p class="msg">Payment received — unlocking Pro…</p>';
+    window.scrollTo(0,0);
+    let n=0;const t=setInterval(async()=>{n++;
+      const {data}=await sb.from('profiles').select('plan,pro_until').eq('id',user.id).maybeSingle();
+      if(proNow(data)||n>30){clearInterval(t);showDone(proNow(data),data&&data.plan==='lifetime');}
+    },2000);
+  }
+  renderPlans();mount();
+})();
+</script>
+</body>
+</html>
