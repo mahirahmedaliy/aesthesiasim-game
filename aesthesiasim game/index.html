@@ -2394,6 +2394,9 @@ function physTick(dt){
   if(g.par>0.35&&g.lsp>0){g.lsp=Math.max(0,g.lsp-dt*0.15);}
   if(g.lsp>0&&g.spo2<70) g.lsp=Math.max(0,g.lsp-dt*0.006);
   if(g.lsp>0&&g.jaw) g.lsp=Math.max(0,g.lsp-dt*0.004);
+  // CPAP (bag-mask with O2) opens the cords — much faster with jaw thrust (Larson's); a fully awake patient relaxes the spasm too
+  if(g.lsp>0&&g.bmv&&!['ett','lma','fona'].includes(g.airway)) g.lsp=Math.max(0,g.lsp-dt*(g.jaw?0.011:0.005));
+  if(g.lsp>0&&g.depth<0.2) g.lsp=Math.max(0,g.lsp-dt*0.008);
   if(g.lsp<0.02&&g.flags.lspHad&&!g.flags.lspResolved){g.flags.lspResolved=true;say('Laryngospasm broken — airway open again','good');}
   // bronchospasm
   if(g.mac>1.1) g.bronchT=Math.max(0,g.bronchT-0.004*dt);
