@@ -2511,11 +2511,13 @@ function physTick(dt){
   g.spo2d+=(sat-g.spo2d)*Math.min(1,0.25*dt);
   // ---------- CO2 ----------
   const prod=1+g.mh*2.6+g.reperf*0.7+(g.ts||0)*1.3;
-  if(g.V>0.05){const tgt=40*prod/Math.max(g.V,0.18);g.paco2+=(tgt-g.paco2)*0.035*Math.min(g.V,1)*dt;}
-  else g.paco2+=0.11*prod*dt;
+  const lspApn=lspF<0.3&&dev!=='ett'&&dev!=='fona'; // (near-)complete laryngospasm behaves like apnoea
+  if(g.V>0.05&&!lspApn){const tgt=40*prod/Math.max(g.V,0.18);g.paco2+=(tgt-g.paco2)*0.035*Math.min(g.V,1)*dt;}
+  else g.paco2+=0.11*prod*dt*(g.paco2<50?1.6:1);
   g.paco2=clamp(g.paco2,15,160);
   let et=0;
-  if(capno&&g.V>0.06&&dev!=='esoph'){et=g.paco2-3-g.bronchEff*7;if(g.map<45) et*=clamp(g.map/45,0.15,1);}
+  if(capno&&g.V>0.06&&dev!=='esoph'){et=g.paco2-3-g.bronchEff*7;if(g.map<45) et*=clamp(g.map/45,0.15,1);
+    if(dev!=='ett'&&dev!=='fona'&&lspF<0.85) et*=clamp((lspF-0.15)/0.7,0,1);}
   if(isArrest()) et=g.cpr&&capno?12:(capno?3:0);
   g.etco2+=(Math.max(0,et)-g.etco2)*Math.min(1,0.5*dt);
   // ---------- hemodynamics ----------
@@ -2628,6 +2630,7 @@ function renderPhaseDots(){$('#phaseDots').innerHTML=PHASES.map((p,i)=>`<div cla
 function objectiveText(){
   const g=G;
   const ck=(ok,t)=>`${ok?'✓':'○'} ${t}`;
+  if(g.drill){const d=DRILLS[curDrill];return `<b>Crisis drill · ${d.t}:</b> ${drillResolved()?'✓ controlled — keep the patient stable':'recognise it and manage it'}`;}
   switch(g.phase){
     case 0: return `<b>Prep:</b> ${ck(g.mon.ecg&&g.mon.nibp&&g.mon.spo2,'Monitors')} · ${ck(g.iv,'IV')} · ${ck(g.mask,'Preoxygenate')} · then induce`;
     case 1: return `<b>Induction:</b> keep oxygenating · ${ck(g.par>0.8,'Paralysed')} · secure the airway`;
@@ -2671,7 +2674,7 @@ function uiTick(){
   if(!g.sel) $('#resTxt').innerHTML=`Resilience ${Math.round(g.res)}% · ${g.why&&g.why.length?`<span style="color:#ff9d9d">${g.why.join(' · ')}</span>`:'No active suffering'}`;
   // surgery bar
   const sb=$('#surgBar');
-  if(g.surgery&&g.phase<5){sb.style.display='block';$('#surgFill').style.width=g.surgP+'%';$('#surgTxt').textContent=g.surgP>=100?'Surgery complete — wake up the patient':`Surgery ${Math.round(g.surgP)}% · ${C.proc}${g.movingT>3?' · PAUSED (patient moving)':g.relaxPoor?' · SLOW (poor relaxation)':''}`;}
+  if(g.surgery&&g.phase<5&&!g.drill){sb.style.display='block';$('#surgFill').style.width=g.surgP+'%';$('#surgTxt').textContent=g.surgP>=100?'Surgery complete — wake up the patient':`Surgery ${Math.round(g.surgP)}% · ${C.proc}${g.movingT>3?' · PAUSED (patient moving)':g.relaxPoor?' · SLOW (poor relaxation)':''}`;}
   else sb.style.display='none';
   // call surgeon button
   const cs=$('#callSurgeon');
