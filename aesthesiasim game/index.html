@@ -1247,6 +1247,7 @@ function setupDrill(type){
   }
   for(let k=0;k<20;k++){physTick(0.1);updatePhase();}
   g.t=0;g.series=[];g.lastSeries=0;g.nibpNext=0;g.log=[];g.sc={hypox:0,hypot:0,aware:0,pain:0,moving:0,hints:0,failed:0,esophT:0,arrest:false,hypertens:0,relaxPoor:0,fight:0,psvT:0,severeHtn:0};
+  {const m=Math.round(g.map);g.nibp={s:m+30,d:m-15,m,t:0};g.nibpPending=0;g.nibpNext=45;} // cuff is cycling: show the last reading
   g.firstT={};g.drillAt=type==='lsp'?0:12;g.drillFired=false;g.flags.mv0=null;
   renderRack();renderPhaseDots();
   addLog('Crisis drill: '+DRILLS[curDrill].t,'info');
@@ -1874,7 +1875,7 @@ function toolsHTML(){
   const groups=['Monitoring','Access','Airway','Circulation','Other'];
   for(const g of groups){
     h+=`<div class="grpT">${g}</div><div class="grid3">`+TOOLS.filter(t=>t.g===g).map(t=>{
-      const used=(G.mon[t.id])||accDone(t.id);
+      const used=((G.mon[t.id])&&t.id!=='nibp')||accDone(t.id);
       const hot=(t.id==='circuit'&&G.disconnected)||(t.id==='defib'&&isShockable())||(t.id==='cpr'&&isArrest()&&!G.cpr);
       return `<button class="tool ${used?'used':''} ${hot?'hot':''}" onclick="pickTool('${t.id}')"><i>${t.i}</i>${t.n}</button>`}).join('')
       +(g==='Airway'?(()=>{const on=['ett','esoph','lma'].includes(G.airway),ready=on&&G.phase>=4&&G.depth<0.28&&G.par<0.1;
@@ -1884,6 +1885,7 @@ function toolsHTML(){
 }
 function pickTool(id){
   const t=TOOLS.find(x=>x.id===id);
+  if(id==='nibp'&&G.mon.nibp){closeSheet();measureNibp(true);return;} // cuff already on → cycle a reading now
   if(G.mon[id]||accDone(id)){say(t.n+' already in place','info');return;}
   if(id==='fluid'){addDevice('rl');return;} if(id==='blood'){addDevice('prbc');return;}
   G.sel={kind:'tool',k:id};closeSheet();updSel();
