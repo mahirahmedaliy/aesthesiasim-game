@@ -311,10 +311,10 @@ h1,h2,h3{margin:0}
   </div>
   <div class="diffInfo" id="diffInfo"></div>
   <div class="homeBtns">
-    <button class="btn primary" onclick="openCases()">▶  Play</button>
-    <button class="btn" style="border-color:#3a6b6a;color:#bff5ec" onclick="openExams()">🩺  Clinical exam · CVS</button>
+    <button class="btn primary" onclick="openPlay()">▶  Play</button>
+    <button class="btn" style="border-color:#3a6b6a;color:#bff5ec" onclick="openPlay('exam')">🩺  Clinical exam · CVS</button>
     <button class="btn" style="border-color:#5a4a8a;color:#d9ccff" onclick="openIntubation()">🫁  Intubation practice</button>
-    <button class="btn" style="border-color:#8a3a44;color:#ffc4ca" onclick="openDrills()">🚨  Crisis drills</button>
+    <button class="btn" style="border-color:#8a3a44;color:#ffc4ca" onclick="openPlay('drills')">🚨  Crisis drills</button>
     <button class="btn" id="upgradeBtn" style="background:linear-gradient(90deg,#3a2f0a,#3a240a);border-color:#8a6a1a;color:#f5d77a" onclick="showUpgrade()">⭐  Go Pro — unlock all cases</button>
     <button class="btn" onclick="openBoard()">🏆  Leaderboard</button>
     <button class="btn" onclick="openStats()">📊  My stats</button>
@@ -972,6 +972,18 @@ async function flushPending(){
 }
 
 
+
+/* ---- New 3D simulator (cases, crisis drills, CVS exam) runs in /play; accounts & saving stay here ---- */
+let playFrame=null;
+function openPlay(sec){
+  let ov=document.getElementById('playOv');
+  if(!ov){ov=document.createElement('div');ov.id='playOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#efe9df;display:none';document.body.appendChild(ov);}
+  if(!playFrame){playFrame=document.createElement('iframe');playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay');
+    playFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';playFrame.src='/play/'+(sec?'#'+sec:'');ov.appendChild(playFrame);}
+  else if(sec){try{const w=playFrame.contentWindow;const el=w.document.getElementById(sec==='exam'?'examList':'drillList');el&&el.scrollIntoView({block:'start'});}catch(e){}}
+  ov.style.display='block';document.body.style.overflow='hidden';
+}
+function closePlay(){const ov=document.getElementById('playOv');if(ov)ov.style.display='none';document.body.style.overflow='';try{renderStats&&0}catch(e){}}
 /* ---- Intubation practice (embedded laryngoscopy simulator) ---- */
 const INTUB_CASES=[{id:'int_routine',name:'Routine adult'},{id:'int_secretions',name:'Secretions'},{id:'int_anterior',name:'Anterior larynx'}];
 const FREE_INTUB=[];
