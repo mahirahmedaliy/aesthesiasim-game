@@ -748,7 +748,7 @@ const WHOP_MONTHLY_PLAN='plan_lvmRqqocbE1Co',WHOP_LIFETIME_PLAN='plan_h9OEo63QFs
 const WHOP_MONTHLY_URL='https://whop.com/checkout/'+WHOP_MONTHLY_PLAN,WHOP_LIFETIME_URL='https://whop.com/checkout/'+WHOP_LIFETIME_PLAN;
 const PRICE_MONTHLY='$15 / month',PRICE_LIFETIME='$29 lifetime';
 /* private preview links (any *.vercel.app except the production alias) unlock everything; aesthesiasim.com is unaffected */
-const TEST_SITE=/\.vercel\.app$/.test(location.hostname)&&location.hostname!=='aesthesiasim-game.vercel.app';
+const TEST_SITE=/\.vercel\.app$/.test(location.hostname)&&location.hostname!=='aesthesiasim-game.vercel.app'&&!/[?&]free=1/.test(location.search);
 if(TEST_SITE) addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='TEST SITE · all unlocked';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:9999;background:#b8860b;color:#fff;font:700 10px system-ui;padding:3px 7px;border-radius:6px;opacity:.85;pointer-events:none';document.body.appendChild(b);});
 function isPro(){if(TEST_SITE)return true;const p=sbProfile;if(!p)return false;if(p.plan==='lifetime')return true;if(p.plan==='pro')return !p.pro_until||new Date(p.pro_until)>new Date();return false;}
 function caseLocked(id){return !FREE_CASES.includes(id)&&!FREE_EXAMS.includes(id)&&!(typeof FREE_INTUB!=='undefined'&&FREE_INTUB.includes(id))&&!isPro();}

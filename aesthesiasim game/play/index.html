@@ -558,6 +558,7 @@ function startGame(i,caseObj){
   // preop assessment scoring
   const asaNum=C.asa.split(' ')[0];
   G.flags.asaOK=preopSel.asa===asaNum; G.flags.airOK=(preopSel.airway==='difficult')===C.diffAirway;
+  PW.intro=false;PW.hard=false;clearInterval(PW.poll);pwClose&&pwClose();
   G.running=true;UI.started&&UI.started();
 }
 
@@ -1311,7 +1312,7 @@ function callSurgeon(ev){
   if(!G.tot.cefazolin) G.flags.noAbx=true;
 }
 function fireEvent(e){
-  G.firedEvents.push(e.type);
+  G.firedEvents.push(e.type);try{pwComplication(({brady:'Sarah\'s heart rate is dropping!',disconnect:'The circuit has disconnected!',anaphylaxis:'Sarah is having an allergic reaction!',bleed:'Sarah is bleeding!'}[e.type]||'Sarah is deteriorating!'),G);}catch(_){}
   switch(e.type){
     case 'pneumo': if(G.vent.on||G.bmv){G.pneumo=0.05;addLog('(Tension pneumothorax developing — positive pressure on rib fractures)','bad');note('Airway pressure rising…','warn');} else e.done=false,G.firedEvents.pop(); break;
     case 'clamp': G.clamp=1;say('Surgeon: "Aortic cross-clamp ON" — afterload jumps!','warn');break;
@@ -1618,6 +1619,7 @@ function physTick(dt){
   }
   // induction marker
   if(g.inductedAt==null&&g.depth>0.5){g.inductedAt=g.t;g.flags.preoxS=g.S;g.flags.artAtInd=!!g.mon.art;g.flags.mapPreInd=g.map;g.flags.indProp=(g.tot.propofol||0)/C.wt;g.flags.indKet=!!g.tot.ketamine;g.flags.indEto=!!g.tot.etomidate;g.flags.indBarb=!!(g.tot.thiopental||g.tot.methohex);g.flags.norAtInd=pumpRunning('norInf');}
+  try{paywallTick(g);}catch(_){}
   // series
   if(!g.lastSeries||g.t-g.lastSeries>=2){g.lastSeries=g.t;g.series.push([g.t,g.spo2d,g.map,g.hr,g.etco2]);}
   // phases
@@ -2594,6 +2596,30 @@ function exReplay(site,bell=false,pos='supine'){
   window.showUpgrade=()=>{if(P){P.closePlay&&P.closePlay();P.showUpgrade();}};
   window.saveGameOnline=rec=>rec&&P&&P.saveGameOnline?P.saveGameOnline(Object.assign({app_version:'2.0-3d'},rec)):Promise.resolve('');
 })();
+
+/* ===== Sarah paywall: free to induction, locked card, hard pause at the 2nd complication ===== */
+const PW={intro:false,hard:false,poll:null};
+function pwApplies(){return !!(window.AS_PARENT&&C&&C.id==='sara'&&!C.drill&&G&&!G.ended&&!(window.isPro&&window.isPro()));}
+function pwCard(html){let o=document.getElementById('pwCard');if(!o){o=document.createElement('div');o.id='pwCard';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:22px';document.body.appendChild(o);}
+  o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:360px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:inherit">'+html+'</div>';return o;}
+function pwClose(){const o=document.getElementById('pwCard');if(o)o.remove();}
+function pwIntro(){PW.intro=true;G.paused=true;
+  pwCard('<div style="font-size:38px">🔒</div><div style="font-size:20px;font-weight:800;color:#12233f;margin:6px 0">Sarah is induced ✓</div><div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:16px">The rest of Sarah\'s case is <b>Pro</b>. Unlock to play it to the end — or keep playing for now. We\'ll pause when the next complication hits.</div><button id="pwU" style="width:100%;padding:13px;border-radius:14px;background:#f5b400;color:#3a2a00;font-weight:800;font-size:15px;margin-bottom:8px">⭐ Unlock Pro</button><button id="pwK" style="width:100%;padding:12px;border-radius:14px;background:#eef2f8;color:#26385a;font-weight:700;font-size:14px">Keep playing</button>');
+  document.getElementById('pwU').onclick=()=>{pwClose();window.showUpgrade();pwWatch(false);};
+  document.getElementById('pwK').onclick=()=>{pwClose();G.paused=false;};}
+function pwHard(why){if(PW.hard)return;PW.hard=true;G.paused=true;
+  pwCard('<div style="font-size:38px">⚠️</div><div style="font-size:20px;font-weight:800;color:#b3261e;margin:6px 0">'+why+'</div><div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:16px">The case is paused. Unlock <b>Pro</b> to keep treating Sarah — plus all 11 cases, the crisis drills and the clinical exam.</div><button id="pwU" style="width:100%;padding:13px;border-radius:14px;background:#f5b400;color:#3a2a00;font-weight:800;font-size:15px;margin-bottom:8px">⭐ Unlock Pro and continue</button><button id="pwL" style="width:100%;padding:12px;border-radius:14px;background:#eef2f8;color:#26385a;font-weight:700;font-size:14px">Leave the case</button>');
+  document.getElementById('pwU').onclick=()=>{window.showUpgrade();};
+  document.getElementById('pwL').onclick=()=>{PW.hard=false;clearInterval(PW.poll);pwClose();if(G)G.ended=true;if(window.AS_PARENT)AS_PARENT.closePlay();};
+  pwWatch(true);}
+function pwWatch(hard){clearInterval(PW.poll);PW.poll=setInterval(()=>{if(window.isPro&&window.isPro()){clearInterval(PW.poll);pwClose();PW.hard=false;if(G&&!G.ended){G.paused=false;note('Pro unlocked ✓ — the case continues','info');}}},800);}
+function pwComplication(why,g){g=g||G;if(!pwApplies()||g.inductedAt==null)return;g.flags.pwN=(g.flags.pwN||0)+1;g.flags.pwWhy=why;if(g.flags.pwN>=2)pwHard(why);}
+function paywallTick(g){if(!pwApplies())return;
+  if(!PW.intro&&g.inductedAt!=null&&g.t>=g.inductedAt+4){pwIntro();return;}
+  if(g.inductedAt==null)return;
+  if(!g.flags.pwBP&&g.map<65&&g.t>g.inductedAt+3){g.flags.pwBP=true;pwComplication('Sarah\'s blood pressure is dropping!',g);}
+  if(!g.flags.pwO2&&g.spo2d<90){g.flags.pwO2=true;pwComplication('Sarah\'s oxygen is falling!',g);}
+  if(g.surgery&&g.surgP>=55)pwHard('Sarah needs you — complication in progress');}
 </script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -2661,6 +2687,7 @@ UI.intub=on=>{if(on)intubModal();else closeModal()};
 UI.debrief=r=>{setTimeout(()=>{SFX.play(r.died?'wrong':'good');debrief(r)},r.died?1600:500)};
 
 /* ========================================================= TOASTS / MODAL */
+
 function toast(msg,type='info'){const d=document.createElement('div');d.className=type;d.textContent=msg;q('toast').prepend(d);while(q('toast').children.length>3)q('toast').lastChild.remove();setTimeout(()=>d.remove(),type==='crit'||type==='warn'?5500:3400)}
 let modalCb=null;
 function modal(html,cb){q('mbox').innerHTML=html;q('modal').classList.add('open');modalCb=cb||null}
