@@ -1351,6 +1351,20 @@ for(const C of Object.values(CASES))window.mergePool(C);
 
 const CID=(location.hash.slice(1) in CASES)?location.hash.slice(1):'pe';
 const CASE=CASES[CID];
+/* difficulty from the main menu (same settings the 3D simulator uses) */
+const DIFF=(()=>{let d='student';try{const st=JSON.parse(localStorage.getItem('aesthesiasim_settings')||'{}');if(st.diff)d=st.diff}catch(e){}
+  return ({student:{n:'Student',min:5,hint:0,waste:.5},resident:{n:'Resident',min:0,hint:3,waste:1},consultant:{n:'Consultant',min:-4,hint:8,waste:1.5}})[d]||{n:'Student',min:5,hint:0,waste:.5}})();
+CASE.minutes=CASE.minutes+DIFF.min;
+/* Pro lock: free players are stopped as soon as the patient opens */
+const PAR=(()=>{try{return window.parent!==window&&window.parent.isPro?window.parent:null}catch(e){return null}})();
+const LOCAL=/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)||location.protocol==='file:';
+function medLocked(){return PAR?!PAR.isPro():!LOCAL}
+function showWall(){if(document.getElementById('medWall'))return;
+  const o=document.createElement('div');o.id='medWall';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,system-ui,sans-serif';
+  o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)"><div style="font-size:36px">🔒</div><div style="font-size:20px;font-weight:800;color:#12233f;margin:6px 0">Medical cases are Pro</div><div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:14px">Unlock <b>AesthesiaSim Pro</b> to treat '+esc(CASE.who.split(", ")[0])+' and all 6 emergencies — plus every anaesthesia case, the crisis drills and the clinical exam.</div><button id="mwU" style="width:100%;padding:13px;border-radius:14px;background:#f5b400;color:#3a2a00;font-weight:800;font-size:15px;margin-bottom:8px;border:0">⭐ Unlock Pro</button><button id="mwB" style="width:100%;padding:12px;border-radius:14px;background:#eef2f8;color:#26385a;font-weight:700;font-size:14px;border:0">'+(EMB?'Back to the main menu':'Back to patients')+'</button></div>';
+  document.body.appendChild(o);
+  $('mwU').onclick=()=>{if(PAR){try{PAR.closeMedical();PAR.showUpgrade()}catch(e){}}else location.href='/'};
+  $('mwB').onclick=()=>{if(EMB){exitGame()}else{o.remove();showPicker()}};}
 window.FINDINGS=CASE.findings; window.MODEL=CASE.model;
 const TAG={2:['Key','tk'],1:['Useful','tu'],0:['Optional','to'],'-1':['Not needed','tn'],'-2':['Invasive, no reason','tn']};
 const TPTS={'-1':-2,'-2':-6};
@@ -1470,7 +1484,7 @@ function attachMonitor(){
   if(!live())return; if(S.mon){toast('The monitor is already attached.');return}
   S.mon=true; SFX.play('give'); $('monOff').hidden=true; $('monBtn').setAttribute('aria-pressed','true'); addLog('Monitor','ECG leads, saturation probe and blood pressure cuff attached.'); toast('Monitor attached'); window.P3D&&P3D.setMonitor(true); physioUI();
 }
-function callSenior(){if(!live())return;const h=CASE.hints[S.hints++];pen('Called the senior for a hint',-3);addLog('Senior',h);renderPanel()}
+function callSenior(){if(!live())return;const h=CASE.hints[S.hints++];if(DIFF.hint)pen('Called the senior for a hint',-DIFF.hint);addLog('Senior',h);renderPanel()}
 function order(id,again){
   if(!live())return; const x=CASE.tests.find(t=>t.id===id), st=S.tests[id];
   if(st&&st.done&&!again) return showResult(st.last);
@@ -1658,14 +1672,15 @@ function bestScore(id){try{const v=JSON.parse(localStorage.getItem('med-best')||
 function showPicker(){
   closeModal();
   $('pkList').innerHTML=Object.values(CASES).map((c,i)=>{const [nm,ag]=c.who.split(', ');const kid=(+ag)<16;const b=bestScore(c.id);
-    return `<button class="pcase${c.id===CID&&S.t>0&&!S.over?' on':''}" data-case="${c.id}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(nm[0])}</span><div style="flex:1"><h3>${esc(c.who)}</h3><div class="sub">${esc(c.pick)}</div><div class="meta"><span>${esc(c.bed)}</span><span>⏱ ${c.minutes} min</span><span class="${kid?'kid':''}">${kid?'Child':'Adult'}</span>${b!=null?`<span class="best">Best ${b}</span>`:''}</div></div><span class="chev">›</span></button>`}).join('');
+    return `<button class="pcase${c.id===CID&&S.t>0&&!S.over?' on':''}" data-case="${c.id}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(nm[0])}</span><div style="flex:1"><h3>${esc(c.who)}${medLocked()?' <span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">🔒 PRO</span>':''}</h3><div class="sub">${esc(c.pick)}</div><div class="meta"><span>${esc(c.bed)}</span><span>⏱ ${c===CASE?c.minutes:c.minutes+DIFF.min} min</span><span class="${kid?'kid':''}">${kid?'Child':'Adult'}</span>${b!=null?`<span class="best">Best ${b}</span>`:''}</div></div><span class="chev">›</span></button>`}).join('');
   $('pkList').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{const id=b.dataset.case;if(id===CID&&S.t===0){$('pickScr').classList.remove('on');return showIntro()}location.hash=id;location.reload()});
   $('pkExit').hidden=!EMB;$('pkExit').onclick=exitGame;
   const mid=S.t>0&&!S.over;$('pkBack').hidden=!mid;$('pkBack').onclick=()=>{$('pickScr').classList.remove('on');resume()};
   $('pickScr').classList.add('on');$('pickScr').scrollTop=0;
 }
 function showIntro(){
-  modal(`<h2>${esc(CASE.bed)} is waiting</h2><p>${CASE.intro}</p><p>You have <b>${CASE.minutes} minutes</b>. Use the buttons along the bottom to talk to ${PR.him}, examine ${PR.him}, attach the monitor, run tests, call for help and treat ${PR.him}. When you are confident, press <b>Diagnose</b>. Tests that aren't aimed at anything, and harmful choices, cost points — and ${PR.he} will get worse if you wait too long.</p>${CASE.timeNote?`<p class="how">${esc(CASE.timeNote)}</p>`:''}<p class="empty">Fictional patient for training and play — not medical advice.</p><div class="row"><button class="sec" id="pickBtn">Other cases</button><button class="pri" id="startBtn">Start the case</button></div>`);
+  if(medLocked()){setTimeout(showWall,700);return}
+  modal(`<h2>${esc(CASE.bed)} is waiting</h2><p>${CASE.intro}</p><p>You have <b>${CASE.minutes} minutes</b> (${DIFF.n} difficulty — asking the senior ${DIFF.hint?'costs '+DIFF.hint+' points':'is free'}). Use the buttons along the bottom to talk to ${PR.him}, examine ${PR.him}, attach the monitor, run tests, call for help and treat ${PR.him}. When you are confident, press <b>Diagnose</b>. Tests that aren't aimed at anything, and harmful choices, cost points — and ${PR.he} will get worse if you wait too long.</p>${CASE.timeNote?`<p class="how">${esc(CASE.timeNote)}</p>`:''}<p class="empty">Fictional patient for training and play — not medical advice.</p><div class="row"><button class="sec" id="pickBtn">Other cases</button><button class="pri" id="startBtn">Start the case</button></div>`);
   $('pickBtn').onclick=showPicker;
   $('startBtn').onclick=()=>{S.run=true;SFX.unlock();SFX.play('start');closeModal();physio();toast(CASE.greet);try{window.P3D&&P3D.prime&&P3D.prime()}catch(x){}setTimeout(()=>$('hint').style.opacity=0,9000);
     try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}};
@@ -1692,7 +1707,7 @@ function finish(mx){
   const left=CASE.minutes*60-S.t; if(ok)items.push(['Time bonus ('+fmt(Math.max(0,left))+' left)',Math.round(Math.max(0,left)/(CASE.minutes*60)*6)]);
   const ordered=CASE.tests.filter(x=>S.tests[x.id]);
   const waste=ordered.filter(x=>x.need<0);
-  if(waste.length)items.push([`Tests not needed (${waste.length})`,waste.reduce((s,x)=>s+TPTS[x.need],0)]);
+  if(waste.length)items.push([`Tests not needed (${waste.length})`,Math.round(waste.reduce((s,x)=>s+TPTS[x.need],0)*DIFF.waste)]);
   S.pen.forEach(p=>items.push(p));
   const score=Math.max(0,Math.min(100,items.reduce((a,b)=>a+b[1],0)));
   try{const bs=JSON.parse(localStorage.getItem('med-best')||'{}');if(bs[CASE.id]==null||score>bs[CASE.id]){bs[CASE.id]=score;localStorage.setItem('med-best',JSON.stringify(bs))}}catch(e){}
@@ -1700,7 +1715,7 @@ function finish(mx){
   const grade=score>=85?'Outstanding':score>=70?'Safe and solid':score>=50?'Getting there':'Review this one';
   const miss=CASE.tests.filter(x=>x.need===2&&!S.tests[x.id]);
   modal(`<h2>${ok?'Correct':'Not quite'}: ${esc(CASE.name)}</h2>
-   <div style="display:flex;align-items:baseline;gap:12px"><span class="score">${score}</span><b>${grade}</b></div>
+   <div style="display:flex;align-items:baseline;gap:12px"><span class="score">${score}</span><b>${grade}</b><span style="opacity:.6"> · ${DIFF.n}</span></div>
    <p>${esc(CASE.explain(S))}</p>
    <ul class="brk">${items.map(i=>`<li><span>${esc(i[0])}</span><b class="${i[1]<0?'neg':''}">${i[1]>0?'+':''}${i[1]}</b></li>`).join('')}</ul>
    <h3 style="font-size:16px;margin-top:14px">Your investigations</h3>
