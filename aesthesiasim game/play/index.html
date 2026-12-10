@@ -45,11 +45,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .drill{border-left:4px solid #d4141b}
 </style>
 <section class="screen on scroll" id="sHome"><div class="home">
-  <button id="toMain" style="display:none;margin:0 0 8px;font-weight:700;font-size:13px;color:#34496a;padding:6px 2px" onclick="AS_PARENT&&AS_PARENT.closePlay()">‹ Main menu</button><div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b>AesthesiaSim</b><small>Anaesthesia simulator · 11 cases · 5 crisis drills</small></div></div>
+  <button id="toMain" style="display:none;margin:0 0 8px;font-weight:700;font-size:13px;color:#34496a;padding:6px 2px" onclick="AS_PARENT&&AS_PARENT.closePlay()">‹ Main menu</button><div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b id="modeT">Anaesthesia cases</b><small id="modeS">Anaesthesia simulator · pre-op to recovery</small></div></div>
   <div class="segd" id="diffSeg"></div><div class="dinfo" id="diffInfo"></div>
-  <div class="h2">Patient cases</div><div id="caseList"></div>
-  <div class="h2">Crisis drills — jump straight into an emergency</div><div id="drillList"></div>
-  <div class="h2">Clinical exam · cardiovascular — examine, listen, diagnose</div><div id="examList"></div>
+  <div id="secCases"><div class="h2">Patient cases</div><div id="caseList"></div></div>
+  <div id="secDrills" style="display:none"><div class="h2">Crisis drills — jump straight into an emergency</div><div id="drillList"></div></div>
+  <div id="secExam" style="display:none"><div class="h2">Clinical exam · cardiovascular — examine, listen, diagnose</div><div id="examList"></div></div>
 </div></section>
 
 <style>
@@ -3236,5 +3236,14 @@ renderHome();initGL();
 
 </script>
 <script>if(window.AS_PARENT){document.getElementById('toMain').style.display='block'}
-addEventListener('load',()=>{const h=location.hash.slice(1);const el=h&&document.getElementById(h==='exam'?'examList':h==='drills'?'drillList':'');if(el)setTimeout(()=>el.scrollIntoView({block:'start'}),300)})</script></body>
+/* each main-menu button opens only its own list: '' = anaesthesia cases, #drills = crisis drills, #exam = CVS exam */
+const AS_MODES={cases:['Anaesthesia cases','Anaesthesia simulator · pre-op to recovery'],drills:['Crisis drills','Jump straight into an anaesthetic emergency'],exam:['Clinical exam · CVS','Examine, listen to the heart, diagnose']};
+function asMode(m){m=AS_MODES[m]?m:'cases';
+  document.getElementById('secCases').style.display=m==='cases'?'':'none';
+  document.getElementById('secDrills').style.display=m==='drills'?'':'none';
+  document.getElementById('secExam').style.display=m==='exam'?'':'none';
+  document.getElementById('modeT').textContent=AS_MODES[m][0];document.getElementById('modeS').textContent=AS_MODES[m][1];
+  const h=document.getElementById('sHome');if(h)h.scrollTop=0;}
+window.asMode=asMode;asMode(location.hash.slice(1));
+addEventListener('hashchange',()=>asMode(location.hash.slice(1)));</script></body>
 </html>

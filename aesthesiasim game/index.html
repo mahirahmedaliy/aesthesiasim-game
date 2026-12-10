@@ -1035,9 +1035,10 @@ let playFrame=null;
 function openPlay(sec){
   let ov=document.getElementById('playOv');
   if(!ov){ov=document.createElement('div');ov.id='playOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#efe9df;display:none';document.body.appendChild(ov);}
-  if(!playFrame){playFrame=document.createElement('iframe');playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay');
+  sec=sec||'';if(playFrame&&playFrame._sec!==sec){playFrame.remove();playFrame=null;}
+  if(!playFrame){playFrame=document.createElement('iframe');playFrame._sec=sec;playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay');
     playFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';playFrame.src='/play/'+(sec?'#'+sec:'');ov.appendChild(playFrame);}
-  else if(sec){try{const w=playFrame.contentWindow;const el=w.document.getElementById(sec==='exam'?'examList':'drillList');el&&el.scrollIntoView({block:'start'});}catch(e){}}
+
   ov.style.display='block';document.body.style.overflow='hidden';
 }
 function closePlay(){const ov=document.getElementById('playOv');if(ov)ov.style.display='none';document.body.style.overflow='';try{renderStats&&0}catch(e){}}
