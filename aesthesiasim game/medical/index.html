@@ -4,20 +4,20 @@
 <script>/* find our own files even when the address has no trailing slash (e.g. /medical) */(function(){var p=location.pathname;if(!/\/$/.test(p)&&!/\.[a-z0-9]+$/i.test(p)){var b=document.createElement("base");b.href=p+"/";document.head.appendChild(b)}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bed 4 Diagnosis Sim</title>
+<title>Medical cases · AesthesiaSim</title>
 <meta name="claude:search" content="A landscape 3D emergency-room diagnosis game. A realistic patient lies on a hospital bed seen from above; he breathes and blinks. The player uses a round button dock to talk, examine, attach a monitor, order tests, call for help, do procedures and give medication, watches live vitals and a glucometer, then commits to a diagnosis against a countdown and gets a scored debrief. Similar to clinical case simulators such as virtual patient trainers.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a clinical simulator — calm, glossy, readable at a glance.
    IDEA: a full-screen ward bay with floating sim controls, like a virtual patient trainer.
    PICTURE: the 3D patient from above, filling the whole screen.
    COLOUR and TYPE: ward white and sim blue #1f78d1, navy monitor #10284a, alarm red; Nunito Sans, mono numerals.
    LAYOUT: landscape; monitor + glucometer left, timer top, round dock bottom, slide-in panel right. */
-:root{color-scheme:light;--blue:#1f78d1;--blue2:#e6f1fc;--navy:#10284a;--ink:#14243a;--mute:#5e6f86;--glass:rgba(255,255,255,.9);--line:#d6e2ef;--red:#e8251a;--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+:root{color-scheme:light;--blue:#1f78d1;--blue2:#e6f1fc;--navy:#0f2547;--ink:#0f2547;--mute:#5a6b84;--glass:rgba(255,255,255,.9);--line:#d6e2ef;--red:#e8251a;--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
-body{font:15px/1.45 "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:#c9d3dc;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:#c9d3dc;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid #7cb8f5;outline-offset:2px}
 h2,h3{margin:0;line-height:1.15}
@@ -254,7 +254,7 @@ body.pon .lstn{left:calc((100vw - min(370px,44vw) - 24px)/2)}
 .opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer;min-height:44px}
 .opt:has(input:checked){border-color:var(--blue);background:var(--blue2)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
-.score{font:800 60px/1 "Nunito Sans",sans-serif;color:var(--blue)}
+.score{font:800 60px/1 Inter,sans-serif;color:var(--blue)}
 .brk{list-style:none;padding:0;margin:10px 0}
 .brk li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .brk li b{white-space:nowrap}
@@ -270,19 +270,50 @@ body.pon .lstn{left:calc((100vw - min(370px,44vw) - 24px)/2)}
 @media(max-width:560px){.clues{columns:1}.opts{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:calc(108px + var(--sab));transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;text-align:center}
 .toast.on{opacity:1}
-.rot{position:fixed;inset:0;z-index:40;background:var(--navy);color:#fff;display:none;place-items:center;text-align:center;padding:30px}
-.rot svg{width:84px;height:84px;margin-bottom:14px;animation:tilt 2.4s ease-in-out infinite}
+.rot{position:fixed;inset:0;z-index:40;background:#cfe3f5;color:#0f2547;display:none;place-items:center;text-align:center;padding:30px}
+.rot>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:340px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.rot .ri{width:64px;height:64px;border-radius:16px;background:#0a1a36;color:#3ee07a;display:grid;place-items:center;margin:0 auto 14px}
+.rot svg{width:38px;height:38px;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 .rot h2{font-size:22px;margin-bottom:8px}
-.rot p{color:#b8cde6;margin:0 0 18px}
+.rot p{color:#5a6b84;margin:0 0 18px;font-size:14px}
+.rot .sec{color:#34496a;border-color:#d5e2ef;font-weight:700;width:100%}
 @media (orientation:portrait) and (max-width:820px){body:not(.anyway) .rot{display:grid}}
 </style>
+<style>
+#pickScr{position:fixed;inset:0;z-index:25;background:#cfe3f5;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;font-family:Inter,system-ui,sans-serif;color:#0f2547}
+#pickScr.on{display:block}
+.pw{max-width:860px;margin:0 auto;padding:16px max(14px,var(--sar)) calc(30px + var(--sab)) max(14px,var(--sal))}
+.ptop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.plink{font-weight:700;font-size:13px;color:#34496a;padding:6px 2px}
+.pbrand{display:flex;align-items:center;gap:10px;margin:2px 2px 4px}
+.pbrand i{width:36px;height:36px;border-radius:10px;background:#0a1a36;display:grid;place-items:center;flex:none}
+.pbrand b{font-size:22px;font-weight:800;letter-spacing:-.02em;display:block;line-height:1.15}.pbrand small{display:block;color:#5a6b84;font-size:12px;font-weight:600}
+.ph2{font-size:13px;font-weight:700;color:#435a7b;margin:16px 4px 8px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.pcase{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 1px 0 rgba(0,0,0,.05);border:2px solid transparent}
+.pcase:active{transform:scale(.98)}.pcase.on{border-color:#3f7cc0}
+.pcase .av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px}
+.pcase h3{margin:0;font-size:15px;font-weight:700}.pcase .sub{font-size:12px;color:#5a6b84;margin-top:1px}
+.pcase .meta{font-size:11px;font-weight:700;margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;color:#34496a}
+.pcase .meta span{padding:2px 7px;border-radius:6px;background:#e7eff8}
+.pcase .meta .kid{background:#fff1cc;color:#8a6200}.pcase .meta .best{background:#dcf5e6;color:#11743d}
+.pcase .chev{font-size:22px;color:#9fb1c7;font-weight:600}
+.pnote{font-size:12px;color:#5a6b84;margin:14px 4px 0}
+</style>
+<div id="pickScr"><div class="pw">
+  <div class="ptop"><button class="plink" id="pkExit" hidden>‹ Main menu</button><span style="flex:1"></span><button class="plink" id="pkBack" hidden>Back to case ›</button></div>
+  <div class="pbrand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b>Medical cases</b><small>Emergency diagnosis · 6 patients · 15 minutes each</small></div></div>
+  <div class="ph2">Choose a patient — talk, examine, test and treat, then make your diagnosis</div>
+  <div class="plist" id="pkList"></div>
+  <p class="pnote">Fictional patients for training and play — not medical advice.</p>
+</div></div>
 <div class="modal on" id="modal"><div class="mc" id="card"></div></div><span id="caseLine" hidden></span>
 <div class="toast" id="toast"></div>
 <div class="rot"><div>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2" stroke-linecap="round"/></svg>
-  <h2>Turn your phone sideways</h2><p>Bed 4 is played in landscape.</p>
-  <button class="sec" style="color:#fff;border-color:#3d5a80" onclick="document.body.classList.add('anyway')">Play in portrait anyway</button>
+  <div class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2" stroke-linecap="round"/></svg></div>
+  <h2>Turn your phone sideways</h2><p>Medical cases are played in landscape.</p>
+  <button class="sec" onclick="document.body.classList.add('anyway')">Play in portrait anyway</button>
 </div></div>
 
 <script>
@@ -1622,11 +1653,16 @@ const EMB=window.parent!==window;
 function exitGame(){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}try{window.parent.postMessage({src:'medical',type:'close'},'*')}catch(e){}}
 const exitBtn=()=>EMB?'<button class="sec" id="exitBtn">Main menu</button>':'';
 const wireExit=()=>{if($('exitBtn'))$('exitBtn').onclick=exitGame};
+const AVC=['#3f7cc0','#c0563f','#2e8a6a','#7a4fc0','#a83f78','#c08a2e'];
+function bestScore(id){try{const v=JSON.parse(localStorage.getItem('med-best')||'{}');return v[id]}catch(e){return null}}
 function showPicker(){
-  const cards=Object.values(CASES).map((c,i)=>`<button class="pk${c.id===CID?' on':''}" data-case="${c.id}"><small>Case ${i+1} · ${esc(c.bed)}</small><b>${esc(c.who)}</b><span>${esc(c.pick)}</span></button>`).join('');
-  modal(`<h2>Choose a patient</h2><p>Each case is a different emergency. Talk, examine, test and treat — then make your diagnosis.</p><div class="picks">${cards}</div><div class="row">${exitBtn()}${S.t>0&&!S.over?'<button class="sec" id="pkBack">Back</button>':''}</div>`);
-  $('card').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{const id=b.dataset.case;if(id===CID&&S.t===0)return showIntro();location.hash=id;location.reload()});
-  if($('pkBack'))$('pkBack').onclick=resume;wireExit();
+  closeModal();
+  $('pkList').innerHTML=Object.values(CASES).map((c,i)=>{const [nm,ag]=c.who.split(', ');const kid=(+ag)<16;const b=bestScore(c.id);
+    return `<button class="pcase${c.id===CID&&S.t>0&&!S.over?' on':''}" data-case="${c.id}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(nm[0])}</span><div style="flex:1"><h3>${esc(c.who)}</h3><div class="sub">${esc(c.pick)}</div><div class="meta"><span>${esc(c.bed)}</span><span>⏱ ${c.minutes} min</span><span class="${kid?'kid':''}">${kid?'Child':'Adult'}</span>${b!=null?`<span class="best">Best ${b}</span>`:''}</div></div><span class="chev">›</span></button>`}).join('');
+  $('pkList').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{const id=b.dataset.case;if(id===CID&&S.t===0){$('pickScr').classList.remove('on');return showIntro()}location.hash=id;location.reload()});
+  $('pkExit').hidden=!EMB;$('pkExit').onclick=exitGame;
+  const mid=S.t>0&&!S.over;$('pkBack').hidden=!mid;$('pkBack').onclick=()=>{$('pickScr').classList.remove('on');resume()};
+  $('pickScr').classList.add('on');$('pickScr').scrollTop=0;
 }
 function showIntro(){
   modal(`<h2>${esc(CASE.bed)} is waiting</h2><p>${CASE.intro}</p><p>You have <b>${CASE.minutes} minutes</b>. Use the buttons along the bottom to talk to ${PR.him}, examine ${PR.him}, attach the monitor, run tests, call for help and treat ${PR.him}. When you are confident, press <b>Diagnose</b>. Tests that aren't aimed at anything, and harmful choices, cost points — and ${PR.he} will get worse if you wait too long.</p>${CASE.timeNote?`<p class="how">${esc(CASE.timeNote)}</p>`:''}<p class="empty">Fictional patient for training and play — not medical advice.</p><div class="row"><button class="sec" id="pickBtn">Other cases</button><button class="pri" id="startBtn">Start the case</button></div>`);
@@ -1659,6 +1695,7 @@ function finish(mx){
   if(waste.length)items.push([`Tests not needed (${waste.length})`,waste.reduce((s,x)=>s+TPTS[x.need],0)]);
   S.pen.forEach(p=>items.push(p));
   const score=Math.max(0,Math.min(100,items.reduce((a,b)=>a+b[1],0)));
+  try{const bs=JSON.parse(localStorage.getItem('med-best')||'{}');if(bs[CASE.id]==null||score>bs[CASE.id]){bs[CASE.id]=score;localStorage.setItem('med-best',JSON.stringify(bs))}}catch(e){}
   setTimeout(()=>SFX.play(score>=70?'good':'meh'),200);
   const grade=score>=85?'Outstanding':score>=70?'Safe and solid':score>=50?'Getting there':'Review this one';
   const miss=CASE.tests.filter(x=>x.need===2&&!S.tests[x.id]);
