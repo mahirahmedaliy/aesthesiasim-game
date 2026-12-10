@@ -315,6 +315,7 @@ h1,h2,h3{margin:0}
     <button class="btn" style="border-color:#3a6b6a;color:#bff5ec" onclick="openPlay('exam')">🩺  Clinical exam · CVS</button>
     <button class="btn" style="border-color:#5a4a8a;color:#d9ccff" onclick="openIntubation()">🫁  Intubation practice</button>
     <button class="btn" style="border-color:#8a3a44;color:#ffc4ca" onclick="openPlay('drills')">🚨  Crisis drills</button>
+    <button class="btn" style="border-color:#2f6a8a;color:#c4e8ff" onclick="openMedical()">🩻  Medical cases</button>
     <button class="btn" id="upgradeBtn" style="background:linear-gradient(90deg,#3a2f0a,#3a240a);border-color:#8a6a1a;color:#f5d77a" onclick="showUpgrade()">⭐  Go Pro — unlock all cases</button>
     <button class="btn" onclick="openBoard()">🏆  Leaderboard</button>
     <button class="btn" onclick="openStats()">📊  My stats</button>
@@ -987,6 +988,17 @@ function openPlay(sec){
   ov.style.display='block';document.body.style.overflow='hidden';
 }
 function closePlay(){const ov=document.getElementById('playOv');if(ov)ov.style.display='none';document.body.style.overflow='';try{renderStats&&0}catch(e){}}
+/* ---- Medical cases (3D diagnosis game in /medical) ---- */
+let medFrame=null;
+function openMedical(){
+  let ov=document.getElementById('medOv');
+  if(!ov){ov=document.createElement('div');ov.id='medOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#c9d3dc;display:none';document.body.appendChild(ov);}
+  if(!medFrame){medFrame=document.createElement('iframe');medFrame.title='Medical cases';medFrame.setAttribute('allow','autoplay; fullscreen');medFrame.setAttribute('allowfullscreen','');
+    medFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';medFrame.src='/medical/index.html';ov.appendChild(medFrame);}
+  ov.style.display='block';document.body.style.overflow='hidden';
+}
+function closeMedical(){const ov=document.getElementById('medOv');if(medFrame){medFrame.remove();medFrame=null;}if(ov)ov.style.display='none';document.body.style.overflow='';try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+window.addEventListener('message',e=>{if(!medFrame||e.source!==medFrame.contentWindow)return;const m=e.data||{};if(m.src==='medical'&&m.type==='close')closeMedical();});
 /* ---- Intubation practice (embedded laryngoscopy simulator) ---- */
 const INTUB_CASES=[{id:'int_routine',name:'Routine adult'},{id:'int_secretions',name:'Secretions'},{id:'int_anterior',name:'Anterior larynx'}];
 const FREE_INTUB=[];
