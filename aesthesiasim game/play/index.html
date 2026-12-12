@@ -376,7 +376,31 @@ const CASES=[
   hr0:98,map0:130,rr0:18,comp:40,bmv:0.75,obstruct:0.35,desat:2.3,sens:0.9,mac:2.0,lsp:1,pregnant:true,preeclampsia:true,magnesium:true,
   fixed:[{type:'delivery',at:20}],
   skin:'#94603f',hair:'#1a110c',longHair:true,bodyW:37,scale:1,legW:14,
-  pool:['bleed','anaphylaxis','disconnect'],surgRisk:'Very high',stars:3,needRelax:false,surgDur:360}
+  pool:['bleed','anaphylaxis','disconnect'],surgRisk:'Very high',stars:3,needRelax:false,surgDur:360},
+ {id:'liya',name:'Leah',age:7,sex:'F',wt:22,ht:122,ibw:22,proc:'Return to theatre — bleeding after tonsillectomy',asa:'II E',diffAirway:true,
+  hx:['Tonsillectomy this morning — uneventful, easy intubation (grade 1)','Bleeding from the mouth for 2 h — spitting and swallowing blood','Vomited a large amount of dark blood once','Pale, anxious, cold hands'],meds:['Paracetamol and ibuprofen after surgery'],allergy:'No known drug allergies',
+  npo:'⚠ Stomach full of swallowed blood — FULL STOMACH',rsi:true,mp:2,cl:3,airwayNote:'Blood pooling in the pharynx will hide the larynx: two suction catheters ready, a tube half a size smaller, residual drugs from this morning',vitTxt:'HR 142 · BP 88/50 · capillary refill 4 s',
+  labs:{Hb:'8.9',K:'4.0',Cr:'34',Lac:'3.1',Plt:'290',INR:'1.1'},flags:['Hb','Lac'],
+  hr0:104,map0:66,rr0:22,comp:15,bmv:0.7,obstruct:0.35,desat:2.4,sens:1.15,mac:2.5,lsp:2.2,peds:true,tonsilBleed:true,
+  vol0:0.82,preBleed:{rate:0.0004,until:25},
+  skin:'#a86b47',hair:'#1b120d',longHair:true,bodyW:26,scale:0.84,legW:11,
+  pool:['laryngospasm','brady','disconnect'],surgRisk:'High',stars:3,needRelax:false,surgDur:300},
+ {id:'kebede',name:'Caleb',age:64,sex:'M',wt:84,ht:172,ibw:68,proc:'Right hemicolectomy — obstructing colon cancer',asa:'III',diffAirway:false,
+  hx:['Heart attack 4 months ago — drug-eluting stent in the LAD artery','No chest pain since, walks 2 flights of stairs','Type 2 diabetes, hypertension','Colon cancer now partly obstructing — surgery cannot wait the usual 6–12 months after a stent'],meds:['Aspirin 75 mg (continued — taken this morning)','Clopidogrel (stopped 5 days ago after talking to cardiology)','Bisoprolol 5 mg (taken this morning)','Atorvastatin','Metformin (held today)'],allergy:'No known drug allergies',
+  npo:'Fasted 8 h, NG tube in and aspirated, no vomiting',rsi:false,mp:2,cl:2,airwayNote:'Mallampati 2, normal neck movement',vitTxt:'HR 64 · BP 142/84',
+  labs:{Hb:'11.4',K:'4.5',Cr:'104',Glu:'8.9',Trop:'< 14',Plt:'250'},flags:['Hb','Glu'],
+  hr0:64,map0:100,rr0:14,comp:40,bmv:0.85,obstruct:0.45,desat:1.2,sens:1.4,mac:1.7,lsp:0.9,cardiac:true,stent:true,
+  fixed:[{type:'bleed',at:40}],
+  skin:'#9a6644',hair:'#9a9a9a',longHair:false,bodyW:37,scale:1,legW:13.5,
+  pool:['brady','anaphylaxis','disconnect'],surgRisk:'High',stars:3,needRelax:true,surgDur:540},
+ {id:'yared',name:'Jared',age:34,sex:'M',wt:76,ht:176,ibw:71,proc:'Burn excision and skin grafting — day 5 after burns',asa:'III',diffAirway:false,
+  hx:['Flame burns 5 days ago — 35% of body surface (chest, abdomen, both arms)','Face and neck spared, no inhalation injury','Two dressing changes under ketamine on the ward — no problems','Otherwise healthy'],meds:['Morphine PCA','Omeprazole','Enoxaparin'],allergy:'No known drug allergies',
+  npo:'Fasted 6 h (NG feeds stopped 6 h ago)',rsi:false,mp:1,cl:1,airwayNote:'Mallampati 1, face and neck unburned, normal airway',vitTxt:'HR 108 · BP 126/72 · Temp 37.9 °C',
+  labs:{Hb:'10.8',K:'4.3',Na:'137',Alb:'24',Cr:'78',Plt:'210'},flags:['Hb','Alb'],
+  hr0:104,map0:88,rr0:18,comp:45,bmv:0.9,obstruct:0.5,desat:1.1,sens:1,mac:2.0,lsp:1,burns:true,temp0:37.9,
+  fixed:[{type:'bleed',at:35}],
+  skin:'#8a5a3c',hair:'#1d1612',longHair:false,bodyW:38,scale:1,legW:14,
+  pool:['disconnect','anaphylaxis','brady'],surgRisk:'High',stars:3,needRelax:false,surgDur:480}
 ];
 
 const CASE_EXTRA={meron:{},tadesse:{aki:0.12},abel:{},girma:{},hiwot:{},sara:{needRelax:false,surgDur:300},daniel:{needRelax:true,surgDur:540},hana:{needRelax:true,surgDur:420},yonas:{needRelax:false,surgDur:300},almaz:{needRelax:false,surgDur:480,cardiac:true},michael:{needRelax:false,surgDur:420}};
@@ -440,7 +464,7 @@ const ACC={hand:'Hand IV (18G)',foot:'Foot IV (20G)',cvc:'Central line (R IJ)'};
 const ACC_SHORT={hand:'Hand IV',foot:'Foot IV',cvc:'Central'};
 const ACC_CAP={hand:5400,foot:3600,cvc:3000}; // max mL/h by gravity
 /* blood loss: expected surgical loss per case (mL), estimated blood volume, replacement maths */
-const SURG_EBL={sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600};
+const SURG_EBL={sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600,liya:60,kebede:450,yared:900};
 function ebvOf(c){const a=c.age||30,pk=a<1?85:a<13?80:c.sex==='F'?65:70;const w=c.obese&&c.ibw?c.ibw+0.4*(c.wt-c.ibw):c.wt;return Math.round(pk*w);}
 function volPerMl(d){return (d.blood||d.colloid?1:1/3)/(C._ebv||4500);} // crystalloid replaces blood 3:1, colloid/blood 1:1
 function eblTotals(){const g=G,pre=g.eblPre||0,intra=g.ebl||0,tot=pre+intra,gv=g.given||{cry:0,col:0,bld:0},rep=gv.cry/3+gv.col+gv.bld;
@@ -953,7 +977,7 @@ function getHint(){
 }
 function computeHint(){
   const wt=C.wt;
-  if(isArrest()&&G.flags.kArrest&&!G.flags.calcium) return `<b>Hyperkalaemic arrest</b> (sux with K⁺ 6.1). CPR, <b>calcium chloride 10 mL 10%</b> (~10 mg/kg) NOW, then defibrillate. Insulin/dextrose and hyperventilation after ROSC.`;
+  if(isArrest()&&G.flags.kArrest&&!G.flags.calcium) return `<b>Hyperkalaemic arrest</b> (sux ${C.burns?'in a burns patient — K⁺ surges from the extra receptors':'with K⁺ 6.1'}). CPR, <b>calcium chloride 10 mL 10%</b> (~10 mg/kg) NOW, then defibrillate. Insulin/dextrose and hyperventilation after ROSC.`;
   if(isArrest()&&G.pneumo>0.3) return `Arrest from <b>tension pneumothorax</b> — CPR and <b>needle decompression</b> immediately.`;
   if(G.pneumo>0.25) return `Rising airway pressure, falling SpO₂ and BP, absent breath sounds on one side in a chest-trauma patient = <b>TENSION PNEUMOTHORAX</b>. <b>Needle decompression</b> now (Tools → Other), then chest drain.`;
   if(G.flags.atony&&G.bleedT>0) return `Uterine atony! <b>Oxytocin</b> (5 IU slowly), turn sevo below 1 MAC, fluids and blood.`;
@@ -1001,7 +1025,10 @@ function computeHint(){
     if(C.preeclampsia) return `Pre-eclampsia: laryngoscopy can spike BP to stroke levels. Give <b>fentanyl 2–3 mcg/kg</b> (or remifentanil) with the RSI, propofol 2 mg/kg, <b>rocuronium 1–1.2 mg/kg</b> (magnesium potentiates it). Video laryngoscope — the airway is oedematous.`;
     if(C.vol0&&G.vol<0.88&&!G.flags.blood) return `This patient is in <b>haemorrhagic shock</b>. Anaesthesia removes the body's compensation and the BP will crash. Resuscitate first: <b>blood (PRBC)</b> through the IV, an arterial line, then induce with <b>ketamine 1 mg/kg</b> or a small propofol dose (0.5–1 mg/kg). Push-dose vasopressor ready.`;
     if(C.highK) return `K⁺ is 6.1 → <b>do NOT use suxamethonium</b> (hyperkalaemic arrest). RSI with <b>rocuronium 1.2 mg/kg</b>. Septic shock: start a <b>noradrenaline</b> infusion and art line before induction, use ketamine or low-dose propofol.`;
+    if(C.tonsilBleed) return `<b>Bleeding tonsil</b>: hypovolaemic child with a stomach full of blood. Resuscitate first (fluid bolus 10–20 mL/kg, blood ready). <b>RSI</b>: ketamine 1–2 mg/kg or reduced propofol, <b>rocuronium 1.2 mg/kg</b>, two suctions, a tube half a size smaller. <b>No bag-mask ventilation</b>.`;
+    if(C.burns) return `Burns more than 24 h old: <b>do NOT use suxamethonium</b> — even with a normal K⁺, extra receptors on the muscle release a huge K⁺ surge → cardiac arrest. Use <b>rocuronium</b> (burns patients often need more). Expect big blood loss during excision and keep him warm.`;
     if(C.cardiac&&!G.mon.art) return `High-risk cardiac patient: put in an <b>arterial line before induction</b>, induce slowly, avoid both hypotension and tachycardia.`;
+    if(C.stent) return `Recent coronary stent: keep the <b>heart rate 55–80</b> and the <b>MAP near his baseline</b> (~100). Smooth induction — <b>fentanyl 2–3 mcg/kg</b>, propofol ~1–1.5 mg/kg slowly, <b>phenylephrine ready</b>, then rocuronium 0.6 mg/kg. Aspirin was rightly continued.`;
     if(C.rsi) return `Full stomach → <b>rapid sequence induction</b>: preoxygenate, give fentanyl, propofol (or ketamine) then <b>rocuronium 1.2 mg/kg</b> or suxamethonium 1.5 mg/kg. <b>Don't bag-mask ventilate</b> — intubate straight away.`;
     return `Induce: <b>fentanyl 1–2 mcg/kg</b>, <b>propofol 2 mg/kg</b>${C.elderly?' (reduce the dose in the elderly: ~1 mg/kg)':''}, then <b>rocuronium 0.6 mg/kg</b>.`;
   }
@@ -1085,6 +1112,7 @@ function giveDrug(k,amt){
     case 'salbutamol': G.bronchT=Math.max(0,G.bronchT-0.11*amt); if(G.bronchEff>0.1) say(`Salbutamol ${amt} puffs via circuit`,'good'); break;
     case 'sux':
       if(C.highK){G.flags.suxK=true;G.kPeak=true;if(rnd()<0.75) G.kArrestAt=G.t+25;}
+      if(C.burns){G.flags.suxK=true;G.kPeak=true;if(rnd()<0.9) G.kArrestAt=G.t+25;}
       if(C.mh&&!G.mhOn){triggerMH('sux');}
       if(C.peds&&G.d.atropine.e<0.005){G.vagal=0.7;G.vagalT=25;}
       if(G.lsp>0) G.flags.suxForLsp=true;
@@ -1726,6 +1754,9 @@ function endCase(died){
   if(C.vol0){add((g.flags.indKet||g.flags.indEto||(g.flags.indProp!=null&&g.flags.indProp<=1.2))&&!g.flags.indBarb,50,'Gentle induction for a shocked patient (ketamine / etomidate / reduced propofol)',g.flags.indBarb?'Barbiturate induction in haemorrhagic shock — vasodilation and myocardial depression':'Full-dose propofol induction in haemorrhagic shock');
     add(!!g.flags.blood,40,'Transfused blood for major haemorrhage','No blood given despite major haemorrhage');}
   if(C.highK) add(!g.flags.suxK,120,'Avoided suxamethonium with K⁺ 6.1','Suxamethonium with K⁺ 6.1 — causes hyperkalaemic cardiac arrest');
+  if(C.burns) add(!g.flags.suxK,120,'Avoided suxamethonium in a burns patient (> 24 h after the burn)','Suxamethonium in a burns patient — the extra muscle receptors release a huge K⁺ surge → cardiac arrest');
+  if(C.stent) add(!g.flags.isch,60,'Protected the heart: no ischaemia in a patient with a recent stent','Ischaemia in a patient with a 4-month-old stent — keep HR 55–80 and the BP near baseline');
+  if(C.tonsilBleed) add(!g.aspir&&!!g.flags.rsiRoc,60,'Secured the airway of the bleeding tonsil without aspiration','Bleeding tonsil: the airway was not secured with a clean RSI');
   if(g.flags.kArrest) add(!!g.flags.calcium,40,'Gave calcium for hyperkalaemic arrest','No calcium in a hyperkalaemic arrest');
   if(C.sepsis) add(pumpRunning('norInf')||!!g.flags.norUsed,40,'Noradrenaline for septic vasoplegia','No noradrenaline despite septic shock');
   if(C.cardiac||C.vol0||C.sepsis) add(!!g.flags.artAtInd,40,'Arterial line before induction in a high-risk patient','No arterial line before induction in a high-risk patient');
@@ -2803,10 +2834,13 @@ const LOOK={sara:'orig',hana:'v_ebony',meron:'v_auburn',almaz:'v_silver',hiwot:'
 const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'assets/man_v1.q.gltf.json',sc:.886,off:-.0243,geo:GEO_M},
   ob:{url:'assets/ob_v1.q.gltf.json',sc:.829,off:-.0164,geo:GEO_OB},om:{url:'assets/om_v1.q.gltf.json',sc:.875,off:-.0011,geo:GEO_OM},
   pg:{url:'assets/pg_v1.q.gltf.json',sc:.946,off:.0224,geo:GEO_PG},kd:{url:'assets/kd_v1.q.gltf.json',sc:1.179,off:.0285,geo:GEO_KD},
-  gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD}};
+  gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
+  /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
+  px_kid:{ph:0x9fb8cf,geo:GEO_KD},px_om:{ph:0xa9b4a0,geo:GEO_OM},px_burn:{ph:0xd2b48c,geo:GEO_M}};
 /* who plays whom: [body, look] */
 const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
-  daniel:['ob','ob_orig'],yonas:['kd','kd_orig'],michael:['m','m_dark'],tadesse:['om','om_teal'],abel:['m','m_olive'],girma:['om','om_orig']};const MOBJ={};let curModel='f';
+  daniel:['ob','ob_orig'],yonas:['kd','kd_orig'],michael:['m','m_dark'],tadesse:['om','om_teal'],abel:['m','m_olive'],girma:['om','om_orig'],
+  liya:['px_kid','orig'],kebede:['px_om','orig'],yared:['px_burn','orig']};const MOBJ={};let curModel='f';
 function castOf(){if(EXM&&EX)return EXCAST[EX.c.id];const c=CAST[C.base||C.id]||CAST[C.id];if(c)return c;const b=CASES.find(x=>x.id===C.base)||C,M=(C.sex||b.sex)==='M';
   return C.peds?(M?['kd','kd_orig']:['gl','gl_orig']):(M?['m','m_orig']:['f','orig'])}
 const caseLook=()=>castOf()[1],caseModel=()=>castOf()[0];
@@ -2828,6 +2862,8 @@ function useModel(k){curModel=k;for(const key in GEO_F)delete A[key];Object.assi
   else{model=null;mesh=null;let l=q('load');if(!l){l=document.createElement('div');l.id='load';l.innerHTML='Bringing in the patient… <span id="loadp"></span>'}canvas.parentElement.appendChild(l);loadModel(k)}}
 async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}};
   O.p=(async()=>{try{
+  if(MODELS[k].ph){buildPlaceholder(k,O);sceneG.add(O.group);O.group.visible=k===curModel;
+    if(k===curModel){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);q('load')&&q('load').remove();layout();Object.assign(TEX,O.orig);if(G||EXM)setLook(caseLook())}return}
   const res=await fetch(MODELS[k].url);if(!res.ok)throw new Error('model '+res.status);
   const total=+res.headers.get('content-length')||0,rd=res.body.getReader(),parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(k===curModel&&q('loadp'))q('loadp').textContent=total?Math.round(got/total*100)+'%':(got/1e6).toFixed(1)+' MB'}
@@ -2845,6 +2881,15 @@ async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}
   if(k==='f'){const tl=new THREE.TextureLoader();for(const f of ['pain','asleep','asleep_pain'])tl.load(`assets/t/face_${f}_v2.jpg`,t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;renderer.initTexture(t);O.orig[f]=t;if(curModel==='f'&&curLook==='orig')TEX[f]=t})}
   if(k===curModel){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);q('load')&&q('load').remove();layout();Object.assign(TEX,O.orig);if(G||EXM)setLook(caseLook())}
   }catch(e){console.error(e);if(k===curModel&&q('load'))q('load').textContent='Could not load the patient model.';delete MOBJ[k];throw e}})();return O.p}
+/* a stand-in body made of cylinders, laid out on the same landmarks the real model will use */
+function buildPlaceholder(k,O){const g=Object.assign({},GEO_F,MODELS[k].geo),mat=new THREE.MeshStandardMaterial({color:MODELS[k].ph,roughness:.8,metalness:0}),grp=new THREE.Group();
+  const cyl=(a,b,r)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,24),mat);
+    m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,0);m.rotation.z=Math.atan2(dy,dx)-Math.PI/2;grp.add(m);return m};
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.12,32),mat);head.rotation.x=Math.PI/2;head.position.set(0,g.face[1]+.012,0);grp.add(head);
+  const sh=g.chest[1]+.07,hipY=g.groin[1]-.02,tw=Math.max(.09,g.zArm[0]-.04);
+  O.mesh=cyl([0,g.neck[1]+.01],[0,hipY],tw);
+  for(const s of [-1,1]){cyl([s*g.zArm[0],sh],[s*g.zFin[0],g.zFin[1]-.01],.036);cyl([s*.055,hipY+.02],[s*g.zFoot[0],g.zFoot[1]-.02],.045)}
+  O.group=grp;O.orig={awake:null,pain:null,asleep:null,asleep_pain:null}}
 function patchMaterial(m,sc=1,off=0,k='f',qs=1,qt=[0,0,0]){m.customProgramCacheKey=()=>'pt'+k;const F=v=>(+v).toFixed(6);
   // her mesh is stored z-down/y-front (node rotated), his is y-up/z-front: breathe the chest in "her" units either way
   const hg=k==='f'?'-p0.z':`p0.y*${sc.toFixed(4)}+${off.toFixed(4)}`,fr=k==='f'?'p0.y':'p0.z',push=k==='f'?'transformed.y':'transformed.z',xs=(k==='f'?1:sc).toFixed(4);
