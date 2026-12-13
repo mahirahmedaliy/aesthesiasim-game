@@ -1144,13 +1144,29 @@ async function promoAdd(){
   if(!title){msg.textContent='Add a title.';return}
   if(img&&!httpsUrl(img)){msg.textContent='The image link must start with https://';return}
   if(link&&!httpsUrl(link)){msg.textContent='The product link must start with https://';return}
+  const file=$('#pFile').files[0];let imageUrl=img?httpsUrl(img):null;
+  if(file){
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)){msg.textContent='Use a JPG, PNG or WebP image.';return}
+    msg.textContent='Uploading image…';
+    try{const blob=await shrinkImage(file,512),path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+      const {error:ue}=await sb.storage.from('promos').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+      if(ue) throw ue;imageUrl=sb.storage.from('promos').getPublicUrl(path).data.publicUrl;
+    }catch(e){msg.textContent=/bucket|not found/i.test(e.message||'')?'Run the latest promos.sql in Supabase first (it creates the image storage).':'Image upload failed: '+niceErr(e);return}
+  }
   msg.textContent='Saving…';
-  const {error}=await sb.from('promos').insert({title,body:body||null,image_url:img?httpsUrl(img):null,link_url:link?httpsUrl(link):null});
-  if(error){msg.textContent=niceErr(error);return}
-  ['pTitle','pBody','pImg','pLink'].forEach(i=>$('#'+i).value='');msg.textContent='Added ✓';adminPromos();loadPromos();
+  const {error}=await sb.from('promos').insert({title,body:body||null,image_url:imageUrl,link_url:link?httpsUrl(link):null});
+  if(error){if(file&&imageUrl)removePromoImage(imageUrl);msg.textContent=niceErr(error);return}
+  ['pTitle','pBody','pImg','pLink','pFile'].forEach(i=>$('#'+i).value='');$('#pFileName').textContent='none chosen';msg.textContent='Added ✓';adminPromos();loadPromos();
 }
+/* resize on the device before upload: longest side ≤ max px, JPEG — keeps the menu fast */
+function shrinkImage(file,max){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?ok(b):no(new Error('Could not read the image')),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Could not read the image'))};im.src=u})}
+function removePromoImage(url){const m=/\/storage\/v1\/object\/public\/promos\/([^?#]+)/.exec(url||'');if(m)sb.storage.from('promos').remove([decodeURIComponent(m[1])]).catch(()=>{})}
 async function promoToggle(id,on){const {error}=await sb.from('promos').update({active:on}).eq('id',id);if(error)alertErr(error);adminPromos();loadPromos();}
-async function promoDelete(id){if(!confirm('Delete this product from the banner?'))return;const {error}=await sb.from('promos').delete().eq('id',id);if(error)alertErr(error);adminPromos();loadPromos();}
+async function promoDelete(id){if(!confirm('Delete this product from the banner?'))return;const {data:row}=await sb.from('promos').select('image_url').eq('id',id).maybeSingle();const {error}=await sb.from('promos').delete().eq('id',id);if(!error&&row)removePromoImage(row.image_url);if(error)alertErr(error);adminPromos();loadPromos();}
 function alertErr(e){showModal(`<h2>Couldn't save</h2><p>${esc(niceErr(e))}</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`)}
 
 /* ---- admin ---- */
@@ -1178,7 +1194,7 @@ async function loadAdmin(){
     body.innerHTML=`
     <div class="card"><h3>Other products banner</h3><p class="muted" style="font-size:12.5px;margin:4px 0 6px">Shown on the main menu under "Other products". With nothing added (or all hidden), the main menu shows no banner.</p>
       <div id="adminPromos"><p class="muted">Loading…</p></div>
-      <div id="promoForm" style="margin-top:10px"><input id="pTitle" maxlength="80" placeholder="Title (required)"><input id="pBody" maxlength="200" placeholder="Short description"><input id="pImg" placeholder="Image link (https://…)"><input id="pLink" placeholder="Product link (https://…)">
+      <div id="promoForm" style="margin-top:10px"><input id="pTitle" maxlength="80" placeholder="Title (required)"><input id="pBody" maxlength="200" placeholder="Short description"><label class="btn" style="display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer"><span>🖼️ Upload image</span><small class="muted" id="pFileName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">none chosen</small><input id="pFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="$('#pFileName').textContent=this.files[0]?this.files[0].name:'none chosen'"></label><input id="pImg" placeholder="…or paste an image link (https://…)"><input id="pLink" placeholder="Product link (https://…)">
       <div class="row" style="margin-top:8px;align-items:center;gap:10px"><button class="btn primary" onclick="promoAdd()">Add</button><span id="pMsg" class="muted" style="font-size:12.5px"></span></div></div></div>
     <div class="card"><h3>Players</h3><div class="statGrid">${tile('Total players',o.players_total)}${tile('⭐ Pro users',o.pro_users)}${tile('New today',o.players_today)}${tile('New this week',o.players_7d)}${tile('Active this week',o.active_7d)}</div></div>
     <div class="card"><h3>Games</h3><div class="statGrid">${tile('Cases played',o.games_total)}${tile('Played today',o.games_today)}${tile('Survival rate',(o.survival_rate??0)+'%')}${tile('Average score',o.avg_score)}</div></div>
