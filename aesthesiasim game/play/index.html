@@ -2757,6 +2757,10 @@ const GEO_CH={zArm:[.156,.12],zHL:-.292,zHR:.292,zHY:-.005,zFin:[.313,-.031],zWr
 const GEO_BN={zArm:[0.175,0.124],zHL:-0.274,zHR:0.274,zHY:-0.062,zFin:[0.293,-0.087],zWr:[0.257,-0.040],zFa:[0.247,-0.006],zFoot:[0.085,-0.522],cuffRot:30,maskY:0.356,maskR:[0.034,0.038],
   face:[0.000,0.382],mouth:[0.000,0.350],fore:[0.000,0.431],neckR:[-0.033,0.313],neck:[0.000,0.311],jawL:[-0.044,0.340],jawR:[0.044,0.340],chest:[0.000,0.191],ra:[-0.066,0.245],la:[0.066,0.245],ll:[0.066,0.015],
   cuff:[-0.175,0.124],hand:[-0.274,-0.062],finger:[0.293,-0.087],art:[0.257,-0.040],tof1:[0.249,-0.018],tof2:[0.254,-0.031],footR:[-0.085,-0.522],knee:[-0.066,-0.220],ankle:[-0.071,-0.478],groin:[0.000,-0.106],hip:[-0.110,-0.068]};
+/* Robert (recent stent): same scale as Lucas, arms by his sides so the standard boards fit */
+const GEO_RB={zArm:[.175,.124],zHL:-.208,zHR:.208,zHY:-.067,zFin:[.207,-.095],zWr:[.2,-.029],zFa:[.197,.026],zFoot:[.093,-.522],cuffRot:18,maskY:.362,maskR:[.038,.042],
+  face:[0,.387],mouth:[0,.357],fore:[0,.431],neckR:[-.033,.319],neck:[0,.316],jawL:[-.047,.343],jawR:[.047,.343],chest:[0,.179],ra:[-.071,.245],la:[.071,.245],ll:[.071,-.013],
+  cuff:[-.175,.124],hand:[-.208,-.067],finger:[.207,-.095],art:[.2,-.029],tof1:[.197,.01],tof2:[.199,-.014],footR:[-.093,-.522],knee:[-.082,-.33],ankle:[-.088,-.478],groin:[0,-.204],hip:[-.142,-.16]};
 const A=Object.assign({},GEO_F);window.__geo=()=>({A,S:S_PT});
 const P=a=>[a[0]*S_PT,a[1]*S_PT];
 const wy=y=>-y;
@@ -2844,11 +2848,11 @@ const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'a
   gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
   /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
   ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:0.5475,off:-0.04,geo:GEO_BN,board:{x:.19,y:.04,r:25}},
-  px_om:{ph:0xa9b4a0,geo:GEO_OM}};
+  rb:{url:'assets/rb_v1.q.gltf.json',sc:.5475,off:-.04,geo:GEO_RB}};
 /* who plays whom: [body, look] */
 const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
   daniel:['ob','ob_orig'],yonas:['kd','kd_orig'],michael:['m','m_dark'],tadesse:['om','om_teal'],abel:['m','m_olive'],girma:['om','om_orig'],
-  oliver:['ch','ch_orig'],robert:['px_om','orig'],lucas:['bn','bn_orig']};const MOBJ={};let curModel='f';
+  oliver:['ch','ch_orig'],robert:['rb','rb_orig'],lucas:['bn','bn_orig']};const MOBJ={};let curModel='f';
 function castOf(){if(EXM&&EX)return EXCAST[EX.c.id];const c=CAST[C.base||C.id]||CAST[C.id];if(c)return c;const b=CASES.find(x=>x.id===C.base)||C,M=(C.sex||b.sex)==='M';
   return C.peds?(M?['kd','kd_orig']:['gl','gl_orig']):(M?['m','m_orig']:['f','orig'])}
 const caseLook=()=>castOf()[1],caseModel=()=>castOf()[0];
