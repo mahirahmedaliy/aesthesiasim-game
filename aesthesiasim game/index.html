@@ -268,6 +268,15 @@ html,body{background:#0b1b38}
 .mpro{display:block;width:100%;text-align:left;margin-top:6px;border:0;border-radius:14px;padding:13px 14px;background:linear-gradient(90deg,#fff4cf,#ffe39a);color:#4a3a00;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 .mpro b{display:block;font-size:15px}.mpro span{font-size:12px;color:#6b5600}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#promoRow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px;scrollbar-width:none}#promoRow::-webkit-scrollbar{display:none}
+.promo{flex:0 0 100%;scroll-snap-align:start;display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;color:#0f2547;text-decoration:none;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+#promoRow.many .promo{flex-basis:88%}
+.promo img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:#eef4fa}
+.promo b{display:block;font-size:14.5px}.promo span{display:block;font-size:12px;color:#5a6b84;margin-top:2px}
+.promo .chev{margin-left:auto;font-size:22px;color:#9fb1c7;font-weight:600}
+.pAdm{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #e3ecf5;font-size:13px}.pAdm img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+.pAdm .t{flex:1;min-width:0}.pAdm .t small{display:block;color:#5a6b84;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#promoForm input{width:100%;margin-top:6px;padding:9px 10px;border-radius:10px;font-size:13.5px;box-sizing:border-box}
 .mgrid button{background:#fff;border:0;border-radius:12px;padding:12px 10px;font-size:13.5px;font-weight:700;color:#0f2547;text-align:left;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 #home #supportFab{background:#0a1a36;border:0;color:#3ee07a}
 #home{text-align:left;justify-content:flex-start;align-items:stretch;padding:0}
@@ -367,6 +376,7 @@ html,body{background:#0b1b38}
     <button class="mcard" onclick="openPlay('exam')"><i style="background:#7a4fc0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="10" r="2"/></svg></i><div><h3>Clinical exam · CVS</h3><div class="sub">Examine, listen to the heart, diagnose</div></div><span class="chev">›</span></button>
     <button class="mcard" onclick="openIntubation()"><i style="background:#a83f78"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7"/><path d="M12 10c-4 0-7 3-7 7v2h4v-3M12 10c4 0 7 3 7 7v2h-4v-3"/></svg></i><div><h3>Intubation practice</h3><div class="sub">Laryngoscopy · 3 airways</div></div><span class="chev">›</span></button>
     <button class="mpro" id="upgradeBtn" onclick="showUpgrade()"><b>⭐ Go Pro</b><span>Unlock every case, drill and exam</span></button>
+  <div id="promoWrap" style="display:none"><div class="mh2">Other products</div><div id="promoRow"></div></div>
   <div class="mh2">More</div>
   <div class="mgrid">
     <button onclick="openBoard()">🏆 Leaderboard</button>
@@ -874,6 +884,7 @@ function initSupabase(){
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:safeStorage}});
     sb.auth.onAuthStateChange((ev,session)=>{setUser(session?session.user:null);if(ev==='PASSWORD_RECOVERY') openAuth('newpass');});
     sb.auth.getSession().then(async({data})=>{await setUser(data&&data.session?data.session.user:null);proAskCheck();}).catch(()=>{});
+    loadPromos();
   }catch(e){sb=null;}
   updAcct();
 }
@@ -1090,7 +1101,7 @@ function saveIntubResult(m){
 /* ---- leaderboard ---- */
 let lbDiff='student';
 function openBoard(){
-  $('#lbCase').innerHTML=`<option value="">All cases</option>`+CASES.map(c=>`<option value="${c.id}">${c.name} — ${c.proc}</option>`).join('')+EXAMS.map(c=>`<option value="${c.id}">🩺 ${c.name} — CVS exam</option>`).join('');
+  $('#lbCase').innerHTML=`<option value="">All cases</option>`+CASES.map(c=>`<option value="${c.id}">${c.name} — ${c.proc}</option>`).join('')+Object.entries(NEW_CASE_NAMES).map(([id,n])=>`<option value="${id}">${esc(n.replace(' · ',' — '))}</option>`).join('')+EXAMS.map(c=>`<option value="${c.id}">🩺 ${c.name} — CVS exam</option>`).join('');
   $('#lbDiff').innerHTML=['student','resident','consultant'].map(d=>`<button data-d="${d}" class="${d===lbDiff?'on':''}" onclick="lbDiff='${d}';document.querySelectorAll('#lbDiff button').forEach(b=>b.classList.toggle('on',b.dataset.d===lbDiff));loadBoard()">${DIFF[d].name}</button>`).join('');
   show('board');loadBoard();
 }
@@ -1108,9 +1119,44 @@ async function loadBoard(){
   }catch(e){body.innerHTML=`<p class="authMsg err">${esc(niceErr(e))}</p>`;}
 }
 
+/* ---- other products banner (rows in public.promos; empty → nothing shown) ---- */
+const httpsUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch(e){return ''}};
+async function loadPromos(){
+  const wrap=$('#promoWrap'),row=$('#promoRow');if(!wrap||!sb)return;
+  try{const {data,error}=await sb.from('promos').select('id,title,body,image_url,link_url').eq('active',true).order('sort').order('id',{ascending:false});
+    if(error||!data||!data.length){wrap.style.display='none';row.innerHTML='';return}
+    row.classList.toggle('many',data.length>1);
+    row.innerHTML=data.map(p=>{const img=httpsUrl(p.image_url||''),href=httpsUrl(p.link_url||'');
+      const inner=`${img?`<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<div><b>${esc(p.title)}</b>${p.body?`<span>${esc(p.body)}</span>`:''}</div>${href?'<div class="chev">›</div>':''}`;
+      return href?`<a class="promo" href="${esc(href)}" target="_blank" rel="noopener noreferrer sponsored">${inner}</a>`:`<div class="promo">${inner}</div>`}).join('');
+    wrap.style.display='block';
+  }catch(e){wrap.style.display='none'}
+}
+async function adminPromos(){
+  const box=$('#adminPromos');if(!box)return;
+  const {data,error}=await sb.from('promos').select('*').order('sort').order('id',{ascending:false});
+  if(error){box.innerHTML=`<p class="authMsg err">${esc(/relation|does not exist|schema cache/i.test(error.message||'')?'Run promos.sql in Supabase first (SQL Editor), then reload.':niceErr(error))}</p>`;return}
+  box.innerHTML=(data||[]).map(p=>`<div class="pAdm">${httpsUrl(p.image_url||'')?`<img src="${esc(httpsUrl(p.image_url))}" alt="">`:''}<div class="t"><b>${esc(p.title)}</b>${p.active?'':' <small style="display:inline;color:#a87400">· hidden</small>'}<small>${esc(p.body||'')}</small><small>${esc(p.link_url||'no link')}</small></div>
+    <button class="btn small" onclick="promoToggle(${p.id},${!p.active})">${p.active?'Hide':'Show'}</button><button class="btn small" onclick="promoDelete(${p.id})">Delete</button></div>`).join('')||'<p class="muted" style="font-size:13px">Nothing added — the main menu shows no banner.</p>';
+}
+async function promoAdd(){
+  const v=id=>$('#'+id).value.trim(),title=v('pTitle'),body=v('pBody'),img=v('pImg'),link=v('pLink'),msg=$('#pMsg');
+  if(!title){msg.textContent='Add a title.';return}
+  if(img&&!httpsUrl(img)){msg.textContent='The image link must start with https://';return}
+  if(link&&!httpsUrl(link)){msg.textContent='The product link must start with https://';return}
+  msg.textContent='Saving…';
+  const {error}=await sb.from('promos').insert({title,body:body||null,image_url:img?httpsUrl(img):null,link_url:link?httpsUrl(link):null});
+  if(error){msg.textContent=niceErr(error);return}
+  ['pTitle','pBody','pImg','pLink'].forEach(i=>$('#'+i).value='');msg.textContent='Added ✓';adminPromos();loadPromos();
+}
+async function promoToggle(id,on){const {error}=await sb.from('promos').update({active:on}).eq('id',id);if(error)alertErr(error);adminPromos();loadPromos();}
+async function promoDelete(id){if(!confirm('Delete this product from the banner?'))return;const {error}=await sb.from('promos').delete().eq('id',id);if(error)alertErr(error);adminPromos();loadPromos();}
+function alertErr(e){showModal(`<h2>Couldn't save</h2><p>${esc(niceErr(e))}</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`)}
+
 /* ---- admin ---- */
 function openAdmin(){show('admin');loadAdmin();}
-function caseName(id){const e=typeof EXAMS!=='undefined'&&EXAMS.find(x=>x.id===id);if(e)return '🩺 '+e.name+' · CVS exam';const ib=intubName(id);if(ib)return '🫁 '+ib+' · Intubation';const c=CASES.find(x=>x.id===id);return c?c.name+' · '+c.proc.split('—')[0].trim():id;}
+function caseName(id){const e=typeof EXAMS!=='undefined'&&EXAMS.find(x=>x.id===id);if(e)return '🩺 '+e.name+' · CVS exam';const ib=intubName(id);if(ib)return '🫁 '+ib+' · Intubation';const c=CASES.find(x=>x.id===id);if(c)return c.name+' · '+c.proc.split('—')[0].trim();return NEW_CASE_NAMES[id]||id;}
+const NEW_CASE_NAMES={oliver:'Oliver · Return to theatre (bleeding tonsil)',robert:'Robert · Right hemicolectomy',lucas:'Lucas · Burn excision and skin grafting'};
 function planCell(p){
   const active=p.plan==='lifetime'||(p.plan==='pro'&&(!p.pro_until||new Date(p.pro_until)>new Date()));
   const lbl=p.plan==='lifetime'?'⭐ Lifetime':active?`⭐ Pro${p.pro_until?'<br><small class="muted">to '+new Date(p.pro_until).toLocaleDateString()+'</small>':''}`:'Free';
@@ -1130,6 +1176,10 @@ async function loadAdmin(){
     const maxDay=Math.max(1,...(o.games_per_day||[]).map(d=>d.games));
     const maxM=Math.max(1,...(o.top_mistakes||[]).map(m=>m.n));
     body.innerHTML=`
+    <div class="card"><h3>Other products banner</h3><p class="muted" style="font-size:12.5px;margin:4px 0 6px">Shown on the main menu under "Other products". With nothing added (or all hidden), the main menu shows no banner.</p>
+      <div id="adminPromos"><p class="muted">Loading…</p></div>
+      <div id="promoForm" style="margin-top:10px"><input id="pTitle" maxlength="80" placeholder="Title (required)"><input id="pBody" maxlength="200" placeholder="Short description"><input id="pImg" placeholder="Image link (https://…)"><input id="pLink" placeholder="Product link (https://…)">
+      <div class="row" style="margin-top:8px;align-items:center;gap:10px"><button class="btn primary" onclick="promoAdd()">Add</button><span id="pMsg" class="muted" style="font-size:12.5px"></span></div></div></div>
     <div class="card"><h3>Players</h3><div class="statGrid">${tile('Total players',o.players_total)}${tile('⭐ Pro users',o.pro_users)}${tile('New today',o.players_today)}${tile('New this week',o.players_7d)}${tile('Active this week',o.active_7d)}</div></div>
     <div class="card"><h3>Games</h3><div class="statGrid">${tile('Cases played',o.games_total)}${tile('Played today',o.games_today)}${tile('Survival rate',(o.survival_rate??0)+'%')}${tile('Average score',o.avg_score)}</div></div>
     <div class="card"><h3>Games per day (30 days)</h3>${(o.games_per_day||[]).length?`<div class="bars">${o.games_per_day.map(d=>`<div title="${d.day}: ${d.games} games, ${d.players} players" style="height:${Math.max(3,d.games/maxDay*100)}%"></div>`).join('')}</div><div class="muted" style="font-size:11px;display:flex;justify-content:space-between;margin-top:4px"><span>${o.games_per_day[0].day}</span><span>${o.games_per_day[o.games_per_day.length-1].day}</span></div>`:'<p class="muted">No games yet</p>'}</div>
@@ -1138,6 +1188,7 @@ async function loadAdmin(){
     <div class="card"><h3>Most common mistakes</h3>${(o.top_mistakes||[]).map(m=>`<div style="font-size:13px;margin-top:8px;display:flex;justify-content:space-between"><span>${esc(m.mistake.replace(/_/g,' '))}</span><b style="font-family:var(--mono)">${m.n}</b></div><div class="bar" style="width:${m.n/maxM*100}%"></div>`).join('')||'<p class="muted">None yet</p>'}</div>
     <div class="card"><h3>Players (${(pl||[]).length})</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Player</th><th>Plan</th><th>Role</th><th>Games</th><th>Survived</th><th>Best</th><th>Last played</th><th>Joined</th></tr>${(pl||[]).map(p=>`<tr><td>${esc(p.display_name||'—')}<br><small class="muted">${esc(p.email||'')}</small>${p.country?`<br><small class="muted">${esc(p.country)}</small>`:''}</td><td style="white-space:nowrap">${planCell(p)}</td><td>${esc(p.role||'—')}</td><td class="n">${p.games}</td><td class="n">${p.survived}</td><td class="n">${p.best_score??'—'}</td><td>${p.last_game?new Date(p.last_game).toLocaleDateString():'—'}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join('')}</table></div></div>
     <div style="height:16px"></div>`;
+    adminPromos();
   }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(/Not authorised/i.test(e.message||'')?'This account is not an admin.':niceErr(e))}</p></div>`;}
 }
 loadSupabase();
