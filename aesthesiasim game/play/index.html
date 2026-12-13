@@ -377,15 +377,15 @@ const CASES=[
   fixed:[{type:'delivery',at:20}],
   skin:'#94603f',hair:'#1a110c',longHair:true,bodyW:37,scale:1,legW:14,
   pool:['bleed','anaphylaxis','disconnect'],surgRisk:'Very high',stars:3,needRelax:false,surgDur:360},
- {id:'liya',name:'Leah',age:7,sex:'F',wt:22,ht:122,ibw:22,proc:'Return to theatre — bleeding after tonsillectomy',asa:'II E',diffAirway:true,
+ {id:'oliver',name:'Oliver',age:7,sex:'M',wt:22,ht:122,ibw:22,proc:'Return to theatre — bleeding after tonsillectomy',asa:'II E',diffAirway:true,
   hx:['Tonsillectomy this morning — uneventful, easy intubation (grade 1)','Bleeding from the mouth for 2 h — spitting and swallowing blood','Vomited a large amount of dark blood once','Pale, anxious, cold hands'],meds:['Paracetamol and ibuprofen after surgery'],allergy:'No known drug allergies',
   npo:'⚠ Stomach full of swallowed blood — FULL STOMACH',rsi:true,mp:2,cl:3,airwayNote:'Blood pooling in the pharynx will hide the larynx: two suction catheters ready, a tube half a size smaller, residual drugs from this morning',vitTxt:'HR 142 · BP 88/50 · capillary refill 4 s',
   labs:{Hb:'8.9',K:'4.0',Cr:'34',Lac:'3.1',Plt:'290',INR:'1.1'},flags:['Hb','Lac'],
   hr0:104,map0:66,rr0:22,comp:15,bmv:0.7,obstruct:0.35,desat:2.4,sens:1.15,mac:2.5,lsp:2.2,peds:true,tonsilBleed:true,
   vol0:0.82,preBleed:{rate:0.0004,until:25},
-  skin:'#a86b47',hair:'#1b120d',longHair:true,bodyW:26,scale:0.84,legW:11,
+  skin:'#a86b47',hair:'#1b120d',longHair:false,bodyW:26,scale:0.84,legW:11,
   pool:['laryngospasm','brady','disconnect'],surgRisk:'High',stars:3,needRelax:false,surgDur:300},
- {id:'kebede',name:'Caleb',age:64,sex:'M',wt:84,ht:172,ibw:68,proc:'Right hemicolectomy — obstructing colon cancer',asa:'III',diffAirway:false,
+ {id:'robert',name:'Robert',age:64,sex:'M',wt:84,ht:172,ibw:68,proc:'Right hemicolectomy — obstructing colon cancer',asa:'III',diffAirway:false,
   hx:['Heart attack 4 months ago — drug-eluting stent in the LAD artery','No chest pain since, walks 2 flights of stairs','Type 2 diabetes, hypertension','Colon cancer now partly obstructing — surgery cannot wait the usual 6–12 months after a stent'],meds:['Aspirin 75 mg (continued — taken this morning)','Clopidogrel (stopped 5 days ago after talking to cardiology)','Bisoprolol 5 mg (taken this morning)','Atorvastatin','Metformin (held today)'],allergy:'No known drug allergies',
   npo:'Fasted 8 h, NG tube in and aspirated, no vomiting',rsi:false,mp:2,cl:2,airwayNote:'Mallampati 2, normal neck movement',vitTxt:'HR 64 · BP 142/84',
   labs:{Hb:'11.4',K:'4.5',Cr:'104',Glu:'8.9',Trop:'< 14',Plt:'250'},flags:['Hb','Glu'],
@@ -393,7 +393,7 @@ const CASES=[
   fixed:[{type:'bleed',at:40}],
   skin:'#9a6644',hair:'#9a9a9a',longHair:false,bodyW:37,scale:1,legW:13.5,
   pool:['brady','anaphylaxis','disconnect'],surgRisk:'High',stars:3,needRelax:true,surgDur:540},
- {id:'yared',name:'Jared',age:34,sex:'M',wt:76,ht:176,ibw:71,proc:'Burn excision and skin grafting — day 5 after burns',asa:'III',diffAirway:false,
+ {id:'lucas',name:'Lucas',age:34,sex:'M',wt:76,ht:176,ibw:71,proc:'Burn excision and skin grafting — day 5 after burns',asa:'III',diffAirway:false,
   hx:['Flame burns 5 days ago — 35% of body surface (chest, abdomen, both arms)','Face and neck spared, no inhalation injury','Two dressing changes under ketamine on the ward — no problems','Otherwise healthy'],meds:['Morphine PCA','Omeprazole','Enoxaparin'],allergy:'No known drug allergies',
   npo:'Fasted 6 h (NG feeds stopped 6 h ago)',rsi:false,mp:1,cl:1,airwayNote:'Mallampati 1, face and neck unburned, normal airway',vitTxt:'HR 108 · BP 126/72 · Temp 37.9 °C',
   labs:{Hb:'10.8',K:'4.3',Na:'137',Alb:'24',Cr:'78',Plt:'210'},flags:['Hb','Alb'],
@@ -464,7 +464,7 @@ const ACC={hand:'Hand IV (18G)',foot:'Foot IV (20G)',cvc:'Central line (R IJ)'};
 const ACC_SHORT={hand:'Hand IV',foot:'Foot IV',cvc:'Central'};
 const ACC_CAP={hand:5400,foot:3600,cvc:3000}; // max mL/h by gravity
 /* blood loss: expected surgical loss per case (mL), estimated blood volume, replacement maths */
-const SURG_EBL={sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600,liya:60,kebede:450,yared:900};
+const SURG_EBL={sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600,oliver:60,robert:450,lucas:900};
 function ebvOf(c){const a=c.age||30,pk=a<1?85:a<13?80:c.sex==='F'?65:70;const w=c.obese&&c.ibw?c.ibw+0.4*(c.wt-c.ibw):c.wt;return Math.round(pk*w);}
 function volPerMl(d){return (d.blood||d.colloid?1:1/3)/(C._ebv||4500);} // crystalloid replaces blood 3:1, colloid/blood 1:1
 function eblTotals(){const g=G,pre=g.eblPre||0,intra=g.ebl||0,tot=pre+intra,gv=g.given||{cry:0,col:0,bld:0},rep=gv.cry/3+gv.col+gv.bld;
@@ -2750,6 +2750,13 @@ const GEO_PG={zArm:[.142,.041],zHL:-.178,zHR:.178,zHY:-.11,zFin:[.18,-.127],zWr:
 const GEO_KD={zArm:[.141,.052],zHL:-.189,zHR:.189,zHY:-.113,zFin:[.192,-.123],zWr:[.185,-.078],zFa:[.175,-.025],zFoot:[.088,-.443],cuffRot:16,maskY:.302,maskR:[.045,.05],
   face:[0,.311],mouth:[0,.292],fore:[0,.392],neckR:[-.03,.252],neck:[0,.247],jawL:[-.059,.282],jawR:[.059,.282],chest:[0,.135],ra:[-.059,.17],la:[.059,.17],
   cuff:[-.141,.052],hand:[-.189,-.113],finger:[.192,-.125],art:[.185,-.078],tof1:[.171,-.007],tof2:[.179,-.042],footR:[-.088,-.443],knee:[-.068,-.29],ankle:[-.075,-.384]};
+/* child (Oliver) and burns patient (Lucas): A-pose bodies, arms further out */
+const GEO_CH={zArm:[.156,.12],zHL:-.292,zHR:.292,zHY:-.005,zFin:[.313,-.031],zWr:[.271,.016],zFa:[.234,.047],zFoot:[.089,-.443],cuffRot:50,maskY:.300,maskR:[.05,.055],
+  face:[0,.318],mouth:[0,.292],fore:[0,.381],neckR:[-.047,.256],neck:[0,.25],jawL:[-.0625,.276],jawR:[.0625,.276],chest:[0,.146],ra:[-.0625,.188],la:[.0625,.188],ll:[.052,.016],
+  cuff:[-.156,.12],hand:[-.292,-.005],finger:[.313,-.031],art:[.271,.016],tof1:[.246,.041],tof2:[.262,.025],footR:[-.089,-.443],knee:[-.078,-.276],ankle:[-.083,-.401],groin:[0,-.156],hip:[-.13,-.14]};
+const GEO_BN={zArm:[.148,.101],zHL:-.232,zHR:.232,zHY:-.057,zFin:[.248,-.078],zWr:[.218,-.038],zFa:[.209,-.01],zFoot:[.072,-.447],cuffRot:30,maskY:.297,maskR:[.029,.032],
+  face:[0,.319],mouth:[0,.292],fore:[0,.361],neckR:[-.028,.261],neck:[0,.259],jawL:[-.037,.284],jawR:[.037,.284],chest:[0,.157],ra:[-.056,.203],la:[.056,.203],ll:[.056,.008],
+  cuff:[-.148,.101],hand:[-.232,-.057],finger:[.248,-.078],art:[.218,-.038],tof1:[.211,-.02],tof2:[.215,-.031],footR:[-.072,-.447],knee:[-.056,-.191],ankle:[-.06,-.41],groin:[0,-.094],hip:[-.093,-.062]};
 const A=Object.assign({},GEO_F);window.__geo=()=>({A,S:S_PT});
 const P=a=>[a[0]*S_PT,a[1]*S_PT];
 const wy=y=>-y;
@@ -2836,11 +2843,12 @@ const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'a
   pg:{url:'assets/pg_v1.q.gltf.json',sc:.946,off:.0224,geo:GEO_PG},kd:{url:'assets/kd_v1.q.gltf.json',sc:1.179,off:.0285,geo:GEO_KD},
   gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
   /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
-  px_kid:{ph:0x9fb8cf,geo:GEO_KD},px_om:{ph:0xa9b4a0,geo:GEO_OM},px_burn:{ph:0xd2b48c,geo:GEO_M}};
+  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:.464,off:-.0384,geo:GEO_BN},
+  px_om:{ph:0xa9b4a0,geo:GEO_OM}};
 /* who plays whom: [body, look] */
 const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
   daniel:['ob','ob_orig'],yonas:['kd','kd_orig'],michael:['m','m_dark'],tadesse:['om','om_teal'],abel:['m','m_olive'],girma:['om','om_orig'],
-  liya:['px_kid','orig'],kebede:['px_om','orig'],yared:['px_burn','orig']};const MOBJ={};let curModel='f';
+  oliver:['ch','ch_orig'],robert:['px_om','orig'],lucas:['bn','bn_orig']};const MOBJ={};let curModel='f';
 function castOf(){if(EXM&&EX)return EXCAST[EX.c.id];const c=CAST[C.base||C.id]||CAST[C.id];if(c)return c;const b=CASES.find(x=>x.id===C.base)||C,M=(C.sex||b.sex)==='M';
   return C.peds?(M?['kd','kd_orig']:['gl','gl_orig']):(M?['m','m_orig']:['f','orig'])}
 const caseLook=()=>castOf()[1],caseModel=()=>castOf()[0];
