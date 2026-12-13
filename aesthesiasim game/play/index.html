@@ -2764,7 +2764,7 @@ function layout(){const r=canvas.parentElement.getBoundingClientRect();if(!r.wid
   const z=EXM?exView.z:1,cx=EXM?exView.cx:0,cy=EXM?exView.cy:CY,w=W/z,h=H/z;
   const vb=`${cx-w/2} ${-(cy+h/2)} ${w} ${h}`;bg.setAttribute('viewBox',vb);fx.setAttribute('viewBox',vb);if(EXM)exDraw();else{drawBg();drawFx()}
   if(renderer){renderer.setSize(r.width,r.height,false);cam.left=cx-w/2;cam.right=cx+w/2;cam.top=cy+h/2;cam.bottom=cy-h/2;cam.updateProjectionMatrix()}}
-function drawBg(){if(!G)return;const L=-W/2,px=L+.075;
+function drawBg(){if(!G)return;const L=-W/2,px=L+.075,BD=MODELS[curModel]?.board||{x:.18,y:0,r:20};   // arm boards: a model may angle its own
   const given=Object.keys(G.tot).filter(k=>DRUGS[k]).sort((a,b)=>(G.firstT?.[a]||0)-(G.firstT?.[b]||0)).slice(-7);
   const rack=given.map((k,i)=>`<rect x="${L+.03}" y="${-.02+i*.032}" width=".13" height=".025" rx=".004" fill="#fff" stroke="#c9c4bc" stroke-width=".002"/><rect x="${L+.034}" y="${-.016+i*.032}" width=".05" height=".017" fill="#fff" stroke="#e3ded6" stroke-width=".0015"/><rect x="${L+.034}" y="${-.016+i*.032}" width="${(.05*rackFill(k)).toFixed(4)}" height=".017" fill="${DRUGS[k].col}"/><text x="${L+.088}" y="${-.003+i*.032}" font-size=".015" font-family="JetBrains Mono" font-weight="700" fill="#333">${esc(DRUGS[k].n.slice(0,6).toUpperCase())}</text>`).join('');
   const bags=G.pumps.filter(p=>DEV[p.k].kind==='bag').slice(0,3).map((p,i)=>{const d=DEV[p.k],x=px-.035+i*.05,f=Math.max(0,p.vol/d.vol);
@@ -2774,10 +2774,10 @@ function drawBg(){if(!G)return;const L=-W/2,px=L+.075;
   bg.innerHTML=`<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".012"/></filter><pattern id="tile" width=".12" height=".12" patternUnits="userSpaceOnUse"><rect width=".12" height=".12" fill="#cde3f6"/><rect x=".004" y=".004" width=".112" height=".112" rx=".006" fill="#d6e9f9"/></pattern><radialGradient id="lamp" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#eaf5ff" stop-opacity=".18"/><stop offset="1" stop-color="#7fa8d6" stop-opacity=".35"/></radialGradient></defs>
   <rect x="${L}" y="${-(CY+H/2)}" width="${W}" height="${H}" fill="url(#tile)"/><rect x="${L}" y="${-(CY+H/2)}" width="${W}" height="${H}" fill="url(#lamp)"/>
   ${G.tilt?`<path d="M.17 -.75 L.24 -.75 L.24 .75 L.17 .75Z" fill="#9cb8d8"/>`:''}
-  <g filter="url(#sh)" opacity=".35"><rect x="-.165" y="-.72" width=".35" height="1.5" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(-.185,${wy(-.01)}) rotate(20)" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(.185,${wy(-.01)}) rotate(-20)" fill="#0d2d5c"/></g>
+  <g filter="url(#sh)" opacity=".35"><rect x="-.165" y="-.72" width=".35" height="1.5" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(${-BD.x-.005},${wy(BD.y-.01)}) rotate(${BD.r})" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(${BD.x+.005},${wy(BD.y-.01)}) rotate(${-BD.r})" fill="#0d2d5c"/></g>
   <rect x="-.182" y="-.76" width=".364" height="1.52" rx=".026" fill="#163a6e"/><rect x="-.17" y="-.75" width=".34" height="1.5" rx=".02" fill="#f6fbff" stroke="#c6dbef" stroke-width=".003"/><rect x="-.17" y="-.75" width=".34" height="1.5" rx=".02" fill="none" stroke="#2b5592" stroke-width=".002" opacity=".35"/>
-  <g transform="translate(-.18,${wy(0)}) rotate(20)"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
-  <g transform="translate(.18,${wy(0)}) rotate(-20)"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
+  <g transform="translate(${-BD.x},${wy(BD.y)}) rotate(${BD.r})"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
+  <g transform="translate(${BD.x},${wy(BD.y)}) rotate(${-BD.r})"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
   <ellipse cx="0" cy="${wy(-.05)}" rx=".2" ry=".5" fill="#0b2a58" opacity=".12" filter="url(#sh)"/>
   <line x1="${px}" y1="${wy(.62)}" x2="${px}" y2="${wy(.05)}" stroke="#9ab3d0" stroke-width=".008"/><line x1="${px-.05}" y1="${wy(.5)}" x2="${px+.07}" y2="${wy(.5)}" stroke="#9ab3d0" stroke-width=".006"/>
   ${bags}${syr}${rack}
@@ -2843,7 +2843,7 @@ const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'a
   pg:{url:'assets/pg_v1.q.gltf.json',sc:.946,off:.0224,geo:GEO_PG},kd:{url:'assets/kd_v1.q.gltf.json',sc:1.179,off:.0285,geo:GEO_KD},
   gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
   /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
-  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:0.5475,off:-0.04,geo:GEO_BN},
+  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:0.5475,off:-0.04,geo:GEO_BN,board:{x:.19,y:.04,r:25}},
   px_om:{ph:0xa9b4a0,geo:GEO_OM}};
 /* who plays whom: [body, look] */
 const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
