@@ -2754,9 +2754,9 @@ const GEO_KD={zArm:[.141,.052],zHL:-.189,zHR:.189,zHY:-.113,zFin:[.192,-.123],zW
 const GEO_CH={zArm:[.156,.12],zHL:-.292,zHR:.292,zHY:-.005,zFin:[.313,-.031],zWr:[.271,.016],zFa:[.234,.047],zFoot:[.089,-.443],cuffRot:50,maskY:.300,maskR:[.05,.055],
   face:[0,.318],mouth:[0,.292],fore:[0,.381],neckR:[-.047,.256],neck:[0,.25],jawL:[-.0625,.276],jawR:[.0625,.276],chest:[0,.146],ra:[-.0625,.188],la:[.0625,.188],ll:[.052,.016],
   cuff:[-.156,.12],hand:[-.292,-.005],finger:[.313,-.031],art:[.271,.016],tof1:[.246,.041],tof2:[.262,.025],footR:[-.089,-.443],knee:[-.078,-.276],ankle:[-.083,-.401],groin:[0,-.156],hip:[-.13,-.14]};
-const GEO_BN={zArm:[.148,.101],zHL:-.232,zHR:.232,zHY:-.057,zFin:[.248,-.078],zWr:[.218,-.038],zFa:[.209,-.01],zFoot:[.072,-.447],cuffRot:30,maskY:.297,maskR:[.029,.032],
-  face:[0,.319],mouth:[0,.292],fore:[0,.361],neckR:[-.028,.261],neck:[0,.259],jawL:[-.037,.284],jawR:[.037,.284],chest:[0,.157],ra:[-.056,.203],la:[.056,.203],ll:[.056,.008],
-  cuff:[-.148,.101],hand:[-.232,-.057],finger:[.248,-.078],art:[.218,-.038],tof1:[.211,-.02],tof2:[.215,-.031],footR:[-.072,-.447],knee:[-.056,-.191],ankle:[-.06,-.41],groin:[0,-.094],hip:[-.093,-.062]};
+const GEO_BN={zArm:[0.175,0.124],zHL:-0.274,zHR:0.274,zHY:-0.062,zFin:[0.293,-0.087],zWr:[0.257,-0.040],zFa:[0.247,-0.006],zFoot:[0.085,-0.522],cuffRot:30,maskY:0.356,maskR:[0.034,0.038],
+  face:[0.000,0.382],mouth:[0.000,0.350],fore:[0.000,0.431],neckR:[-0.033,0.313],neck:[0.000,0.311],jawL:[-0.044,0.340],jawR:[0.044,0.340],chest:[0.000,0.191],ra:[-0.066,0.245],la:[0.066,0.245],ll:[0.066,0.015],
+  cuff:[-0.175,0.124],hand:[-0.274,-0.062],finger:[0.293,-0.087],art:[0.257,-0.040],tof1:[0.249,-0.018],tof2:[0.254,-0.031],footR:[-0.085,-0.522],knee:[-0.066,-0.220],ankle:[-0.071,-0.478],groin:[0.000,-0.106],hip:[-0.110,-0.068]};
 const A=Object.assign({},GEO_F);window.__geo=()=>({A,S:S_PT});
 const P=a=>[a[0]*S_PT,a[1]*S_PT];
 const wy=y=>-y;
@@ -2843,7 +2843,7 @@ const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'a
   pg:{url:'assets/pg_v1.q.gltf.json',sc:.946,off:.0224,geo:GEO_PG},kd:{url:'assets/kd_v1.q.gltf.json',sc:1.179,off:.0285,geo:GEO_KD},
   gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
   /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
-  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:.464,off:-.0384,geo:GEO_BN},
+  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:0.5475,off:-0.04,geo:GEO_BN},
   px_om:{ph:0xa9b4a0,geo:GEO_OM}};
 /* who plays whom: [body, look] */
 const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
