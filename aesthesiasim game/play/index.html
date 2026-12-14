@@ -2862,7 +2862,7 @@ function loadLook(v){if(LOOKS[v])return LOOKS[v];const tl=new THREE.TextureLoade
 async function setLook(v){curLook=v;const O=MOBJ[curModel];if(!O)return;let set;
   if(v==='orig')set=O.orig;else{set=await loadLook(v);if(curLook!==v)return;if(FACES.some(f=>!set[f]))set=O.orig}
   Object.assign(TEX,O.orig,set);fA='awake';fB=null;fm=0;U.mixB.value=0;if(mesh){mesh.material.map=TEX.awake;U.mapB.value=TEX.awake}}
-const TEX={},U={mapB:{value:null},mixB:{value:0},breath:{value:0}};
+const TEX={},U={mapB:{value:null},mixB:{value:0},breath:{value:0},hYaw:{value:0},hRoll:{value:0}};
 function initGL(){renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
   sceneG=new THREE.Scene();cam=new THREE.OrthographicCamera(-.5,.5,.6,-.6,.1,10);cam.position.set(0,0,3);
   sceneG.add(new THREE.HemisphereLight(0xffffff,0xd8cbbb,2.1));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(-1,1.5,3);sceneG.add(d);
@@ -2888,7 +2888,7 @@ async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}
   const g=await new Promise((ok,no)=>new GLTFLoader().parse(glb.buffer,'assets/t/',ok,no));
   const M=MODELS[k],inner=g.scene;inner.scale.setScalar(M.sc);inner.position.y=M.off;
   O.group=new THREE.Group();O.group.add(inner);
-  inner.traverse(o=>{if(o.isMesh){O.mesh=o;O.orig.awake=o.material.map;o.material.roughness=.8;o.material.metalness=0;{const tq=o.position.clone().applyQuaternion(o.quaternion.clone().invert());patchMaterial(o.material,M.sc,M.off,k,o.scale.x,[tq.x,tq.y,tq.z])}}});
+  inner.traverse(o=>{if(o.isMesh){O.mesh=o;O.orig.awake=o.material.map;o.material.roughness=.8;o.material.metalness=0;{const tq=o.position.clone().applyQuaternion(o.quaternion.clone().invert());patchMaterial(o.material,M.sc,M.off,k,o.scale.x,[tq.x,tq.y,tq.z],o.geometry)}}});
   sceneG.add(O.group);O.group.visible=k===curModel;
   if(k==='f'){const tl=new THREE.TextureLoader();for(const f of ['pain','asleep','asleep_pain'])tl.load(`assets/t/face_${f}_v2.jpg`,t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;renderer.initTexture(t);O.orig[f]=t;if(curModel==='f'&&curLook==='orig')TEX[f]=t})}
   if(k===curModel){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);q('load')&&q('load').remove();layout();Object.assign(TEX,O.orig);if(G||EXM)setLook(caseLook())}
@@ -2902,12 +2902,28 @@ function buildPlaceholder(k,O){const g=Object.assign({},GEO_F,MODELS[k].geo),mat
   O.mesh=cyl([0,g.neck[1]+.01],[0,hipY],tw);
   for(const s of [-1,1]){cyl([s*g.zArm[0],sh],[s*g.zFin[0],g.zFin[1]-.01],.036);cyl([s*.055,hipY+.02],[s*g.zFoot[0],g.zFoot[1]-.02],.045)}
   O.group=grp;O.orig={awake:null,pain:null,asleep:null,asleep_pain:null}}
-function patchMaterial(m,sc=1,off=0,k='f',qs=1,qt=[0,0,0]){m.customProgramCacheKey=()=>'pt'+k;const F=v=>(+v).toFixed(6);
+function patchMaterial(m,sc=1,off=0,k='f',qs=1,qt=[0,0,0],geo=null){m.customProgramCacheKey=()=>'pt'+k;const F=v=>(+v).toFixed(6);
+  /* gentle head movement: the head (above the neck) turns side to side a little and tilts a touch, the shoulders stay put */
+  const gm=Object.assign({},GEO_F,MODELS[k]?.geo||{}),nY=gm.neck[1],fY=gm.face[1],H0=nY-.03,H1=Math.max(nY+.02,fY-.035);
+  const toH=k==='f'?(x,y,z)=>-z:(x,y,z)=>y*sc+off,toF=k==='f'?(x,y,z)=>y:(x,y,z)=>z;
+  let hc=0,hn=0;if(geo&&geo.attributes.position){const P=geo.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)*qs+qt[0],y=P.getY(i)*qs+qt[1],z=P.getZ(i)*qs+qt[2];if(toH(x,y,z)>fY-.02){hc+=toF(x,y,z);hn++}}}
+  hc=hn?hc/hn:0;const pivH=k==='f'?-nY:(nY-off)/sc;   // pivot height in the mesh's own units
+  const HROT=`float hgtR=${k==='f'?'-p0r.z':`p0r.y*${sc.toFixed(4)}+${off.toFixed(4)}`};float hw=smoothstep(${H0.toFixed(4)},${H1.toFixed(4)},hgtR);
+      float ya=hYaw*hw,ro=hRoll*hw,cy=cos(ya),sy=sin(ya),cr=cos(ro),sr=sin(ro);
+      ${k==='f'?`vec2 xf=vec2(p0r.x,p0r.y-(${hc.toFixed(5)}));p0r.x=cy*xf.x-sy*xf.y;p0r.y=sy*xf.x+cy*xf.y+(${hc.toFixed(5)});
+      vec2 xh=vec2(p0r.x,p0r.z-(${pivH.toFixed(5)}));p0r.x=cr*xh.x+sr*xh.y;p0r.z=-sr*xh.x+cr*xh.y+(${pivH.toFixed(5)});`
+      :`vec2 xf=vec2(p0r.x,p0r.z-(${hc.toFixed(5)}));p0r.x=cy*xf.x-sy*xf.y;p0r.z=sy*xf.x+cy*xf.y+(${hc.toFixed(5)});
+      vec2 xh=vec2(p0r.x,p0r.y-(${pivH.toFixed(5)}));p0r.x=cr*xh.x-sr*xh.y;p0r.y=sr*xh.x+cr*xh.y+(${pivH.toFixed(5)});`}`;
+  const NROT=`{vec3 p0r=position*${F(qs)}+vec3(${F(qt[0])},${F(qt[1])},${F(qt[2])});float hgtR=${k==='f'?'-p0r.z':`p0r.y*${sc.toFixed(4)}+${off.toFixed(4)}`};float hw=smoothstep(${H0.toFixed(4)},${H1.toFixed(4)},hgtR);
+      float ya=hYaw*hw,cy=cos(ya),sy=sin(ya);${k==='f'?'vec2 n2=objectNormal.xy;objectNormal.x=cy*n2.x-sy*n2.y;objectNormal.y=sy*n2.x+cy*n2.y;':'vec2 n2=objectNormal.xz;objectNormal.x=cy*n2.x-sy*n2.y;objectNormal.z=sy*n2.x+cy*n2.y;'}}`;
   // her mesh is stored z-down/y-front (node rotated), his is y-up/z-front: breathe the chest in "her" units either way
   const hg=k==='f'?'-p0.z':`p0.y*${sc.toFixed(4)}+${off.toFixed(4)}`,fr=k==='f'?'p0.y':'p0.z',push=k==='f'?'transformed.y':'transformed.z',xs=(k==='f'?1:sc).toFixed(4);
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader='uniform float breath;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vec3 p0=position*${F(qs)}+vec3(${F(qt[0])},${F(qt[1])},${F(qt[2])});   // undo the geometry quantization
+    sh.vertexShader='uniform float breath;\nuniform float hYaw;\nuniform float hRoll;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+      ${NROT}`).replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 p0r=position*${F(qs)}+vec3(${F(qt[0])},${F(qt[1])},${F(qt[2])});   // undo the geometry quantization
+      ${HROT}
+      transformed=(p0r-vec3(${F(qt[0])},${F(qt[1])},${F(qt[2])}))/${F(qs)};vec3 p0=p0r;
       float hgt=${hg};float wy=smoothstep(-0.10,0.02,hgt)*(1.0-smoothstep(0.17,0.24,hgt));float wx=1.0-smoothstep(0.09,0.15,abs(p0.x*${xs}));
       transformed.x*=1.0+0.022*breath*wy*wx; ${push}+=${F(0.006/qs)}*breath*wy*wx*step(0.0,${fr});`);
     sh.fragmentShader='uniform sampler2D mapB;\nuniform float mixB;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
@@ -2919,6 +2935,12 @@ function setFace(tg,dur){if(!TEX[tg])return;if(fB===null){if(tg===fA)return;fB=t
   if(fm>0.5){fA=fB;mesh.material.map=TEX[fA]}fB=tg;fm=0;fdur=dur;U.mapB.value=TEX[tg]}
 function faceTick(dt){if(fB===null){U.mixB.value=0;return}fm+=dt/fdur;if(fm>=1){fA=fB;fB=null;fm=0;mesh.material.map=TEX[fA];U.mapB.value=TEX[fA]}U.mixB.value=fm}
 let nextBlink=2,blinkEnd=0,lastT=0,bph=0,bAmp=0,asleepSt=false,bagPh=0,fxT=0;
+/* head: an awake patient now and then looks a little to one side, then back; asleep, paralysed or intubated the head rests still */
+let hdT=0,hdNext=1.5,hdTgt=0,hdRollT=0,hdYaw=0,hdRoll=0,hdV=0;
+function headTick(t,dt){const still=asleepSt||!G||G.paused||G.cpr||isArrest()||G.par>0.5||['ett','lma','fona','esoph'].includes(G.airway)||(G.depth||0)>0.3;
+  if(still){hdTgt=0;hdRollT=0}else if(t>hdNext){const r=rnd();hdTgt=r<0.3?0:(rnd()<0.5?-1:1)*(0.05+rnd()*0.08);hdRollT=hdTgt*0.25+(rnd()-0.5)*0.03;hdNext=t+2.5+rnd()*3.5}
+  const k=still?1.2:2.2,a=k*k*(hdTgt-hdYaw)-2*k*hdV;hdV+=a*dt;hdYaw+=hdV*dt;hdRoll+=(hdRollT-hdRoll)*Math.min(1,dt*1.5);
+  U.hYaw.value=hdYaw+(still?0:0.006*Math.sin(t*0.9));U.hRoll.value=hdRoll}
 function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;
   if(IB&&IB.active){tickIntub(dt);const m=q('ibm');if(m)m.style.left=`calc(${IB.pos*100}% - 2px)`}
   if(EXM&&model&&EX){exAnimate(t,dt);renderer.render(sceneG,cam);return}
@@ -2929,7 +2951,7 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
   const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
   asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
   if(!asleepSt&&t>nextBlink){blinkEnd=t+0.13;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
-  const shut=asleepSt||t<blinkEnd;setFace(shut?(hurting?'asleep_pain':'asleep'):(hurting?'pain':'awake'),t<blinkEnd+0.05&&!asleepSt?0.06:0.7);faceTick(dt);
+  headTick(t,dt);const shut=asleepSt||t<blinkEnd;setFace(shut?(hurting?'asleep_pain':'asleep'):(hurting?'pain':'awake'),t<blinkEnd+0.05&&!asleepSt?0.06:0.7);faceTick(dt);
   fxT+=dt;if(floats.length||G.bmv||G.cpr||G.sel){if(floats.length){floats.forEach(f=>{f.y+=0.0018;f.a-=0.008});floats=floats.filter(f=>f.a>0)}if(fxT>0.05){fxT=0;drawFx()}}
   renderer.render(sceneG,cam)}
 function hitPoint(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
