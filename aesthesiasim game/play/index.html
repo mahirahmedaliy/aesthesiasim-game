@@ -2834,6 +2834,18 @@ function foleyTube(){if(!G.mon.foley)return'';const W=q('bg').viewBox.baseVal.wi
   return `<path d="${d}" fill="none" stroke="#d9cfa6" stroke-width=".0055" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${C.aki?'#c9902e':'#f2d24b'}" stroke-width=".0025" stroke-linecap="round" opacity=".85"/><rect x="${sx-.008}" y="${sy-.006}" width=".016" height=".012" rx=".002" fill="#f4f1ea" stroke="#d0c8b8" stroke-width=".0012" opacity=".95"/>`}
 let floats=[];
 function drawFx(){if(!G)return;const g=G,L=-W/2,px=L+.075;const p=a=>{const b=P(a);return `${b[0]} ${wy(b[1])}`};let o='';
+  /* burns: the chest and abdomen are under gauze dressings, drawn here so they sit on the body in the room as well */
+  if(C.burns){const yTop=Math.min(A.chest[1]+.055,A.neck[1]-.062),yBot=A.chest[1]-.30,
+      hw=y=>{const t=(y-yBot)/(yTop-yBot);return (.088+.030*Math.sin(Math.PI*Math.min(1,Math.max(0,t))))*S_PT},yy=v=>wy(v*S_PT);
+    let d=`M ${-hw(yTop)} ${yy(yTop)}`;
+    for(let i=1;i<=10;i++){const y=yTop+(yBot-yTop)*i/10;d+=` L ${-hw(y)} ${yy(y)}`}
+    for(let i=10;i>=0;i--){const y=yTop+(yBot-yTop)*i/10;d+=` L ${hw(y)} ${yy(y)}`}
+    d+=' Z';
+    o+=`<g opacity=".97"><path d="${d}" fill="#f3f0ea" stroke="#ddd8cd" stroke-width=".003"/>`;
+    for(let i=1;i<7;i++){const y=yTop+(yBot-yTop)*i/7;
+      o+=`<path d="M ${-hw(y)*.98} ${yy(y)} Q 0 ${yy(y)-.006} ${hw(y)*.98} ${yy(y)}" stroke="#e2ddd2" stroke-width=".0045" fill="none"/>`}
+    o+=`<path d="M ${-hw(yTop)*.6} ${yy(yTop-.01)} Q 0 ${yy(yTop+.012)} ${hw(yTop)*.6} ${yy(yTop-.01)}" stroke="#e8e3d8" stroke-width=".006" fill="none"/></g>`}
+
   const X=a=>P(a)[0],Y=a=>wy(P(a)[1]);
   if(g.anaph>0.15){const op=Math.min(.55,g.anaph*.7);o+=[[-.05,.16],[.04,.13],[-.02,.08],[.07,.2],[-.08,.11],[.02,.21],[-.14,.03],[.15,.02],[0,.25]].map(([x,y],i)=>`<ellipse cx="${x*S_PT}" cy="${wy(y*S_PT)}" rx="${(.018+i%3*.006)*S_PT}" ry="${.012*S_PT}" fill="#e2384d" opacity="${op}"/>`).join('')}
   o+=surgeryFx();
