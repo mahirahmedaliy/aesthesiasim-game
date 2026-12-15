@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>AesthesiaSim</title>
+<title>AesthesiaSim OR</title>
+<meta name="claude:search" content="A first-person anaesthesia simulator game set in a 3D operating room. You stand at the head of the table, swipe to look at both arms, attach monitors, place an IV, give drugs and keep the patient safe through surgery. Landscape mobile layout with a live patient monitor and vitals bar. Also known as an anaesthesia training game or OR sim.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -19,6 +20,27 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:relative;max-width:440px;height:100dvh;margin:0 auto;background:var(--floor);overflow:hidden}
+@media (orientation:landscape){#app{max-width:none}.screen:not(#sGame){padding-inline:max(0px,calc((100% - 620px)/2))}}
+body.ingame #app{max-width:none}
+/* full-screen theatre: the 3D view is the whole screen, controls float on it */
+#app #sGame.on{display:block}
+#app #sGame #scene{position:absolute;inset:0;margin:0}
+#app #sGame .top{position:absolute;left:8px;top:8px;z-index:5;width:min(300px,38%);background:rgba(255,255,255,.85);border-radius:12px;padding:5px 6px 5px 10px}
+#app #sGame .obj{position:absolute;left:8px;top:54px;z-index:5;width:min(380px,46%);margin:0;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#app #vit{display:none!important}
+#app #sGame .tabs{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;background:none;width:96px;border-radius:0}
+#app #sGame .tabs button{padding:10px 0;font-size:13px;background:rgba(255,255,255,.93);box-shadow:0 2px 8px rgba(0,0,0,.15);border-radius:10px}
+#app #sGame .tabs button.on{background:#132a52;color:#fff}
+#app #sGame .tabs #emerg{position:static;width:auto;height:auto;border-radius:10px;padding:10px 0;background:#c62828;color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:block}
+#app #emerg span{display:none}#app #emerg em{font-style:normal}
+#app #clock{right:112px;top:8px}#app #lookC{right:112px;top:40px}
+#app #tag{top:auto;bottom:8px;left:8px}
+#app #toast{left:calc(min(380px,46%) + 18px);right:112px;top:8px}
+#app #sheet{left:auto!important;right:112px;top:8px;bottom:8px!important;width:min(350px,44%);max-height:none!important}
+#app #mon{left:0!important;right:0!important;top:0;bottom:0!important;border-radius:0;z-index:20;padding:12px 16px;flex-direction:column}
+#app #mon.open{display:flex}#app #mon .nums{grid-template-columns:repeat(6,1fr);gap:6px 14px}#app #mon .nums div{font-size:12px}#app #mon .nums b{font-size:30px}
+#app #mon canvas{flex:1;height:auto;min-height:0}#app #mon .row2 button{padding:11px;font-size:13px}#app #mon #monClose{background:#fff;color:#132a52;flex:0 0 auto;padding:11px 18px}
+@media (orientation:portrait) and (max-width:600px){body.ingame #rot{display:flex}}
 .screen{position:absolute;inset:0;display:none;flex-direction:column}.screen.on{display:flex}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
 </style>
@@ -47,7 +69,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <section class="screen on scroll" id="sHome"><div class="home">
   <button id="toMain" style="display:none;margin:0 0 8px;font-weight:700;font-size:13px;color:#34496a;padding:6px 2px" onclick="AS_PARENT&&AS_PARENT.closePlay()">‹ Main menu</button><div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b id="modeT">Anaesthesia cases</b><small id="modeS">Anaesthesia simulator · pre-op to recovery</small></div></div>
   <div class="segd" id="diffSeg"></div><div class="dinfo" id="diffInfo"></div>
-  <div id="secCases"><div class="h2">Patient cases</div><div id="caseList"></div></div>
+  <div class="modeSw" id="modeSw"><button data-m="cases" onclick="location.hash='';asMode('cases')">Anaesthesia cases</button><button data-m="drills" onclick="location.hash='drills';asMode('drills')">Crisis drills</button></div>
+<style>.modeSw{display:flex;gap:4px;background:#dfe8f3;border-radius:12px;padding:4px;margin:10px 0 0}.modeSw button{flex:1;padding:9px 0;border-radius:9px;font-weight:700;font-size:13px;color:#34496a}.modeSw button.on{background:#132a52;color:#fff}</style>
+<div class="card" style="margin:12px 0 4px;font-size:13px;line-height:1.45"><b>Operating-room view</b><br>You stand at the head of the table. Swipe sideways to look at both arms, up and down to tilt, pinch to zoom. Tap the monitor in the room to see it full screen. The game turns to landscape when you start a case.</div><div id="secCases"><div class="h2">Patient cases</div><div id="caseList"></div></div>
   <div id="secDrills" style="display:none"><div class="h2">Crisis drills — jump straight into an emergency</div><div id="drillList"></div></div>
   <div id="secExam" style="display:none"><div class="h2">Clinical exam · cardiovascular — examine, listen, diagnose</div><div id="examList"></div></div>
 </div></section>
@@ -95,6 +119,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 #flash{position:absolute;inset:0;pointer-events:none;transition:box-shadow .3s;z-index:2}
 #flash.on{box-shadow:inset 0 0 60px 18px rgba(255,30,30,.55)}
+#scene>svg{display:none}#gl{touch-action:none}
+#lookHint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(15,37,71,.8);color:#fff;font-size:13px;font-weight:700;padding:9px 14px;border-radius:16px;text-align:center;pointer-events:none;z-index:3;transition:opacity .6s;white-space:nowrap}
+#lookHint.gone{opacity:0}
+#surgPause{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:4;background:#c62828;color:#fff;font-size:13px;font-weight:700;padding:9px 14px;border-radius:12px;max-width:min(420px,60%);text-align:center;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}#surgPause small{display:block;font-weight:600;opacity:.92;margin-top:2px}
+#lookC{position:absolute;right:10px;top:64px;z-index:3;background:rgba(255,255,255,.9);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;display:none}#lookC.show{display:block}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:var(--floor);font-weight:700;color:#435a7b}
 #vit{background:var(--mon);color:#fff;display:grid;grid-template-columns:.8fr .85fr 1.45fr .8fr 24px;gap:4px;align-items:end;padding:8px 10px 9px;margin:0 8px;border-radius:12px 12px 0 0;cursor:pointer}
 #vit label{display:block;font-size:10px;color:#8fa5c3;font-weight:600}
@@ -118,9 +147,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <section id="scene">
   <svg id="bg" preserveAspectRatio="none"></svg><canvas id="gl"></canvas><svg id="fx" preserveAspectRatio="none"></svg>
   <div id="flash"></div><button id="tag">…</button><div id="clock">00:00</div>
-  <button id="emerg" aria-label="Ask the consultant"><span>?</span></button>
+  
   <div id="hint">…</div><div id="toast"></div>
   <div id="load">Bringing in the patient… <span id="loadp" class="mono"></span></div>
+  <div id="surgPause"></div><div id="lookHint">◀ Swipe to look around ▶<br><small style="font-weight:600;opacity:.85">Tap the monitor to see it full screen</small></div><button id="lookC">⟲ Centre</button>
 </section>
 <section id="vit" aria-label="Vital signs — tap for the full monitor">
   <div><label id="lHR">HR</label><div class="v" id="vHR">--</div></div>
@@ -129,7 +159,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div><label>EtCO₂</label><div class="v" id="vCO">--</div></div>
   <div class="up" id="vUp">⌃</div>
 </section>
-<nav class="tabs"><button data-tab="tools">Tools</button><button data-tab="drugs">Drugs</button><button data-tab="vent">Vent</button><button data-tab="pumps">Pumps</button><button data-tab="more">More</button></nav>
+<nav class="tabs"><button data-tab="tools">Tools</button><button data-tab="drugs">Drugs</button><button data-tab="vent">Vent</button><button data-tab="pumps">Pumps</button><button data-tab="more">More</button><button id="emerg" aria-label="Ask the consultant"><span>?</span><em>Consultant</em></button></nav>
 </section>
 
 <style>
@@ -245,7 +275,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #mon canvas{width:100%;height:170px;display:block}
 #mon .row2{display:flex;gap:6px;margin-top:6px}#mon .row2 button{flex:1;padding:9px;border-radius:8px;background:#1a2d50;color:#fff;font-weight:700;font-size:12px}
 </style>
-<div id="mon"><div class="nums" id="monNums"></div><canvas id="wave"></canvas><div class="row2"><button id="nibpNow">Measure NIBP now</button></div></div>
+<div id="mon"><div class="nums" id="monNums"></div><canvas id="wave"></canvas><div class="row2"><button id="nibpNow">Measure NIBP now</button><button id="monClose">✕ Back to theatre</button></div></div>
 
 <style>
 #modal{position:absolute;inset:0;z-index:9;background:rgba(10,10,12,.55);display:none;align-items:flex-end;justify-content:center}
@@ -266,6 +296,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .grpT{font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 4px}.eblBal{margin-top:8px;padding:9px;border-radius:9px;font-size:13px;background:#eef6f1}.eblBal.bad{background:#ffe8e8}.eblBal.warn{background:#fff6dd}.muted{color:var(--muted)}
 .ibar{position:relative;height:34px;border-radius:9px;background:#2b2e34;overflow:hidden;margin:10px 0}.ibar .y{position:absolute;top:0;bottom:0;background:#8a6a12}.ibar .g{position:absolute;top:0;bottom:0;background:#1e9e5a}.ibar .m{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;border-radius:2px}
 .glot{width:100%;border-radius:12px;display:block;background:#7a3b3b}
+/* in the theatre the laryngoscope view is sized to the screen height so the timing bar is always visible */
+body.ingame #modal{align-items:center}body.ingame #modal .box{max-width:560px;border-radius:16px;max-height:94%}
+body.ingame .glot{width:auto;max-width:100%;height:min(36vh,230px);margin:0 auto}
 </style>
 <div id="modal"><div class="box" id="mbox"></div></div>
 
@@ -275,6 +308,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #replay{width:100%;height:120px;background:#0c0d10;border-radius:10px;display:block}
 </style>
 <section class="screen scroll" id="sDeb"><div class="deb" id="debBody"></div></section>
+<div id="rot"><div class="ph"></div><b style="font-size:18px">Turn your phone sideways</b><div style="font-size:14px;color:#b8c6db">AesthesiaSim OR plays in landscape mode.</div></div>
+<style>#rot{position:fixed;inset:0;z-index:100000;background:#0b1b38;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px}
+#rot .ph{width:44px;height:76px;border:4px solid #fff;border-radius:10px;margin-bottom:8px;animation:rotph 2.2s ease-in-out infinite}
+@keyframes rotph{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+</style>
 </div>
 
 <script>
@@ -1133,7 +1171,7 @@ function useTool(id){
       if(id==='art'&&G.depth<0.4) say('Arterial line placed (with local anaesthetic) — continuous BP','info'); else say(t.n+' attached','info');
       G.mon[id]=true; if(id==='nibp') measureNibp(false);
       break;
-    case 'iv': G.acc.hand=true;G.iv=true;say('18G cannula in the hand ✓','info');autoConnect();break;
+    case 'iv': G.acc.hand=true;G.iv=true;say('18G cannula in the forearm ✓','info');autoConnect();break;
     case 'ivLeg': G.acc.foot=true;G.iv=true;say('20G cannula in the foot (saphenous) ✓','info');autoConnect();break;
     case 'cvc':
       if(G.acc.cvc){say('Central line already in','info');break;}
@@ -2653,11 +2691,14 @@ function paywallTick(g){if(!pwApplies())return;
   if(g.surgery&&g.surgP>=55)pwHard('Sarah needs you — complication in progress');}
 </script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {computeBoundsTree,acceleratedRaycast} from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree=computeBoundsTree;THREE.Mesh.prototype.raycast=acceleratedRaycast;
 {
 const q=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2665,7 +2706,7 @@ const AVC=['#c0563f','#3f7cc0','#7a4fc0','#2e8a6a','#c08a2e','#a83f78','#4a5a6a'
 const PHN=PHASES;
 
 /* ========================================================= SCREENS */
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='sGame')requestAnimationFrame(()=>{layout();placeOverlays()})}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.body.classList.toggle('ingame',id==='sGame');if(id!=='sGame'){try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{});screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}if(id==='sGame')requestAnimationFrame(()=>{layout();placeOverlays()})}
 function bestOf(id){try{const st=loadStats();return st.best&&st.best[id+'_'+diff]}catch(e){return null}}
 function renderHome(){
   q('diffSeg').innerHTML=Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" class="${k===diff?'on':''}">${d.name}</button>`).join('');
@@ -2695,20 +2736,20 @@ function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,airway:null
 q('preBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-back'))return showScreen('sHome');
   const p=b.closest('.pick');if(p){preopSel[p.dataset.k]=b.dataset.v;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updEnter2()}});
 function updEnter2(){const ok=preopSel.asa&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
-q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.airway))return;runCase(()=>startGame(curCaseIdx))};
-function briefDrill2(i){const d=DRILLS[i];modal(`<h2>${esc(d.t)}</h2><p style="font-size:14px;line-height:1.5;color:var(--ink)">${esc(d.brief)}</p><p>The drill ends once the crisis is controlled and the patient is stable. The red <b>?</b> button asks the consultant (costs points).</p>
-  <button class="pri" data-go>Start drill</button><button class="sec" data-x>Back</button>`,b=>{if(b.hasAttribute('data-go')){closeModal();runCase(()=>startDrill(i))}if(b.hasAttribute('data-x'))closeModal()})}
+q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
+function briefDrill2(i){const d=DRILLS[i];modal(`<h2>${esc(d.t)}</h2><p style="font-size:14px;line-height:1.5;color:var(--ink)">${esc(d.brief)}</p><p>The drill ends once the crisis is controlled and the patient is stable. The red <b>Consultant</b> button asks for help (costs points).</p>
+  <button class="pri" data-go>Start drill</button><button class="sec" data-x>Back</button>`,b=>{if(b.hasAttribute('data-go')){goFull();closeModal();runCase(()=>startDrill(i))}if(b.hasAttribute('data-x'))closeModal()})}
 let lastStart=null;
 function runCase(fn){lastStart=fn;fn();}
 
 /* ========================================================= ENGINE HOOKS */
 UI.started=()=>{exLeave();useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
   q('caseLbl').textContent=C.drill?'Drill':C.name;q('tag').textContent=`${C.name}, ${C.age}${C.sex} · ${C.wt} kg`;
-  S_PT=C.peds?0.74:1;if(model){model.scale.setScalar(S_PT);setLook(caseLook())}floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();q('speedBtn').textContent=G.speed+'×'};
+  S_PT=1;recenter();surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();q('speedBtn').textContent=G.speed+'×'};
 UI.note=(msg,type)=>{toast(msg,type)};
-UI.float=(t,c)=>{const sc=q('scene'),cv=q('gl');if(!sc||!cv)return;const r=cv.getBoundingClientRect(),R=sc.getBoundingClientRect(),y=.1*S_PT;
-  const d=document.createElement('div');d.className='fdose';d.textContent=t;d.style.color=c||'#c2185b';
-  d.style.left=(r.left-R.left+r.width/2)+'px';d.style.top=(r.top-R.top+((.02+.6)-y)/1.2*r.height)+'px';sc.appendChild(d);d.addEventListener('animationend',()=>d.remove());setTimeout(()=>d.remove(),3000)};
+UI.float=(t,c)=>{const sc=q('scene');if(!sc||!cam)return;const R=sc.getBoundingClientRect(),r=canvas.getBoundingClientRect();
+  const p=surf(A.chest).clone();p.y+=.12;const v=p.project(cam);let X=(v.x+1)/2,Y=(1-v.y)/2;if(v.z>1||X<.06||X>.94||Y<.06||Y>.94){X=.5;Y=.42}
+  const d=document.createElement('div');d.className='fdose';d.textContent=t;d.style.color=c||'#c2185b';d.style.left=(r.left-R.left+X*r.width)+'px';d.style.top=(r.top-R.top+Y*r.height)+'px';sc.appendChild(d);d.addEventListener('animationend',()=>d.remove());setTimeout(()=>d.remove(),3000)};
 UI.modal=html=>modal(html);UI.closeModal=()=>closeModal();
 UI.renderSheet=()=>renderSheet2();UI.openSheet=t=>openTab(t==='rack'?'pumps':t);UI.closeSheet=()=>openTab(null);
 UI.rack=()=>{drawBg();if(tab==='pumps')renderSheet2()};UI.sel=()=>{setHint();drawFx()};UI.fx=()=>drawFx();
@@ -2726,9 +2767,23 @@ function closeModal(){q('modal').classList.remove('open');modalCb=null;q('mbox')
 q('mbox').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&modalCb)modalCb(b)});
 q('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!(IB&&IB.active))closeModal()});
 
-/* ========================================================= WORLD GEOMETRY (model units, measured on the mesh) */
+/* ========================================================= WORLD GEOMETRY
+   Game units are the old top-down frame (x across the patient, y from feet to head; the patient's right is x<0).
+   In the operating room 1 unit = K metres: world x = gx*K, world z = Z0 - gy*K. The anaesthetist stands at the head (world -z) looking towards the feet. */
 const scene=q('scene'),bg=q('bg'),fx=q('fx'),canvas=q('gl');
-let W=1,H=1.2,CY=0.02,S_PT=1,EXM=false;const exView={cx:0,cy:0.02,z:1};
+let SHUT=false;let W=1.3,H=1.24,CY=0,S_PT=1,EXM=false;const exView={cx:0,cy:0.02,z:1};
+const K=1.765,Z0=-0.258;
+/* Every patient is measured when they load (head top, nose, arm line, feet, torso half-width, fingertip reach). Landmarks, tap zones and the
+   painted layer are written once for Sarah's body and mapped onto whoever is on the table, so any body size or shape lines up. */
+const SA={top:-.97,nose:-.836,arm:-.56,feet:.68,wT:.148,xf:.778};let BODY=Object.assign({tr:1,fr:1,lidSz:1,fx:0},SA);
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+function pwz(z,a,b){const i=z<a[1]?0:z<a[2]?1:2;return b[i]+(z-a[i])*(b[i+1]-b[i])/(a[i+1]-a[i])}
+const ancS=()=>[SA.top,SA.nose,SA.arm,SA.feet],ancM=()=>[BODY.top,BODY.nose,BODY.arm,BODY.feet];
+const latR=zS=>BODY.fr+(BODY.tr-BODY.fr)*smooth(SA.arm-.05,SA.arm+.02,zS);
+const fxOff=zS=>BODY.fx*(1-smooth(SA.arm-.12,SA.arm-.04,zS));
+function fromSarah(xS,zS){const z=pwz(zS,ancS(),ancM()),ax=Math.abs(xS),s=xS<0?-1:1;const x=ax<=SA.wT?ax*latR(zS):BODY.wT+(ax-SA.wT)*(BODY.xf-BODY.wT)/(SA.xf-SA.wT);return [s*x+(ax<=SA.wT?fxOff(zS):0),z]}
+function toSarah(x0,z){const zS=pwz(z,ancM(),ancS()),x=Math.abs(x0)<=BODY.wT?x0-fxOff(zS):x0,ax=Math.abs(x),s=x<0?-1:1;const xS=ax<=BODY.wT?ax/latR(zS):SA.wT+(ax-BODY.wT)*(SA.xf-SA.wT)/(BODY.xf-BODY.wT);return [s*xS,zS]}
+const gw=(gx,gy)=>fromSarah(gx*K,Z0-gy*K);
 const GEO_F={zArm:[.146,.05],zHL:-.209,zHR:.216,zHY:-.104,zFin:[.219,-.118],zWr:[.205,-.074],zFa:[.194,-.042],zFoot:[.08,-.47],cuffRot:26,maskY:.304,maskR:[.045,.052],
   face:[0,.322],mouth:[0,.292],fore:[0,.388],neckR:[-.038,.238],neck:[0,.232],jawL:[-.066,.272],jawR:[.066,.272],chest:[0,.12],
   ra:[-.062,.175],la:[.062,.175],ll:[.052,.02],cuff:[-.147,.042],hand:[-.209,-.092],finger:[.221,-.122],art:[.207,-.082],tof1:[.188,-.028],tof2:[.197,-.055],
@@ -2761,31 +2816,14 @@ const GEO_BN={zArm:[0.175,0.124],zHL:-0.274,zHR:0.274,zHY:-0.062,zFin:[0.293,-0.
 const GEO_RB={zArm:[.175,.124],zHL:-.208,zHR:.208,zHY:-.067,zFin:[.207,-.095],zWr:[.2,-.029],zFa:[.197,.026],zFoot:[.093,-.522],cuffRot:18,maskY:.362,maskR:[.038,.042],
   face:[0,.387],mouth:[0,.357],fore:[0,.431],neckR:[-.033,.319],neck:[0,.316],jawL:[-.047,.343],jawR:[.047,.343],chest:[0,.179],ra:[-.071,.245],la:[.071,.245],ll:[.071,-.013],
   cuff:[-.175,.124],hand:[-.208,-.067],finger:[.207,-.095],art:[.2,-.029],tof1:[.197,.01],tof2:[.199,-.014],footR:[-.093,-.522],knee:[-.082,-.33],ankle:[-.088,-.478],groin:[0,-.204],hip:[-.142,-.16]};
+/* Sarah in the OR (new model, lying with arms straight out on the arm boards), measured on the mesh in game units */
+const GEO_S={zArm:[.21,.186],zHL:-.33,zHR:.33,zHY:.174,zFin:[.43,.172],zWr:[.351,.172],zFa:[.306,.174],zFoot:[.025,-.48],cuffRot:0,maskY:.312,maskR:[.04,.052],
+  face:[0,.322],mouth:[0,.293],fore:[0,.355],neckR:[-.022,.258],neck:[0,.258],jawL:[-.031,.288],jawR:[.031,.288],chest:[0,.15],
+  ra:[-.051,.197],la:[.051,.197],ll:[.045,.05],cuff:[-.21,.186],hand:[-.33,.174],finger:[.43,.172],art:[.351,.172],tof1:[.29,.176],tof2:[.32,.174],
+  footR:[-.025,-.48],groin:[0,-.177],knee:[-.03,-.29],ankle:[-.02,-.437],hip:[-.09,-.131],ruq:[.034,.005],rlq:[-.034,-.063]};
 const A=Object.assign({},GEO_F);window.__geo=()=>({A,S:S_PT});
 const P=a=>[a[0]*S_PT,a[1]*S_PT];
 const wy=y=>-y;
-function layout(){const r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;W=H*r.width/r.height;
-  const z=EXM?exView.z:1,cx=EXM?exView.cx:0,cy=EXM?exView.cy:CY,w=W/z,h=H/z;
-  const vb=`${cx-w/2} ${-(cy+h/2)} ${w} ${h}`;bg.setAttribute('viewBox',vb);fx.setAttribute('viewBox',vb);if(EXM)exDraw();else{drawBg();drawFx()}
-  if(renderer){renderer.setSize(r.width,r.height,false);cam.left=cx-w/2;cam.right=cx+w/2;cam.top=cy+h/2;cam.bottom=cy-h/2;cam.updateProjectionMatrix()}}
-function drawBg(){if(!G)return;const L=-W/2,px=L+.075,BD=MODELS[curModel]?.board||{x:.18,y:0,r:20};   // arm boards: a model may angle its own
-  const given=Object.keys(G.tot).filter(k=>DRUGS[k]).sort((a,b)=>(G.firstT?.[a]||0)-(G.firstT?.[b]||0)).slice(-7);
-  const rack=given.map((k,i)=>`<rect x="${L+.03}" y="${-.02+i*.032}" width=".13" height=".025" rx=".004" fill="#fff" stroke="#c9c4bc" stroke-width=".002"/><rect x="${L+.034}" y="${-.016+i*.032}" width=".05" height=".017" fill="#fff" stroke="#e3ded6" stroke-width=".0015"/><rect x="${L+.034}" y="${-.016+i*.032}" width="${(.05*rackFill(k)).toFixed(4)}" height=".017" fill="${DRUGS[k].col}"/><text x="${L+.088}" y="${-.003+i*.032}" font-size=".015" font-family="JetBrains Mono" font-weight="700" fill="#333">${esc(DRUGS[k].n.slice(0,6).toUpperCase())}</text>`).join('');
-  const bags=G.pumps.filter(p=>DEV[p.k].kind==='bag').slice(0,3).map((p,i)=>{const d=DEV[p.k],x=px-.035+i*.05,f=Math.max(0,p.vol/d.vol);
-    return `<rect x="${x}" y="${wy(.49)}" width=".04" height=".1" rx=".01" fill="#f4f8fb" stroke="#aac" stroke-width=".002"/><rect x="${x+.003}" y="${wy(.49)+.1-.094*f}" width=".034" height="${.094*f}" rx=".008" fill="${d.col}" opacity=".85"/><text x="${x+.02}" y="${wy(.375)}" font-size=".011" text-anchor="middle" font-weight="800" fill="#456" font-family="Inter">${esc(d.short.slice(0,7))}</text>`}).join('');
-  const syr=G.pumps.filter(p=>DEV[p.k].kind==='syr').slice(0,4).map((p,i)=>{const d=DEV[p.k],y=.30-i*.045,run=devRunning(p);
-    return `<rect x="${px+.012}" y="${wy(y)}" width=".1" height=".034" rx=".005" fill="#2a2d33"/><rect x="${px+.017}" y="${wy(y)+.006}" width=".045" height=".022" fill="${d.col}"/><text x="${px+.066}" y="${wy(y)+.023}" font-size=".012" font-family="JetBrains Mono" font-weight="700" fill="${run?'#8ff0a8':'#ff9d9d'}">${p.rate>=100?Math.round(p.rate):+p.rate.toFixed(2)}</text>`}).join('');
-  bg.innerHTML=`<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".012"/></filter><pattern id="tile" width=".12" height=".12" patternUnits="userSpaceOnUse"><rect width=".12" height=".12" fill="#cde3f6"/><rect x=".004" y=".004" width=".112" height=".112" rx=".006" fill="#d6e9f9"/></pattern><radialGradient id="lamp" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#eaf5ff" stop-opacity=".18"/><stop offset="1" stop-color="#7fa8d6" stop-opacity=".35"/></radialGradient></defs>
-  <rect x="${L}" y="${-(CY+H/2)}" width="${W}" height="${H}" fill="url(#tile)"/><rect x="${L}" y="${-(CY+H/2)}" width="${W}" height="${H}" fill="url(#lamp)"/>
-  ${G.tilt?`<path d="M.17 -.75 L.24 -.75 L.24 .75 L.17 .75Z" fill="#9cb8d8"/>`:''}
-  <g filter="url(#sh)" opacity=".35"><rect x="-.165" y="-.72" width=".35" height="1.5" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(${-BD.x-.005},${wy(BD.y-.01)}) rotate(${BD.r})" fill="#0d2d5c"/><rect x="-.065" y="-.26" width=".13" height=".52" transform="translate(${BD.x+.005},${wy(BD.y-.01)}) rotate(${-BD.r})" fill="#0d2d5c"/></g>
-  <rect x="-.182" y="-.76" width=".364" height="1.52" rx=".026" fill="#163a6e"/><rect x="-.17" y="-.75" width=".34" height="1.5" rx=".02" fill="#f6fbff" stroke="#c6dbef" stroke-width=".003"/><rect x="-.17" y="-.75" width=".34" height="1.5" rx=".02" fill="none" stroke="#2b5592" stroke-width=".002" opacity=".35"/>
-  <g transform="translate(${-BD.x},${wy(BD.y)}) rotate(${BD.r})"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
-  <g transform="translate(${BD.x},${wy(BD.y)}) rotate(${-BD.r})"><rect x="-.068" y="-.268" width=".136" height=".536" rx=".02" fill="#163a6e"/><rect x="-.06" y="-.26" width=".12" height=".52" rx=".014" fill="#eef6fd" stroke="#c6dbef" stroke-width=".003"/></g>
-  <ellipse cx="0" cy="${wy(-.05)}" rx=".2" ry=".5" fill="#0b2a58" opacity=".12" filter="url(#sh)"/>
-  <line x1="${px}" y1="${wy(.62)}" x2="${px}" y2="${wy(.05)}" stroke="#9ab3d0" stroke-width=".008"/><line x1="${px-.05}" y1="${wy(.5)}" x2="${px+.07}" y2="${wy(.5)}" stroke="#9ab3d0" stroke-width=".006"/>
-  ${bags}${syr}${rack}
-  ${G.mon.foley?`<g transform="translate(${W/2-.09},${wy(-.32)})"><rect x="-.035" y="0" width=".07" height=".09" rx=".012" fill="#fff" stroke="#ccb" stroke-width=".002"/><rect x="-.03" y="${.085-Math.min(.08,G.urineBag/1200*.08)}" width=".06" height="${Math.min(.08,G.urineBag/1200*.08)}" rx=".008" fill="${C.aki?'#b77b1a':'#f2d24b'}"/><text x="0" y=".108" font-size=".012" text-anchor="middle" font-family="JetBrains Mono" fill="#665">${Math.round(G.urineBag)} mL</text></g>`:''}`}
 /* how much of each given drug is still acting: effect now ÷ the peak since its last dose (a new dose refills the bar) */
 function rackTick(){if(!G)return;G.rk=G.rk||{};for(const k in G.tot){if(!DRUGS[k])continue;const e=G.d[k]?Math.max(0,G.d[k].e||0):null,r=G.rk[k]||(G.rk[k]={tot:-1,pk:0});
   if(e===null){r.f=1;continue}if(G.tot[k]!==r.tot){r.tot=G.tot[k];r.pk=Math.max(e,1e-9);r.fresh=true}if(e>r.pk)r.pk=e;
@@ -2800,30 +2838,33 @@ function drawFx(){if(!G)return;const g=G,L=-W/2,px=L+.075;const p=a=>{const b=P(
   if(g.anaph>0.15){const op=Math.min(.55,g.anaph*.7);o+=[[-.05,.16],[.04,.13],[-.02,.08],[.07,.2],[-.08,.11],[.02,.21],[-.14,.03],[.15,.02],[0,.25]].map(([x,y],i)=>`<ellipse cx="${x*S_PT}" cy="${wy(y*S_PT)}" rx="${(.018+i%3*.006)*S_PT}" ry="${.012*S_PT}" fill="#e2384d" opacity="${op}"/>`).join('')}
   o+=surgeryFx();
   if(g.cooling)o+=[[-.05,-.17],[.05,-.17],[-.12,.13],[.12,.13]].map(a=>`<rect x="${X(a)-.02}" y="${Y(a)-.012}" width=".04" height=".024" rx=".006" fill="#bfe6ff" stroke="#7fb8e0" stroke-width=".002"/>`).join('');
-  if(g.mon.ecg){const lead=(a,c)=>`<path d="M${p(a)} Q ${X(a)+.08} ${Y(a)-.12} ${W/2+.05} ${wy(.42)}" stroke="#7a828c" stroke-width=".003" fill="none"/><circle cx="${X(a)}" cy="${Y(a)}" r=".015" fill="#fff" stroke="#c9c9c9" stroke-width=".002"/><circle cx="${X(a)}" cy="${Y(a)}" r=".006" fill="${c}"/>`;o+=lead(A.ra,'#e53935')+lead(A.la,'#fbc02d')+lead(A.ll,'#43a047')}
+  if(0&&g.mon.ecg){const lead=(a,c)=>`<path d="M${p(a)} Q ${X(a)+.08} ${Y(a)-.12} ${W/2+.05} ${wy(.42)}" stroke="#7a828c" stroke-width=".003" fill="none"/><circle cx="${X(a)}" cy="${Y(a)}" r=".015" fill="#fff" stroke="#c9c9c9" stroke-width=".002"/><circle cx="${X(a)}" cy="${Y(a)}" r=".006" fill="${c}"/>`;o+=lead(A.ra,'#e53935')+lead(A.la,'#fbc02d')+lead(A.ll,'#43a047')}
   const M=(a,k)=>[Math.abs(a[0])*side(k),a[1]];
-  if(g.mon.nibp){const w=.064*S_PT,l=.05*S_PT,ca=M(A.cuff,'nibp'),sd=side('nibp');o+=`<path d="M${X(ca)+.01*sd} ${Y(ca)-l/2} C ${.2*sd} ${wy(.2)} ${.3*sd} ${wy(.3)} ${sd<0?L+.02:W/2-.02} ${wy(.4)}" stroke="#2c3e78" stroke-width=".005" fill="none"/><g transform="translate(${X(ca)},${Y(ca)}) rotate(${A.cuffRot*-sd})"><rect x="${-w/2}" y="${-l/2}" width="${w}" height="${l}" rx=".012" fill="#2c3e78"/><line x1="${-w/2+.008}" y1="0" x2="${w/2-.008}" y2="0" stroke="#4a5fae" stroke-width=".003" stroke-dasharray=".006 .004"/></g>`}
-  if(g.mon.spo2){const f=M(A.finger,'spo2'),sd=side('spo2');o+=`<path d="M${p(f)} Q ${.33*sd} ${wy(-.05)} ${sd*(W/2+.05)} ${wy(.1)}" stroke="#555" stroke-width=".003" fill="none"/><rect x="${X(f)-.013}" y="${Y(f)-.016}" width=".026" height=".03" rx=".008" fill="#f2c230" stroke="#b98d10" stroke-width=".002" transform="rotate(${-17*sd} ${X(f)} ${Y(f)})"/><circle cx="${X(f)}" cy="${Y(f)}" r=".004" fill="#ff3b3b"/>`}
-  if(g.mon.art){const a=M(A.art,'art'),sd=side('art');o+=`<path d="M${p(a)} C ${.27*sd} ${wy(-.07)} ${.3*sd} ${wy(.05)} ${sd*(W/2+.05)} ${wy(.2)}" stroke="#d33" stroke-width=".004" fill="none"/><rect x="${X(a)-.008}" y="${Y(a)-.012}" width=".016" height=".024" rx=".003" fill="#fff" stroke="#d33" stroke-width=".002"/>`}
-  if(g.mon.tof){const sd=side('tof'),e=(a0,c)=>{const a=M(a0,'tof');return `<circle cx="${X(a)}" cy="${Y(a)}" r=".011" fill="#fff" stroke="#bbb" stroke-width=".002"/><circle cx="${X(a)}" cy="${Y(a)}" r=".004" fill="${c}"/><path d="M${p(a)} Q ${X(a)+.08*sd} ${Y(a)-.03} ${sd*(W/2+.05)} ${Y(a)-.12}" stroke="${c}" stroke-width=".0025" fill="none"/>`};o+=e(A.tof1,'#333')+e(A.tof2,'#e33')}
+  if(0&&g.mon.nibp){const w=.064*S_PT,l=.05*S_PT,ca=M(A.cuff,'nibp'),sd=side('nibp');o+=`<path d="M${X(ca)+.01*sd} ${Y(ca)-l/2} C ${.2*sd} ${wy(.2)} ${.3*sd} ${wy(.3)} ${sd<0?L+.02:W/2-.02} ${wy(.4)}" stroke="#2c3e78" stroke-width=".005" fill="none"/><g transform="translate(${X(ca)},${Y(ca)}) rotate(${A.cuffRot*-sd})"><rect x="${-w/2}" y="${-l/2}" width="${w}" height="${l}" rx=".012" fill="#2c3e78"/><line x1="${-w/2+.008}" y1="0" x2="${w/2-.008}" y2="0" stroke="#4a5fae" stroke-width=".003" stroke-dasharray=".006 .004"/></g>`}
+  if(0&&g.mon.spo2){const f=M(A.finger,'spo2'),sd=side('spo2');o+=`<path d="M${p(f)} Q ${.33*sd} ${wy(-.05)} ${sd*(W/2+.05)} ${wy(.1)}" stroke="#555" stroke-width=".003" fill="none"/><rect x="${X(f)-.013}" y="${Y(f)-.016}" width=".026" height=".03" rx=".008" fill="#f2c230" stroke="#b98d10" stroke-width=".002" transform="rotate(${-17*sd} ${X(f)} ${Y(f)})"/><circle cx="${X(f)}" cy="${Y(f)}" r=".004" fill="#ff3b3b"/>`}
+  if(0&&g.mon.art){const a=M(A.art,'art'),sd=side('art');o+=`<path d="M${p(a)} C ${.27*sd} ${wy(-.07)} ${.3*sd} ${wy(.05)} ${sd*(W/2+.05)} ${wy(.2)}" stroke="#d33" stroke-width=".004" fill="none"/><rect x="${X(a)-.008}" y="${Y(a)-.012}" width=".016" height=".024" rx=".003" fill="#fff" stroke="#d33" stroke-width=".002"/>`}
+  if(0&&g.mon.tof){const sd=side('tof'),e=(a0,c)=>{const a=M(a0,'tof');return `<circle cx="${X(a)}" cy="${Y(a)}" r=".011" fill="#fff" stroke="#bbb" stroke-width=".002"/><circle cx="${X(a)}" cy="${Y(a)}" r=".004" fill="${c}"/><path d="M${p(a)} Q ${X(a)+.08*sd} ${Y(a)-.03} ${sd*(W/2+.05)} ${Y(a)-.12}" stroke="${c}" stroke-width=".0025" fill="none"/>`};o+=e(A.tof1,'#333')+e(A.tof2,'#e33')}
   if(g.mon.bis)o+=`<rect x="${-.034*S_PT}" y="${Y(A.fore)-.007}" width="${.068*S_PT}" height=".014" rx=".006" fill="#eef" stroke="#88a" stroke-width=".002"/><path d="M${.034*S_PT} ${Y(A.fore)} C .1 ${wy(.42)} .15 ${wy(.5)} .2 ${wy(.62)}" stroke="#667" stroke-width=".003" fill="none"/>`;
   if(g.mon.temp)o+=`<path d="M${-.004*S_PT} ${Y([0,.305])} C -.05 ${wy(.36)} -.08 ${wy(.5)} -.1 ${wy(.62)}" stroke="#999" stroke-width=".0025" fill="none"/>`;
-  if(g.acc.hand){const hd=M(A.hand,'iv'),sd=side('iv');o+=`<path d="${sd<0?`M${p(hd)} C ${X(hd)-.12} ${Y(hd)-.05} ${px} ${wy(.15)} ${px} ${wy(.38)}`:`M${p(hd)} C ${X(hd)+.07} ${wy(.05)} ${W/2-.03} ${wy(.4)} ${W/2-.08} ${wy(.56)} S ${px+.05} ${wy(.6)} ${px} ${wy(.4)}`}" stroke="#a8cbe6" stroke-width=".005" fill="none"/><g transform="translate(${X(hd)},${Y(hd)}) rotate(${-17*sd})"><rect x="-.011" y="-.018" width=".022" height=".036" rx=".003" fill="#fff" opacity=".92"/><rect x="-.005" y="-.012" width=".01" height=".012" fill="#ec4fa0"/></g>`}
-  if(g.acc.foot){const ft=M(A.footR,'ivLeg');o+=`<path d="M${p(ft)} C -.15 ${wy(-.5)} ${px} ${wy(-.2)} ${px} ${wy(.38)}" stroke="#a8cbe6" stroke-width=".004" fill="none"/><rect x="${X(ft)-.01}" y="${Y(ft)-.012}" width=".02" height=".024" rx=".003" fill="#fff"/><rect x="${X(ft)-.004}" y="${Y(ft)-.006}" width=".008" height=".01" fill="#e9b44c"/>`}
+  if(0&&g.acc.hand){const hd=M(A.hand,'iv'),sd=side('iv');o+=`<path d="${sd<0?`M${p(hd)} C ${X(hd)-.12} ${Y(hd)-.05} ${px} ${wy(.15)} ${px} ${wy(.38)}`:`M${p(hd)} C ${X(hd)+.07} ${wy(.05)} ${W/2-.03} ${wy(.4)} ${W/2-.08} ${wy(.56)} S ${px+.05} ${wy(.6)} ${px} ${wy(.4)}`}" stroke="#a8cbe6" stroke-width=".005" fill="none"/><g transform="translate(${X(hd)},${Y(hd)}) rotate(${-17*sd})"><rect x="-.011" y="-.018" width=".022" height=".036" rx=".003" fill="#fff" opacity=".92"/><rect x="-.005" y="-.012" width=".01" height=".012" fill="#ec4fa0"/></g>`}
+  if(0&&g.acc.foot){const ft=M(A.footR,'ivLeg');o+=`<path d="M${p(ft)} C -.15 ${wy(-.5)} ${px} ${wy(-.2)} ${px} ${wy(.38)}" stroke="#a8cbe6" stroke-width=".004" fill="none"/><rect x="${X(ft)-.01}" y="${Y(ft)-.012}" width=".02" height=".024" rx=".003" fill="#fff"/><rect x="${X(ft)-.004}" y="${Y(ft)-.006}" width=".008" height=".01" fill="#e9b44c"/>`}
   if(g.acc.cvc||g.cvcUntil)o+=`<rect x="${X(A.neckR)-.016}" y="${Y(A.neckR)-.014}" width=".032" height=".028" rx=".004" fill="#fff" opacity=".93" stroke="#ccc" stroke-width=".002"/>${g.acc.cvc?`<path d="M${p(A.neckR)} C -.1 ${wy(.3)} -.15 ${wy(.45)} ${px+.02} ${wy(.45)}" stroke="#4aa" stroke-width=".004" fill="none"/><path d="M${p(A.neckR)} C -.11 ${wy(.29)} -.16 ${wy(.44)} ${px+.02} ${wy(.43)}" stroke="#d66" stroke-width=".003" fill="none"/>`:''}`;
-  if(g.mask&&!['ett','lma','fona'].includes(g.airway)){o+=`<path d="M.03 ${wy(.30*S_PT)} C .1 ${wy(.29)} .16 ${wy(.33)} .16 ${wy(.45)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#7fc6d6" stroke-width=".012" fill="none" opacity=".9"/><ellipse cx="0" cy="${wy(A.maskY*S_PT)}" rx="${A.maskR[0]*S_PT}" ry="${A.maskR[1]*S_PT}" fill="rgba(90,205,215,.42)" stroke="#2aa3b0" stroke-width=".004"/>`}
-  if(g.bmv){const s=1+(bagPh>0?0.12*bagPh:0);o+=`<ellipse cx=".14" cy="${wy(.5)}" rx="${.04/s}" ry="${.06*s}" fill="#2f8f5a" opacity=".92" stroke="#1d5e3a" stroke-width=".003"/>`}
+  if(0&&g.mask&&!['ett','lma','fona'].includes(g.airway)){o+=`<path d="M.03 ${wy(.30*S_PT)} C .1 ${wy(.29)} .16 ${wy(.33)} .16 ${wy(.45)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#7fc6d6" stroke-width=".012" fill="none" opacity=".9"/><ellipse cx="0" cy="${wy(A.maskY*S_PT)}" rx="${A.maskR[0]*S_PT}" ry="${A.maskR[1]*S_PT}" fill="rgba(90,205,215,.42)" stroke="#2aa3b0" stroke-width=".004"/>`}
+  if(0&&g.bmv){const s=1+(bagPh>0?0.12*bagPh:0);o+=`<ellipse cx=".14" cy="${wy(.5)}" rx="${.04/s}" ry="${.06*s}" fill="#2f8f5a" opacity=".92" stroke="#1d5e3a" stroke-width=".003"/>`}
   if(g.jaw)o+=[A.jawL,A.jawR].map((a,i)=>`<ellipse cx="${X(a)+(i?.012:-.012)}" cy="${Y(a)}" rx=".018" ry=".03" fill="#f2c9a8" stroke="#d6a585" stroke-width=".002" opacity=".95"/>`).join('');
-  if(g.airway==='ett'||g.airway==='esoph'){const t=`M${p(A.mouth)} C .03 ${wy(.29*S_PT)} .11 ${wy(.28)} .16 ${wy(.33)} S .17 ${wy(.5)} ${g.disconnected?'.15 '+wy(.52):'.13 '+wy(.75)}`;
+  if(0&&g.airway==='ett'||g.airway==='esoph'){const t=`M${p(A.mouth)} C .03 ${wy(.29*S_PT)} .11 ${wy(.28)} .16 ${wy(.33)} S .17 ${wy(.5)} ${g.disconnected?'.15 '+wy(.52):'.13 '+wy(.75)}`;
     o+=`<path d="${t}" stroke="#9fd3e8" stroke-width=".011" fill="none" stroke-linecap="round"/><path d="${t}" stroke="#6fb8d6" stroke-width=".003" fill="none"/><rect x="${-.042*S_PT}" y="${Y(A.mouth)-.005}" width="${.084*S_PT}" height=".009" rx=".003" fill="#fff" opacity=".93"/>${g.disconnected?`<path d="M.12 ${wy(.62)} L.13 ${wy(.75)}" stroke="#9fd3e8" stroke-width=".011"/>`:''}`}
-  if(g.airway==='lma')o+=`<path d="M${p(A.mouth)} C .02 ${wy(.33)} .1 ${wy(.35)} .13 ${wy(.45)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#9b6fd6" stroke-width=".013" fill="none" stroke-linecap="round"/>`;
-  if(g.airway==='fona')o+=`<path d="M${p(A.neck)} C .05 ${wy(.24)} .13 ${wy(.28)} .15 ${wy(.4)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#9fd3e8" stroke-width=".011" fill="none"/><rect x="${X(A.neck)-.02}" y="${Y(A.neck)-.006}" width=".04" height=".012" fill="#fff"/>`;
+  if(0&&g.airway==='lma')o+=`<path d="M${p(A.mouth)} C .02 ${wy(.33)} .1 ${wy(.35)} .13 ${wy(.45)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#9b6fd6" stroke-width=".013" fill="none" stroke-linecap="round"/>`;
+  if(0&&g.airway==='fona')o+=`<path d="M${p(A.neck)} C .05 ${wy(.24)} .13 ${wy(.28)} .15 ${wy(.4)} S .13 ${wy(.62)} .12 ${wy(.75)}" stroke="#9fd3e8" stroke-width=".011" fill="none"/><rect x="${X(A.neck)-.02}" y="${Y(A.neck)-.006}" width=".04" height=".012" fill="#fff"/>`;
   if(isArrest()||g.flags.shocks)o+=`<rect x="${-.1*S_PT}" y="${wy(.22*S_PT)}" width="${.05*S_PT}" height="${.06*S_PT}" rx=".008" fill="#f5f5f5" stroke="#999" stroke-width=".002"/><rect x="${.07*S_PT}" y="${wy(.08*S_PT)}" width="${.05*S_PT}" height="${.07*S_PT}" rx=".008" fill="#f5f5f5" stroke="#999" stroke-width=".002"/>`;
   if(g.cpr){const s=1-0.15*Math.max(0,Math.sin(performance.now()/1000*Math.PI*2*1.8));o+=`<g transform="translate(0,${Y(A.chest)}) scale(${s})"><ellipse rx=".045" ry=".035" fill="#e8b996" stroke="#c4906c" stroke-width=".003"/><ellipse cy="-.01" rx=".04" ry=".03" fill="#f0c4a2" stroke="#c4906c" stroke-width=".003"/></g>`}
+  if(SHUT)o+=eyelidsFx();
   const zs=g.sel&&zonesFor(g.sel);if(zs){const pu=.55+.45*Math.sin(performance.now()/1000*5);
     o+=zs.map(z=>`<ellipse cx="${z.c[0]*S_PT}" cy="${wy(z.c[1]*S_PT)}" rx="${z.r[0]*S_PT}" ry="${z.r[1]*S_PT}" fill="rgba(255,216,74,${.12*pu})" stroke="#ffd84a" stroke-width=".004" stroke-dasharray=".012 .008" opacity="${pu}"/>`).join('')}
-  fx.innerHTML=foleyTube()+o+floats.map(f=>`<text x="${f.x}" y="${wy(f.y)}" font-size=".028" font-weight="800" font-family="Inter" text-anchor="middle" fill="${f.c}" stroke="#fff" stroke-width=".006" paint-order="stroke" opacity="${f.a}">${esc(f.txt)}</text>`).join('')}
-function surgeryFx(){const g=G;if(!g.surgery||g.surgP>=100||g.drill&&!g.surgery)return'';const id=C.base||C.id;let site=null,kind='port';
+  fx.innerHTML=foleyTube()+o+floats.map(f=>`<text x="${f.x}" y="${wy(f.y)}" font-size=".028" font-weight="800" font-family="Inter" text-anchor="middle" fill="${f.c}" stroke="#fff" stroke-width=".006" paint-order="stroke" opacity="${f.a}">${esc(f.txt)}</text>`).join('');fxDirty=true;cablesTick()}
+const LID={x:.017,y:.3275,rx:.0088,ry:.0042,skin:'#d6a990',lash:'#4a2e25'};
+function eyelidsFx(){const L=Object.assign({},LID),sl=(BODY.nose-BODY.top)/(SA.nose-SA.top);L.rx=LID.rx*BODY.lidSz/BODY.fr;L.ry=LID.ry*BODY.lidSz/sl;return [-1,1].map(s=>{const cx=s*L.x,cy=wy(L.y);return `<ellipse cx="${cx}" cy="${cy}" rx="${L.rx}" ry="${L.ry}" fill="${L.skin}"/><path d="M${cx-L.rx*.95} ${cy-L.ry*.1} Q ${cx} ${cy+L.ry*1.2} ${cx+L.rx*.95} ${cy-L.ry*.1}" stroke="${L.lash}" stroke-width="${(.0011*BODY.lidSz).toFixed(4)}" fill="none" stroke-linecap="round"/>`}).join('')}
+function surgeryFx(){const Y=a=>wy(P(a)[1]);const g=G;if(!g.surgery||g.surgP>=100||g.drill&&!g.surgery)return'';const id=C.base||C.id;let site=null,kind='port';
   const sites={sara:[A.knee,'scope'],michael:[A.ankle,'open'],almaz:[A.hip,'open'],daniel:[A.ruq,'lap'],hana:[A.rlq,'open'],meron:[[0,-.04],'mid'],tadesse:[[0,-.04],'mid'],abel:[[0,-.03],'mid'],girma:[[0,-.02],'midlong'],hiwot:[[0,-.15],'pfann'],yonas:[A.mouth,'head']};
   [site,kind]=sites[id]||[[0,-.05],'mid'];const s=P(site);let o='';
   if(kind==='head'){o+=`<path d="M-.15 ${wy(.2*S_PT)}H.15V${wy(-.56)}H-.15Z" fill="#2f8f86" opacity=".9"/><g transform="translate(0,${wy(.56)})"><ellipse cy="-.03" rx=".1" ry=".06" fill="#2f8f86"/><circle r=".05" fill="#3db3a8"/></g><rect x="-.02" y="${Y(site)-.01}" width=".04" height=".02" fill="#bbb"/>`;return o}
@@ -2839,108 +2880,411 @@ function surgeryFx(){const g=G;if(!g.surgery||g.surgP>=100||g.drill&&!g.surgery)
   o+=`<g transform="translate(${W/2-.09},${wy(-.42)})"><ellipse cy=".04" rx=".1" ry=".065" fill="#2f8f86"/><circle r=".05" fill="#3db3a8" stroke="#2a8c83" stroke-width=".006"/></g>`;
   return o}
 
-/* ========================================================= THREE.JS PATIENT */
-let renderer,cam,sceneG,model,mesh,ray=new THREE.Raycaster();
-const LOOK={sara:'orig',hana:'v_ebony',meron:'v_auburn',almaz:'v_silver',hiwot:'v_blonde',daniel:'m_orig',yonas:'m_light',michael:'m_dark',tadesse:'m_grey',abel:'m_olive',girma:'m_white'};
-const MODELS={f:{url:'assets/mia_v2.q.gltf.json',sc:1,off:0,geo:GEO_F},m:{url:'assets/man_v1.q.gltf.json',sc:.886,off:-.0243,geo:GEO_M},
-  ob:{url:'assets/ob_v1.q.gltf.json',sc:.829,off:-.0164,geo:GEO_OB},om:{url:'assets/om_v1.q.gltf.json',sc:.875,off:-.0011,geo:GEO_OM},
-  pg:{url:'assets/pg_v1.q.gltf.json',sc:.946,off:.0224,geo:GEO_PG},kd:{url:'assets/kd_v1.q.gltf.json',sc:1.179,off:.0285,geo:GEO_KD},
-  gl:{url:'assets/gl_v1.q.gltf.json',sc:1.175,off:.027,geo:GEO_KD},
-  /* PLACEHOLDERS — simple cylinder bodies until the real models are made; swap for {url:'assets/xx_v1.q.gltf.json',sc,off,geo} */
-  ch:{url:'assets/ch_v1.q.gltf.json',sc:.521,off:.0159,geo:GEO_CH},bn:{url:'assets/bn_v1.q.gltf.json',sc:0.5475,off:-0.04,geo:GEO_BN,board:{x:.19,y:.04,r:25}},
-  rb:{url:'assets/rb_v1.q.gltf.json',sc:.5475,off:-.04,geo:GEO_RB}};
-/* who plays whom: [body, look] */
-const CAST={sara:['f','orig'],hana:['f','v_ebony'],meron:['f','v_auburn'],almaz:['f','v_aged'],hiwot:['pg','pg_orig'],
-  daniel:['ob','ob_orig'],yonas:['kd','kd_orig'],michael:['m','m_dark'],tadesse:['om','om_teal'],abel:['m','m_olive'],girma:['om','om_orig'],
-  oliver:['ch','ch_orig'],robert:['rb','rb_orig'],lucas:['bn','bn_orig']};const MOBJ={};let curModel='f';
-function castOf(){if(EXM&&EX)return EXCAST[EX.c.id];const c=CAST[C.base||C.id]||CAST[C.id];if(c)return c;const b=CASES.find(x=>x.id===C.base)||C,M=(C.sex||b.sex)==='M';
-  return C.peds?(M?['kd','kd_orig']:['gl','gl_orig']):(M?['m','m_orig']:['f','orig'])}
-const caseLook=()=>castOf()[1],caseModel=()=>castOf()[0];
+function layout(){const r=canvas.parentElement.getBoundingClientRect();if(!r.width)return;
+  const vb=`${-W/2} ${-(CY+H/2)} ${W} ${H}`;bg.setAttribute('viewBox',vb);fx.setAttribute('viewBox',vb);
+  if(renderer){renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+  drawBg();drawFx()}
+/* the infusion tower and fluid bags on the IV pole are real objects now: drawBg only marks them for repainting */
+let towerDirty=true;function drawBg(){towerDirty=true}
+
+/* ========================================================= OPERATING ROOM (first person, from the head of the table) */
+let renderer,cam,sceneG,model,mesh,ray=Object.assign(new THREE.Raycaster(),{firstHitOnly:true}),tableTop=0.93,boardTop=0.96,armZ=-0.565;
+const MODELS={f:{eye:[0.0812,0.01988,1],url:'assets/or/sarah.glb.json'},m:{eye:[0.0736,0.0173,1],url:'assets/or/man.glb.json'},ob:{eye:[0.0809,0.0177,1],url:'assets/or/obese.glb.json'},of:{eye:[0.0814,0.0162,1],url:'assets/or/oldwoman.glb.json'},om:{eye:[0.0776,0.0164,1],url:'assets/or/oldman.glb.json'},rb:{eye:[0.075,0.0154,1],url:'assets/or/olderman.glb.json'},pg:{eye:[0.0794,0.0166,1],url:'assets/or/pregnant.glb.json'},kd:{eye:[0.1147,0.025,1.45],url:'assets/or/boy.glb.json'},bn:{eye:[0.0761,0.0172,1],url:'assets/or/burns.glb.json'}};const MOBJ={};let curModel='f';
+const CAST={sara:'f',hana:'f',meron:'f',michael:'m',abel:'m',daniel:'ob',almaz:'of',tadesse:'om',girma:'om',robert:'rb',hiwot:'pg',yonas:'kd',oliver:'kd',lucas:'bn'};
+function castOf(){return [CAST[C.base||C.id]||'f','orig']}
+const caseLook=()=>'orig',caseModel=()=>CAST[C.base||C.id]||'f';
 const LOOKS={},FACES=['awake','pain','asleep','asleep_pain'];let curLook='orig';
-function loadLook(v){if(LOOKS[v])return LOOKS[v];const tl=new THREE.TextureLoader();
-  LOOKS[v]=Promise.all(FACES.map(f=>new Promise(ok=>tl.load(`assets/t/${v}_${f}.jpg`,t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;renderer.initTexture(t);ok([f,t])},undefined,()=>ok([f,null]))))).then(a=>Object.fromEntries(a));return LOOKS[v]}
-async function setLook(v){curLook=v;const O=MOBJ[curModel];if(!O)return;let set;
-  if(v==='orig')set=O.orig;else{set=await loadLook(v);if(curLook!==v)return;if(FACES.some(f=>!set[f]))set=O.orig}
-  Object.assign(TEX,O.orig,set);fA='awake';fB=null;fm=0;U.mixB.value=0;if(mesh){mesh.material.map=TEX.awake;U.mapB.value=TEX.awake}}
+function setLook(v){curLook=v}
 const TEX={},U={mapB:{value:null},mixB:{value:0},breath:{value:0}};
-function initGL(){renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
-  sceneG=new THREE.Scene();cam=new THREE.OrthographicCamera(-.5,.5,.6,-.6,.1,10);cam.position.set(0,0,3);
-  sceneG.add(new THREE.HemisphereLight(0xffffff,0xd8cbbb,2.1));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(-1,1.5,3);sceneG.add(d);
+function setFace(){}function faceTick(){}
+
+/* --- the kit layer: the same top-down drawing as before, painted straight down onto patient, table and boards --- */
+const fxCv=document.createElement('canvas');fxCv.width=1600;fxCv.height=Math.round(1600*H/W);const fxCtx=fxCv.getContext('2d');
+let fxTex=null,fxBusy=false,fxDirty=true;
+let fxLast='';function fxPump(){if(!fxDirty||fxBusy||!fxTex)return;fxDirty=false;if(fx.innerHTML===fxLast)return;fxLast=fx.innerHTML;fxBusy=true;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-W/2} ${-(CY+H/2)} ${W} ${H}" width="${fxCv.width}" height="${fxCv.height}">${fx.innerHTML.replace(/<text[\s\S]*?<\/text>/g,'')}</svg>`;
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),im=new Image();
+  im.onload=()=>{fxCtx.clearRect(0,0,fxCv.width,fxCv.height);fxCtx.drawImage(im,0,0);URL.revokeObjectURL(url);fxTex.needsUpdate=true;fxBusy=false};
+  im.onerror=()=>{URL.revokeObjectURL(url);fxBusy=false};im.src=url}
+const PU={fxMap:{value:null},tableTop:{value:0.93},wzS:{value:new THREE.Vector4()},wzM:{value:new THREE.Vector4()},wl:{value:new THREE.Vector4()},wr:{value:new THREE.Vector4()}};
+function setWarpU(){PU.wzS.value.set(...ancS());PU.wzM.value.set(...ancM());PU.wl.value.set(SA.wT,SA.xf,BODY.wT,BODY.xf);PU.wr.value.set(BODY.fr,BODY.tr,SA.arm,BODY.fx)}
+const WARP_GLSL=`uniform vec4 wzS;uniform vec4 wzM;uniform vec4 wl;uniform vec4 wr;
+float pwz(float z,vec4 a,vec4 b){if(z<a.y)return b.x+(z-a.x)*(b.y-b.x)/(a.y-a.x);if(z<a.z)return b.y+(z-a.y)*(b.z-b.y)/(a.z-a.y);return b.z+(z-a.z)*(b.w-b.z)/(a.w-a.z);}
+vec2 toS(vec2 p){float zS=pwz(p.y,wzM,wzS);if(abs(p.x)<=wl.z)p.x-=wr.w*(1.-smoothstep(wr.z-.12,wr.z-.04,zS));float ax=abs(p.x);float r=mix(wr.x,wr.y,smoothstep(wr.z-.05,wr.z+.02,zS));float xS=ax<=wl.z?ax/r:wl.x+(ax-wl.z)*(wl.y-wl.x)/(wl.w-wl.z);return vec2(p.x<0.?-xS:xS,zS);}
+`;setWarpU();
+function addProj(m,breathe){const key='proj'+(breathe?'B':'');m.customProgramCacheKey=()=>key;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,PU);if(breathe)sh.uniforms.breath=U.breath;
+    sh.vertexShader='varying vec3 vWP;varying vec3 vWN;uniform float tableTop;\n'+WARP_GLSL+(breathe?'uniform float breath;\n':'')+sh.vertexShader
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+${breathe?`{vec3 w0=(modelMatrix*vec4(transformed,1.)).xyz;vec2 sp=toS(w0.xz);float gy=(${Z0.toFixed(4)}-sp.y)/${K.toFixed(4)},gx=sp.x/${K.toFixed(4)};
+  float wy=smoothstep(0.02,0.11,gy)*(1.-smoothstep(0.2,0.25,gy)),wx=1.-smoothstep(0.07,0.12,abs(gx)),up=smoothstep(tableTop+0.04,tableTop+0.14,w0.y);
+  mat3 im=inverse(mat3(modelMatrix));transformed+=im*vec3(w0.x*0.03*breath*wy*wx,0.012*breath*wy*wx*up,0.);}`:''}`)
+      .replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader='uniform sampler2D fxMap;varying vec3 vWP;varying vec3 vWN;\n'+WARP_GLSL+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 sp=toS(vWP.xz);float gx=sp.x/${K.toFixed(4)},gy=(${Z0.toFixed(4)}-sp.y)/${K.toFixed(4)};vec2 fuv=vec2((gx+${(W/2).toFixed(4)})/${W.toFixed(4)},(gy-(${(CY-H/2).toFixed(4)}))/${H.toFixed(4)});
+ if(fuv.x>0.&&fuv.x<1.&&fuv.y>0.&&fuv.y<1.){vec4 ft=texture2D(fxMap,fuv);float fw=smoothstep(.12,.45,normalize(vWN).y);diffuseColor.rgb=mix(diffuseColor.rgb,ft.rgb,ft.a*fw);}}`)};
+  m.needsUpdate=true}
+
+/* --- small helpers for building the room --- */
+const MAT=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
+function box(w,h,d,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(parent||sceneG).add(m);return m}
+function cylY(r,h,mat,x,y,z,parent,seg=20){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);m.position.set(x,y,z);(parent||sceneG).add(m);return m}
+function rbox(w,h,d,r,mat){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2,curveSegments:6});g.rotateX(Math.PI/2);g.translate(0,h/2,0);return new THREE.Mesh(g,mat)}
+function cvTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return [c,c.getContext('2d'),t]}
+
+const EYE=new THREE.Vector3(0,1.62,-1.55);
+const VIEW={yaw:0,pitch:-.5,fov:60,yawT:0,pitchT:-.5,fovT:60};const YAW_MAX=1.55,P_MIN=-1.2,P_MAX=-.08;
+let monGrp=null,monTip=null,monCv,monCtx,monTex,towerCv,towerCtx,towerTex,bags=[],screenGrp,screenK=0,armBoards=[],cables={},projMats=[];
+function initGL(){renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  sceneG=new THREE.Scene();sceneG.background=new THREE.Color(0xcfe0dc);sceneG.fog=new THREE.Fog(0xcfe0dc,5,11);
+  cam=new THREE.PerspectiveCamera(VIEW.fov,1,.03,30);cam.position.copy(EYE);
+  sceneG.add(new THREE.HemisphereLight(0xffffff,0x8d9b98,1.5));
+  const d=new THREE.DirectionalLight(0xfff6ea,1.3);d.position.set(.6,3,-.4);sceneG.add(d);
+  const sp=new THREE.SpotLight(0xffffff,9,0,Math.PI/5,.6,1.2);sp.position.set(.15,2.35,-.05);sp.target.position.set(0,.95,0);sceneG.add(sp,sp.target);
+  fxTex=new THREE.CanvasTexture(fxCv);fxTex.colorSpace=THREE.SRGBColorSpace;fxTex.anisotropy=8;PU.fxMap.value=fxTex;
+  buildRoom();buildMonitor();buildIVPole();buildLamps();buildScreen();loadTable();
   requestAnimationFrame(animate)}
-/* pick the body for this case: her or him; geometry, zones and textures follow */
-function useModel(k){curModel=k;for(const key in GEO_F)delete A[key];Object.assign(A,GEO_F,MODELS[k].geo);buildZ();
-  for(const [kk,O] of Object.entries(MOBJ))if(O.group)O.group.visible=kk===k;
-  const O=MOBJ[k];if(O&&O.group){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);if(G||EXM)setLook(caseLook())}
-  else{model=null;mesh=null;let l=q('load');if(!l){l=document.createElement('div');l.id='load';l.innerHTML='Bringing in the patient… <span id="loadp"></span>'}canvas.parentElement.appendChild(l);loadModel(k)}}
+
+function buildRoom(){
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(9,9),MAT(0xc3d2ce,{roughness:.9}));fl.rotation.x=-Math.PI/2;fl.position.z=.5;sceneG.add(fl);
+  const wall=MAT(0xd6e8e1,{roughness:.9,side:THREE.BackSide});const room=new THREE.Mesh(new THREE.BoxGeometry(7,3.1,8),wall);room.position.set(0,1.54,.6);sceneG.add(room);
+  const trim=MAT(0x9fb9b2);for(const [x,z,w,d] of [[0,4.58,7,.02],[0,-3.38,7,.02],[3.48,.6,.02,8],[-3.48,.6,.02,8]])box(w,.12,d,trim,x,.06,z);
+  // far wall (towards the feet): sliding doors, a clock, wall cabinets; side walls: gas panel and X-ray box
+  const steel=MAT(0xc9d3d6,{metalness:.5,roughness:.35}),door=MAT(0xb4ccc5);
+  box(1.6,2.2,.04,door,-.9,1.1,4.56);box(.02,2.2,.06,steel,-.9,1.1,4.54);box(.4,.3,.02,MAT(0xe9f4f7,{roughness:.2}),-1.3,1.5,4.54);box(.4,.3,.02,MAT(0xe9f4f7,{roughness:.2}),-.5,1.5,4.54);
+  const [cc,cx,ct]=cvTex(128,128);cx.fillStyle='#fff';cx.beginPath();cx.arc(64,64,60,0,7);cx.fill();cx.strokeStyle='#33474d';cx.lineWidth=5;cx.stroke();cx.lineWidth=6;cx.beginPath();cx.moveTo(64,64);cx.lineTo(64,22);cx.moveTo(64,64);cx.lineTo(94,74);cx.stroke();
+  const clk=new THREE.Mesh(new THREE.CircleGeometry(.2,32),new THREE.MeshBasicMaterial({map:ct}));clk.position.set(1,2.35,4.55);clk.rotation.y=Math.PI;sceneG.add(clk);
+  for(let i=0;i<3;i++)box(.7,.9,.35,MAT(0xeef3f1),.75+i*.72,1.75,4.4);box(2.2,.85,.55,MAT(0xdfe7e5),1.45,.43,4.3);
+  box(.02,.5,1.2,MAT(0xf1f5f4),3.46,1.45,1);const [xc,xx,xt]=cvTex(128,96);xx.fillStyle='#eaf3ff';xx.fillRect(0,0,128,96);xx.fillStyle='#cfdcec';xx.fillRect(10,10,108,76);
+  const xr=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),new THREE.MeshBasicMaterial({map:xt}));xr.position.set(-3.45,1.6,1.4);xr.rotation.y=Math.PI/2;sceneG.add(xr);
+  box(.04,.25,.7,MAT(0xe9eeee),-3.45,1.25,-.8);for(let i=0;i<4;i++)cylY(.025,.02,MAT([0x3aa660,0xffffff,0x2f6fd6,0xe9c22b][i]),-3.42,1.25,-1.05+i*.16).rotation.z=Math.PI/2;
+  // a wheeled trolley and a kick bucket at the foot end so the room reads as a theatre
+  const tr=new THREE.Group();box(.9,.03,.5,steel,0,.9,0,tr);box(.9,.03,.5,steel,0,.35,0,tr);for(const [x,z] of [[-.42,-.22],[.42,-.22],[-.42,.22],[.42,.22]])cylY(.012,.9,steel,x,.45,z,tr);
+  box(.8,.02,.42,MAT(0x2f8f86),0,.93,0,tr);tr.position.set(1.25,0,1.9);tr.rotation.y=.25;sceneG.add(tr);
+  cylY(.17,.32,MAT(0x8fa3a8,{metalness:.5,roughness:.4}),-1.1,.16,2.2)}
+
+function buildLamps(){const white=MAT(0xf4f6f6,{roughness:.35}),arm=MAT(0xdfe4e4,{roughness:.4,metalness:.3});
+  for(const [x,z,r] of [[.32,.05,.33],[-.42,.75,.27]]){const g=new THREE.Group();cylY(.03,.55,arm,0,.28,0,g);
+    const head=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,.09,40),white);head.position.y=0;g.add(head);
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(r*.8,40),new THREE.MeshBasicMaterial({color:0xfffbe8}));glow.rotation.x=Math.PI/2;glow.position.y=-.047;g.add(glow);
+    g.position.set(x,2.42,z);g.rotation.z=x>0?-.18:.15;sceneG.add(g)}
+  cylY(.06,.3,arm,0,2.95,.3)}
+
+/* the monitor stands on the patient's left, angled at you */
+function buildMonitor(){const g=new THREE.Group(),dark=MAT(0x2b3238,{roughness:.5}),steel=MAT(0xbfc8cb,{metalness:.5,roughness:.35});
+  cylY(.025,1.32,steel,0,.66,0,g);const base=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.05,5),dark);base.position.y=.03;g.add(base);
+  const body=rbox(.5,.06,.36,.025,dark);body.rotation.x=Math.PI/2;body.position.set(0,1.5,0);g.add(body);
+  [monCv,monCtx,monTex]=cvTex(640,440);const scr=new THREE.Mesh(new THREE.PlaneGeometry(.45,.31),new THREE.MeshBasicMaterial({map:monTex,toneMapped:false}));scr.position.set(0,1.5,.046);g.add(scr);
+  box(.1,.1,.08,dark,0,1.32,-.02,g);
+  g.position.set(1.15,0,-1.08);g.lookAt(EYE.x,0,EYE.z+.2);sceneG.add(g);monGrp=g;g.updateMatrixWorld(true);monTip=g.localToWorld(new THREE.Vector3(0,.9,0))}
+
+
+/* IV pole on the patient's right: fluid bags on top, infusion tower clamped half way */
+let polePos=new THREE.Vector3();
+function buildIVPole(){const g=new THREE.Group(),steel=MAT(0xd3dadc,{metalness:.6,roughness:.3}),dark=MAT(0x30373d);
+  const [px,pz]=gw(-W/2+.075,.39);polePos.set(px,0,pz);
+  cylY(.013,2.05,steel,0,1.03,0,g);for(let i=0;i<5;i++){const a=i/5*Math.PI*2,l=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,8),steel);l.position.set(Math.cos(a)*.14,.04,Math.sin(a)*.14);l.rotation.z=Math.PI/2;l.rotation.y=-a;g.add(l)}
+  const hook=new THREE.Mesh(new THREE.TorusGeometry(.16,.008,6,24,Math.PI),steel);hook.position.y=1.98;g.add(hook);
+  for(let i=0;i<3;i++){const b=new THREE.Group();const x=-.14+i*.14;
+    const shell=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.13,4,10),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.35,roughness:.15}));b.add(shell);
+    const liq=new THREE.Mesh(new THREE.CylinderGeometry(.044,.044,.17,14),MAT(0xbfe6ff,{transparent:true,opacity:.85}));liq.position.y=-.085;liq.geometry.translate(0,.085,0);b.add(liq);
+    const lb=box(.07,.05,.004,MAT(0xffffff),0,.02,.051,b);b.position.set(x,1.8,0);b.visible=false;g.add(b);bags.push({g:b,liq,lb})}
+  [towerCv,towerCtx,towerTex]=cvTex(256,384);const tw=box(.2,.3,.12,dark,0,1.2,.07,g);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.19,.285),new THREE.MeshBasicMaterial({map:towerTex,toneMapped:false}));face.position.set(0,1.2,.131);g.add(face);
+  g.position.copy(polePos);g.lookAt(EYE.x,0,EYE.z);sceneG.add(g)}
+
+/* the anaesthetic screen: a drape on a bar between you and the operation, put up when the surgeon starts below the chest */
+const SCREEN_GY=.1,SCR_H=.68;let clothMesh=null;
+function buildScreen(){screenGrp=new THREE.Group();const steel=MAT(0xc7cfd2,{metalness:.6,roughness:.3});
+  for(const s of [-1,1])cylY(.012,SCR_H+.06,steel,s*.3,-(SCR_H+.06)/2,0,screenGrp);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.66,10),steel);bar.rotation.z=Math.PI/2;screenGrp.add(bar);
+  screenGrp.visible=false;sceneG.add(screenGrp)}
+/* the cloth hangs from the bar, lands on her chest, lies a little way towards her head and falls over the table edges */
+function buildCloth(){if(clothMesh||!model)return;const [,z0]=gw(0,SCREEN_GY),B=tableTop+SCR_H,nu=40,nv=28,X0=-.62,X1=.62,xs=[],yb=[];
+  for(let i=0;i<=nu;i++){const x=X0+(X1-X0)*i/nu;xs.push(x);yb.push(hAt(x,z0))}
+  const ys=yb.map((y,i)=>y==null?null:Math.max(y,yb[i-1]??-9,yb[i+1]??-9));
+  const pos=[],uv=[],idx=[];
+  for(let j=0;j<=nv;j++){const v=j/nv;for(let i=0;i<=nu;i++){const x=xs[i],on=ys[i]!=null,edge=Math.min(1,Math.abs(Math.abs(x)-.235)/.05);
+    const fold=.014*Math.sin(x*21+v*1.5)*Math.min(1,v*1.4);let y,z;
+    if(on&&v>.78){const t=(v-.78)/.22;z=z0-t*.11;const hh=hAt(x,z);y=(hh??ys[i])+.012}
+    else if(on){const t=v/.78;y=B-t*(B-ys[i]-.012);z=z0+fold}
+    else{const t=v;const yb2=tableTop-.32;y=B-t*(B-yb2);z=z0+fold+t*t*.04}
+    pos.push(x,y-B,z-z0);uv.push(i/nu,1-v)}}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  clothMesh=new THREE.Mesh(g,MAT(0x3d9aa6,{side:THREE.DoubleSide,roughness:.95}));screenGrp.add(clothMesh);
+  const hem=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.24,12,1,false,0,Math.PI),MAT(0x3d9aa6,{side:THREE.DoubleSide,roughness:.95}));hem.rotation.z=Math.PI/2;hem.position.y=.004;screenGrp.add(hem)}
+/* surgical sheet: fabric over the body during the operation, lying on whatever is under it and falling off the table edges.
+   Below-the-chest operations: from the screen to the feet. Head and neck operations (no screen): from just below the chin. */
+let sheetMesh=null;
+function buildSheet(){if(sheetMesh||!model)return;const scr=needsScreen();const z0=scr?gw(0,SCREEN_GY)[1]-.02:gw(0,A.neck[1]-.04)[1],z1=BODY.feet+.12,X=.34,nx=36,nz=Math.max(24,Math.round((z1-z0)/.035));
+  const H=[];for(let j=0;j<=nz;j++){const z=z0+(z1-z0)*j/nz,row=[];for(let i=0;i<=nx;i++){const x=-X+2*X*i/nx,ax=Math.abs(x);let y=z>BODY.feet+.02?null:hAt(x,z);
+    if(y==null)y=ax<.235?tableTop:tableTop-Math.min(.3,(ax-.235)*2.4);row.push(y)}H.push(row)}
+  const pos=[],uv=[],idx=[];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){let y=-9;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const v=H[j+dj]&&H[j+dj][i+di];if(v!=null)y=Math.max(y,v-.012*(Math.abs(di)+Math.abs(dj)))}
+    const x=-X+2*X*i/nx,z=z0+(z1-z0)*j/nz;y+=.016+.004*Math.sin(z*31+x*9);if(j===0)y-=.01;pos.push(x,y,z);uv.push(i/nx,j/nz)}
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.push(a,b,c,b,d,c)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=MAT(0x3d9aa6,{side:THREE.DoubleSide,roughness:.95});addProj(m);sheetMesh=new THREE.Mesh(g,m);sheetMesh.visible=false;sceneG.add(sheetMesh)}
+function needsScreen(){if(!G||!G.surgery||G.surgP>=100)return false;const id=C.base||C.id;const site={yonas:A.mouth,sara:A.knee,michael:A.ankle,almaz:A.hip,hana:A.rlq,daniel:A.ruq}[id]||[0,-.05];return site[1]<A.chest[1]-.05}
+
+const GLTF=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l};
+/* models ship as base64 inside .json (the host serves no .glb); progress counts the bytes as they arrive */
+async function loadGLB(url,onp){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,total)}
+  const s=atob(JSON.parse(await new Blob(parts).text()).glb),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+  return new Promise((ok,no)=>GLTF().parse(u.buffer,'',ok,no))}
+let tableObj=null,tableReady=null;
+function loadTable(){tableReady=loadGLB('assets/or/table.glb.json').then(g=>{const t=g.scene;t.scale.setScalar(1.05);t.rotation.y=Math.PI/2;sceneG.add(t);t.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(t),c=b.getCenter(new THREE.Vector3());t.position.x-=c.x;t.position.z-=c.z;t.position.y-=b.min.y;t.updateMatrixWorld(true);
+  t.traverse(o=>{if(o.isMesh){o.geometry.computeBoundsTree();o.material.roughness=Math.max(.5,o.material.roughness??.5);addProj(o.material);projMats.push(o.material)}});tableObj=t;
+  ray.set(new THREE.Vector3(0,3,.1),new THREE.Vector3(0,-1,0));const h=ray.intersectObject(t,true)[0];if(h)tableTop=h.point.y;PU.tableTop.value=tableTop;
+  buildArmBoards();return t}).catch(e=>{console.error(e)})}
+function buildArmBoards(){const pad=MAT(0x26292d,{roughness:.6}),steel=MAT(0xbcc5c8,{metalness:.6,roughness:.3});
+  for(const s of [-1,1]){const g=new THREE.Group(),b=rbox(.66,.045,.17,.03,pad);b.position.set(0,-.0225,0);addProj(b.material);g.add(b);
+    const strut=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.16,10),steel);strut.position.set(-s*.3,-.1,0);g.add(strut);
+    g.position.set(s*.56,boardTop,armZ);g.userData.side=s;sceneG.add(g);armBoards.push(g)}}
+
+function useModel(k){if(!MODELS[k])k='f';curModel=k;for(const key in GEO_F)delete A[key];Object.assign(A,GEO_F,GEO_S);buildZ();
+  for(const kk in MOBJ){const O=MOBJ[kk];if(O.group&&kk!==k)sceneG.remove(O.group)}
+  const O=MOBJ[k];if(O&&O.group){sceneG.add(O.group);placeModel(O);model=O.group;mesh=O.mesh;layout();return}
+  model=null;mesh=null;if(!q('load')){const l=document.createElement('div');l.id='load';l.innerHTML='Bringing in the patient… <span id="loadp"></span>';canvas.parentElement.appendChild(l)}loadModel(k)}
 async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}};
-  O.p=(async()=>{try{
-  if(MODELS[k].ph){buildPlaceholder(k,O);sceneG.add(O.group);O.group.visible=k===curModel;
-    if(k===curModel){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);q('load')&&q('load').remove();layout();Object.assign(TEX,O.orig);if(G||EXM)setLook(caseLook())}return}
-  const res=await fetch(MODELS[k].url);if(!res.ok)throw new Error('model '+res.status);
-  const total=+res.headers.get('content-length')||0,rd=res.body.getReader(),parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(k===curModel&&q('loadp'))q('loadp').textContent=total?Math.round(got/total*100)+'%':(got/1e6).toFixed(1)+' MB'}
-  const j=JSON.parse(await new Blob(parts).text());
-  const s64=atob(j.buffers[0].uri.split(',')[1]),bin=new Uint8Array(s64.length);for(let i=0;i<s64.length;i++)bin[i]=s64.charCodeAt(i);delete j.buffers[0].uri;
-  const jb=new TextEncoder().encode(JSON.stringify(j)),jl=Math.ceil(jb.length/4)*4,bl=Math.ceil(bin.length/4)*4;    // in-memory GLB: no data: URL fetch
-  const glb=new Uint8Array(28+jl+bl),dv=new DataView(glb.buffer);
-  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,glb.length,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);glb.set(jb,20);for(let i=20+jb.length;i<20+jl;i++)glb[i]=0x20;
-  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);glb.set(bin,28+jl);
-  const g=await new Promise((ok,no)=>new GLTFLoader().parse(glb.buffer,'assets/t/',ok,no));
-  const M=MODELS[k],inner=g.scene;inner.scale.setScalar(M.sc);inner.position.y=M.off;
-  O.group=new THREE.Group();O.group.add(inner);
-  inner.traverse(o=>{if(o.isMesh){O.mesh=o;O.orig.awake=o.material.map;o.material.roughness=.8;o.material.metalness=0;{const tq=o.position.clone().applyQuaternion(o.quaternion.clone().invert());patchMaterial(o.material,M.sc,M.off,k,o.scale.x,[tq.x,tq.y,tq.z])}}});
-  sceneG.add(O.group);O.group.visible=k===curModel;
-  if(k==='f'){const tl=new THREE.TextureLoader();for(const f of ['pain','asleep','asleep_pain'])tl.load(`assets/t/face_${f}_v2.jpg`,t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;renderer.initTexture(t);O.orig[f]=t;if(curModel==='f'&&curLook==='orig')TEX[f]=t})}
-  if(k===curModel){model=O.group;mesh=O.mesh;model.scale.setScalar(S_PT);q('load')&&q('load').remove();layout();Object.assign(TEX,O.orig);if(G||EXM)setLook(caseLook())}
+  O.p=(async()=>{try{await tableReady;
+    const g=await loadGLB(MODELS[k].url,(n,t)=>{if(q('loadp'))q('loadp').textContent=t?Math.round(n/t*100)+'%':(n/1e6).toFixed(1)+' MB'});
+    const inner=g.scene,grp=new THREE.Group();grp.add(inner);O.inner=inner;
+    inner.traverse(o=>{if(o.isMesh){o.geometry.computeBoundsTree();O.mesh=o;o.material.roughness=.8;o.material.metalness=0;addProj(o.material,true)}});
+    O.group=grp;
+    if(k===curModel){sceneG.add(grp);placeModel(O);model=grp;mesh=O.mesh;q('load')&&q('load').remove();warmKit();layout()}
   }catch(e){console.error(e);if(k===curModel&&q('load'))q('load').textContent='Could not load the patient model.';delete MOBJ[k];throw e}})();return O.p}
-/* a stand-in body made of cylinders, laid out on the same landmarks the real model will use */
-function buildPlaceholder(k,O){const g=Object.assign({},GEO_F,MODELS[k].geo),mat=new THREE.MeshStandardMaterial({color:MODELS[k].ph,roughness:.8,metalness:0}),grp=new THREE.Group();
-  const cyl=(a,b,r)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,24),mat);
-    m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,0);m.rotation.z=Math.atan2(dy,dx)-Math.PI/2;grp.add(m);return m};
-  const head=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.12,32),mat);head.rotation.x=Math.PI/2;head.position.set(0,g.face[1]+.012,0);grp.add(head);
-  const sh=g.chest[1]+.07,hipY=g.groin[1]-.02,tw=Math.max(.09,g.zArm[0]-.04);
-  O.mesh=cyl([0,g.neck[1]+.01],[0,hipY],tw);
-  for(const s of [-1,1]){cyl([s*g.zArm[0],sh],[s*g.zFin[0],g.zFin[1]-.01],.036);cyl([s*.055,hipY+.02],[s*g.zFoot[0],g.zFoot[1]-.02],.045)}
-  O.group=grp;O.orig={awake:null,pain:null,asleep:null,asleep_pain:null}}
-function patchMaterial(m,sc=1,off=0,k='f',qs=1,qt=[0,0,0]){m.customProgramCacheKey=()=>'pt'+k;const F=v=>(+v).toFixed(6);
-  // her mesh is stored z-down/y-front (node rotated), his is y-up/z-front: breathe the chest in "her" units either way
-  const hg=k==='f'?'-p0.z':`p0.y*${sc.toFixed(4)}+${off.toFixed(4)}`,fr=k==='f'?'p0.y':'p0.z',push=k==='f'?'transformed.y':'transformed.z',xs=(k==='f'?1:sc).toFixed(4);
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader='uniform float breath;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vec3 p0=position*${F(qs)}+vec3(${F(qt[0])},${F(qt[1])},${F(qt[2])});   // undo the geometry quantization
-      float hgt=${hg};float wy=smoothstep(-0.10,0.02,hgt)*(1.0-smoothstep(0.17,0.24,hgt));float wx=1.0-smoothstep(0.09,0.15,abs(p0.x*${xs}));
-      transformed.x*=1.0+0.022*breath*wy*wx; ${push}+=${F(0.006/qs)}*breath*wy*wx*step(0.0,${fr});`);
-    sh.fragmentShader='uniform sampler2D mapB;\nuniform float mixB;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
-      vec4 sampledDiffuseColor=mix(texture2D(map,vMapUv),texture2D(mapB,vMapUv),mixB);diffuseColor*=sampledDiffuseColor;
-    #endif`)};U.mapB.value=m.map;m.needsUpdate=true}
-let fA='awake',fB=null,fm=0,fdur=.6;
-function setFace(tg,dur){if(!TEX[tg])return;if(fB===null){if(tg===fA)return;fB=tg;fm=0;fdur=dur;U.mapB.value=TEX[tg];return}
-  if(tg===fB){fdur=Math.min(fdur,dur);return}if(tg===fA){[fA,fB]=[fB,fA];fm=1-fm;mesh.material.map=TEX[fA];U.mapB.value=TEX[fB];fdur=dur;return}
-  if(fm>0.5){fA=fB;mesh.material.map=TEX[fA]}fB=tg;fm=0;fdur=dur;U.mapB.value=TEX[tg]}
-function faceTick(dt){if(fB===null){U.mixB.value=0;return}fm+=dt/fdur;if(fm>=1){fA=fB;fB=null;fm=0;mesh.material.map=TEX[fA];U.mapB.value=TEX[fA]}U.mixB.value=fm}
+/* lay the patient on the table at the case's real height, then measure them */
+function placeModel(O){const grp=O.group,inner=O.inner,ht=((typeof C!=='undefined'&&C&&C.ht)||165)/100;
+  inner.scale.setScalar(1);inner.rotation.set(-Math.PI/2,0,0);inner.position.set(0,0,0);grp.updateMatrixWorld(true);
+  let b=new THREE.Box3().setFromObject(grp);inner.scale.setScalar(ht/(b.max.z-b.min.z));grp.updateMatrixWorld(true);
+  b=new THREE.Box3().setFromObject(grp);inner.position.x-=(b.min.x+b.max.x)/2;inner.position.z+=-.97-b.min.z;grp.updateMatrixWorld(true);
+  // rest the back (not the hair bun) on the mattress
+  b=new THREE.Box3().setFromObject(grp);const L=b.max.z-b.min.z;ray.set(V3(0,-2,b.min.z+.3*L),UPV);const hb=ray.intersectObject(grp,true)[0];
+  inner.position.y+=tableTop+.004-(hb?hb.point.y:b.min.y+.055);grp.updateMatrixWorld(true);
+  BODY=measureBody(grp);BODY.tr=BODY.wT/SA.wT;{const e=(MODELS[curModel]&&MODELS[curModel].eye)||[.0812,.01988,1],L=BODY.feet-BODY.top;BODY.nose=BODY.top+e[0]*L;BODY.fr=e[1]*L/.0328;BODY.lidSz=e[2];BODY.fx=faceCentre(grp,BODY.nose)}setWarpU();
+  for(const k in armCache)delete armCache[k];surfCache={};if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}if(sheetMesh){sceneG.remove(sheetMesh);sheetMesh.geometry.dispose();sheetMesh=null}if(typeof kitReset==='function')kitReset();
+  // arm boards: from the table edge to beyond the fingertips, under the arms, at arm height
+  const fa=gw(A.zFa[0],A.zFa[1]);ray.set(V3(fa[0],3,fa[1]),DOWN);const h=ray.intersectObject(grp,true)[0];boardTop=h?Math.max(tableTop+.02,h.point.y-.07):tableTop+.03;
+  const x0=Math.max(.2,BODY.wT-.04),x1=BODY.xf+.07,len=x1-x0;armBoards.forEach(g=>{const s=g.userData.side;g.position.set(s*(x0+x1)/2,boardTop,BODY.arm);g.children[0].scale.x=len/.66;g.children[1].position.x=-s*(len/2-.08)});
+  armBoards.forEach(g=>g.updateMatrixWorld(true));LID.skin=skinNear(O)||LID.skin}
+function faceCentre(grp,z){let top=-9;const ys=[];for(let x=-.13;x<=.13;x+=.002){ray.set(V3(x,3,z),DOWN);const r=ray.intersectObject(grp,true)[0];const y=r?r.point.y:-9;ys.push([x,y]);top=Math.max(top,y)}
+  const f=ys.filter(([,y])=>y>top-.035);return f.length?(f[0][0]+f[f.length-1][0])/2:0}
+function measureBody(grp){const b=new THREE.Box3().setFromObject(grp),top=b.min.z,feet=b.max.z,L=feet-top,xf=(Math.abs(b.min.x)+b.max.x)/2;
+  const hy=(x,z)=>{ray.set(V3(x,3,z),DOWN);const r=ray.intersectObject(grp,true)[0];return r?r.point.y:null};
+  const ridge=(x,z0,z1,st)=>{let best=-9,zs=[];for(let z=z0;z<=z1;z+=st){const y=hy(x,z);if(y==null)continue;if(y>best+.002){best=y;zs=[z]}else if(y>best-.004)zs.push(z)}return zs.length?zs.reduce((s,v)=>s+v,0)/zs.length:null};
+  let arm=0,n=0;for(const s of [-1,1]){const z=ridge(s*xf*.7,top+.08*L,top+.5*L,.004);if(z!=null){arm+=z;n++}}arm=n?arm/n:top+.25*L;
+  let nose=top+.1*L,best=-9;const fw=Math.max(.022,.03*(arm-top)/(SA.arm-SA.top));for(let z=top+.03;z<top+.6*(arm-top);z+=.002){const y=hy(0,z),yl=hy(-fw,z),yr=hy(fw,z);if(y==null||yl==null||yr==null)continue;const pr=y-(yl+yr)/2;if(pr>best){best=pr;nose=z}}
+  const zc=arm+.09*L;let wT=.1;for(let x=0;x<xf;x+=.004){const y=hy(x,zc),y2=hy(-x,zc);if((y==null||y<tableTop+.05)&&(y2==null||y2<tableTop+.05)){wT=x;break}}
+  return {top,nose,arm,feet,wT:Math.max(.06,wT),xf}}
+/* eyelid colour: sample the patient's own skin just below the eyes */
+function skinNear(O){try{const map=O.mesh.material.map,img=map&&map.image;if(!img)return null;const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d',{willReadFrequently:true});let r=0,g=0,bl=0,n=0;
+  for(const s of [-1,1]){const [wx,wz]=gw(s*(LID.x+.004),LID.y-.016);ray.set(V3(wx,3,wz),DOWN);const hh=ray.intersectObject(O.group,true)[0];if(!hh||!hh.uv)continue;
+    x.drawImage(img,Math.floor(hh.uv.x*img.width),Math.floor(hh.uv.y*img.height),1,1,0,0,1,1);const d=x.getImageData(0,0,1,1).data;r+=d[0];g+=d[1];bl+=d[2];n++}
+  if(!n)return null;const k=.93/n;return '#'+[r,g,bl].map(v=>Math.round(v*k).toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+
+/* height of her skin under a game point (cached), for cables and floating numbers */
+let surfCache={};
+function surf(a){const k=a[0].toFixed(3)+','+a[1].toFixed(3);if(surfCache[k])return surfCache[k];const [x,z]=gw(a[0]*S_PT,a[1]*S_PT);
+  let y=null;if(model){ray.set(new THREE.Vector3(x,3,z),new THREE.Vector3(0,-1,0));const h=ray.intersectObject(model,true)[0];if(h)y=h.point.y}if(y==null)y=(typeof hAt==='function'&&hAt(x,z))||tableTop+.05;
+  return surfCache[k]=new THREE.Vector3(x,y,z)}
+
+/* ===== 3D kit: every monitor, line and airway device is a real object sitting on her skin; leads drape over body, boards and table ===== */
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z),DOWN=V3(0,-1,0),UPV=V3(0,1,0);
+let kitGrp=null,bagMesh=null;const CAB_MAT={};
+const cmat=(c,o)=>CAB_MAT[c+(o?JSON.stringify(o):'')]||(CAB_MAT[c+(o?JSON.stringify(o):'')]=MAT(c,Object.assign({roughness:.45},o||{})));
+function hitModel(x,z){ray.set(V3(x,3,z),DOWN);const h=model&&ray.intersectObject(model,true)[0];if(!h)return null;return {p:h.point.clone(),n:h.face.normal.clone().transformDirection(h.object.matrixWorld)}}
+/* height of whatever is under (x,z): her body, an arm board, the mattress */
+function hAt(x,z){const m=hitModel(x,z);let y=m?m.p.y:null;ray.set(V3(x,3,z),DOWN);const b=ray.intersectObjects(armBoards.concat(Object.values(solidsBy).flat()),true)[0];if(b&&(y==null||b.point.y>y))y=b.point.y;
+  if(y==null&&Math.abs(x)<.235&&z>-.98&&z<1)y=tableTop;return y}
+/* where the arm is at world x: centre, top/bottom and half-width, found by probing the mesh */
+const armCache={};
+function armAt(xS){const k=xS.toFixed(3);if(armCache[k])return armCache[k];const x=fromSarah(xS,SA.arm)[0];let top=-1,zs=[];
+  for(let z=BODY.arm-.16;z<=BODY.arm+.16;z+=.004){const m=hitModel(x,z);if(!m||m.p.y>tableTop+.4)continue;if(m.p.y>top+.002){top=m.p.y;zs=[z]}else if(m.p.y>top-.004)zs.push(z)}
+  if(top<0)return armCache[k]={x,yc:boardTop+.04,zc:BODY.arm,ry:.035,rz:.04,top:boardTop+.075};
+  let zc=zs.reduce((a,b)=>a+b,0)/zs.length;
+  ray.set(V3(x,tableTop-.6,zc),UPV);const u=ray.intersectObject(model,true)[0];const bot=u?u.point.y:top-.07;const yc=(top+bot)/2;
+  ray.set(V3(x,yc,zc-.45),V3(0,0,1));const a=ray.intersectObject(model,true)[0];ray.set(V3(x,yc,zc+.45),V3(0,0,-1));const b=ray.intersectObject(model,true)[0];
+  let rz=.04;if(a&&b&&b.point.z>a.point.z){rz=(b.point.z-a.point.z)/2;zc=(a.point.z+b.point.z)/2}
+  return armCache[k]={x,yc,zc,ry:(top-bot)/2,rz,top}}
+/* a point on the arm surface at angle th around it (0 = straight up, + towards the head) */
+function armPt(x,th,lift=0){const a=armAt(x);const n=V3(0,Math.cos(th),-Math.sin(th));return {p:V3(a.x,a.yc+(a.ry+lift)*n.y,a.zc+(a.rz+lift)*n.z),n}}
+function orient(o,n){o.quaternion.setFromUnitVectors(UPV,n.clone().normalize());return o}
+function addTo(g,geo,mat,p,n){const m=new THREE.Mesh(geo,mat);m.position.copy(p);if(n)orient(m,n);g.add(m);return m}
+/* a lead: starts at p0, follows the surfaces through the xz waypoints, then hangs to `end` */
+const M2=(x,z)=>Object.assign([x,z],{m:1});
+function drapePts(p0,xz,end,sag=.22){const xs=[];let pv=[p0.x,p0.z];
+  for(const w0 of xz){const w=w0.m?w0:fromSarah(w0[0],w0[1]);const d=Math.hypot(w[0]-pv[0],w[1]-pv[1]),n=Math.max(1,Math.ceil(d/.012));for(let i=1;i<=n;i++)xs.push([pv[0]+(w[0]-pv[0])*i/n,pv[1]+(w[1]-pv[1])*i/n]);pv=w}
+  const hs=xs.map(([x,z])=>hAt(x,z));let last=p0.y;for(let i=0;i<hs.length;i++){if(hs[i]==null)hs[i]=last;last=hs[i]}
+  // lie on top of whatever is highest nearby, so the lead rides over edges instead of cutting through them
+  const pts=[p0.clone()];xs.forEach(([x,z],i)=>{let y=-9;for(let k=Math.max(0,i-3);k<=Math.min(hs.length-1,i+3);k++)y=Math.max(y,hs[k]);if(i<3)y=Math.max(y,Math.min(p0.y,hs[i]+.03));pts.push(V3(x,y+.007,z))});
+  const out=[pts[0]];for(let i=1;i<pts.length;i++)if(i%2===0||i===pts.length-1)out.push(pts[i]);
+  if(end){const L=out[out.length-1];out.push(V3(L.x+(end.x-L.x)*.06,L.y-.06,L.z+(end.z-L.z)*.06),V3((L.x+end.x)/2,Math.min(L.y,end.y)-sag,(L.z+end.z)/2),end.clone())}
+  return out}
+function tube(g,pts,col,r=.003,o){if(pts.length<2)return;const c=new THREE.CatmullRomCurve3(pts,false,'centripetal');g.add(new THREE.Mesh(new THREE.TubeGeometry(c,Math.min(400,pts.length*5),r,6),cmat(col,o)))}
+const monEnd=()=>monTip.clone(),poleEnd=()=>V3(polePos.x+.02,1.5,polePos.z+.03);
+function electrode(g,a,col){const m=hitModel(...gw(a[0],a[1]));if(!m)return null;const n=m.n.y<.3?UPV:m.n;
+  addTo(g,new THREE.CylinderGeometry(.021,.021,.003,24),cmat(0xfbfbf6),m.p.clone().addScaledVector(n,.004),n);addTo(g,new THREE.CylinderGeometry(.011,.011,.0035,18),cmat(0x9aa7af),m.p.clone().addScaledVector(n,.0055),n);
+  const stud=m.p.clone().addScaledVector(n,.01);addTo(g,new THREE.SphereGeometry(.0065,10,8),cmat(col),stud);return stud}
+/* the kit itself */
+function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();const S=k=>side0(k)<0?-1:1;
+  // ECG: three electrodes, leads lie on the chest, gather beside the head and drop to the monitor
+  if(it==='ecg'&&g.mon.ecg)for(const [a,col] of [[A.ra,0xe53935],[A.la,0xfbc02d],[A.ll,0x43a047]]){const s=electrode(grp,a,col);if(!s)continue;const sx=s.x<0?-1:1;
+    tube(grp,drapePts(s,[[sx*.1,-.62],[sx*.12,-.8],[sx*.15,-.97]],monEnd()),col,.0028)}
+  // NIBP: a cuff wrapped right round the upper arm, hose along the board then off the edge
+  if(it==='nibp'&&g.mon.nibp){const s=S('nibp'),xc=s*.385,w=.13,NA=40,cs=[];for(let i=0;i<7;i++)cs.push(armAt(xc-w/2+w*i/6));
+    const yc=cs.reduce((t,c)=>t+c.yc,0)/7,zc=cs.reduce((t,c)=>t+c.zc,0)/7,R=[],xA=cs[0].x,xB=cs[6].x,xcM=(xA+xB)/2;
+    for(let j=0;j<NA;j++){const th=j/NA*Math.PI*2,d=V3(0,Math.cos(th),-Math.sin(th));let r=0;
+      for(const c of cs){const o=V3(c.x,yc,zc);ray.set(o.clone().addScaledVector(d,.3),d.clone().negate());const hh=model&&ray.intersectObject(model,true)[0];r=Math.max(r,hh?hh.point.distanceTo(o):Math.max(c.ry,c.rz))}R.push(r)}
+    // a cuff is cloth pulled round the arm: fill any hollows so it bridges them, then sit just outside the skin
+    let Rs=R.slice();for(let k=0;k<3;k++)Rs=Rs.map((r,j)=>Math.max(r,(Rs[(j+1)%NA]+Rs[(j+NA-1)%NA])/2));
+    const off=.006,ring=(x,extra)=>{const pts=[];for(let j=0;j<NA;j++){const th=j/NA*Math.PI*2,r=Rs[j]+off+extra;pts.push(V3(x,yc+Math.cos(th)*r,zc-Math.sin(th)*r))}return pts};
+    const pos=[],idx=[],NR=5;for(let i=0;i<NR;i++){const x=xA+(xB-xA)*i/(NR-1);for(let j=0;j<=NA;j++){const th=j/NA*Math.PI*2,r=Rs[j%NA]+off+.0015*Math.sin(i/(NR-1)*Math.PI);pos.push(x,yc+Math.cos(th)*r,zc-Math.sin(th)*r)}}
+    for(let i=0;i<NR-1;i++)for(let j=0;j<NA;j++){const a0=i*(NA+1)+j,b0=a0+1,c0=a0+NA+1,d0=c0+1;idx.push(a0,c0,b0,b0,c0,d0)}
+    const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setIndex(idx);cg.computeVertexNormals();
+    const cuff=new THREE.Mesh(cg,cmat(0x2c3e78,{side:THREE.DoubleSide,roughness:.8}));grp.add(cuff);solidsBy.nibp=[cuff];
+    for(const xe of [xA,xB])grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring(xe,.001),true),NA,.0035,6,true),cmat(0x1d2a55)));
+    const jh=Math.round(NA/(2*Math.PI)),rh=Rs[jh]+off+.004,st=V3(xcM,yc+Math.cos(jh/NA*Math.PI*2)*rh,zc-Math.sin(jh/NA*Math.PI*2)*rh);
+    tube(grp,drapePts(st,[M2(xcM,zc-Rs[Math.round(NA/4)]-.03),[xc-s*.02,-.665],[s*.3,-.668]],monEnd(),.3),0x2c3e78,.0045)}
+  // SpO2: a clip on the index finger
+  if(it==='spo2'&&g.mon.spo2){const s=S('spo2'),x=s*.735,a=armAt(x),zc=a.zc-a.rz*.45;const clip=new THREE.Mesh(new THREE.BoxGeometry(.034,a.ry*2+.016,.026),cmat(0xf2c230));clip.position.set(a.x,a.yc,zc);grp.add(clip);solidsBy.spo2=[clip];
+    addTo(grp,new THREE.SphereGeometry(.004,8,6),new THREE.MeshBasicMaterial({color:0xff3030}),V3(a.x,a.yc+a.ry+.009,zc));
+    tube(grp,drapePts(V3(a.x-s*.018,a.yc,zc-.014),[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.66,-.65],[s*.5,-.66],[s*.3,-.665]],monEnd(),.3),0x555555,.0025)}
+  // arterial line: dressing on the radial side of the wrist, red pressure line
+  if(it==='art'&&g.mon.art){const s=S('art'),x=s*.62,q=armPt(x,.5,.002);addTo(grp,new THREE.BoxGeometry(.026,.002,.03),cmat(0xffffff),q.p,q.n);
+    const hub=q.p.clone().addScaledVector(q.n,.006);addTo(grp,new THREE.SphereGeometry(.005,8,6),cmat(0xd33333),hub);{const a=armAt(x);tube(grp,drapePts(hub,[M2(a.x-s*.01,a.zc-a.rz-.025),[s*.56,-.655],[s*.35,-.662]],monEnd(),.3),0xd33333,.003)}}
+  // train-of-four: two electrodes on the forearm skin over the ulnar nerve
+  if(it==='tof'&&g.mon.tof){const s=S('tof');for(const [x,col] of [[s*.5,0x333333],[s*.55,0xe33333]]){const q=armPt(x,-.35,.001);addTo(grp,new THREE.CylinderGeometry(.014,.014,.003,16),cmat(0xf7f7f2),q.p,q.n);
+    const st=q.p.clone().addScaledVector(q.n,.005);addTo(grp,new THREE.SphereGeometry(.0045,8,6),cmat(col),st);tube(grp,drapePts(st,[[x,-.5],[s*.42,-.49],[s*.3,-.48]],monEnd(),.3),col,.0022)}}
+  // IV cannula on the radial side of the forearm, giving set runs along the board and up to the drip
+  if(it==='iv'&&g.acc.hand){const s=S('iv'),x=s*.58,q=armPt(x,.6,.002);addTo(grp,new THREE.BoxGeometry(.04,.0025,.03),cmat(0xffffff,{roughness:.9}),q.p,q.n);
+    const hub=q.p.clone().addScaledVector(q.n,.007);const h=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.026,10),cmat(0xec4fa0));h.position.copy(hub);h.rotation.z=Math.PI/2;grp.add(h);
+    const tip=hub.clone().add(V3(-s*.016,0,0)),a=armAt(x);tube(grp,drapePts(tip,[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.46,-.652],[s*.3,-.662]],poleEnd(),.25),0xa8cbe6,.003)}
+  // IV in the foot: cannula on top of the foot, line along the edge of the table to the drip
+  if(it==='foot'&&g.acc.foot){const s=S('ivLeg'),[fx,fz]=gw(s*Math.abs(A.footR[0]),A.footR[1]+.025),m=hitModel(fx,fz);if(m){const n=m.n.y<.2?UPV:m.n;
+    addTo(grp,new THREE.BoxGeometry(.03,.0025,.025),cmat(0xffffff),m.p,n);const hub=m.p.clone().addScaledVector(n,.007);addTo(grp,new THREE.SphereGeometry(.006,8,6),cmat(0xe9b44c),hub);
+    tube(grp,drapePts(hub,[M2(fx+s*.12,fz-.04),[s*.215,.2],[s*.215,-.6],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003)}}
+  // airway: mask / tube / LMA / front of neck, with the breathing circuit plugged into it
+  if(it==='air'){let conn=null,dir=V3(0,0,-1);const air=g.airway,tubeOn=['ett','esoph','lma'].includes(air);
+  if(tubeOn||air==='fona'){const m=surf(air==='fona'?A.neck:A.mouth),col=air==='lma'?0x9b6fd6:0xbfe6f2;
+    const pts=[m.clone().add(V3(0,-.012,.01)),m.clone().add(V3(0,.03,0)),m.clone().add(V3(0,.055,-.025)),m.clone().add(V3(0,.062,-.065))];
+    tube(grp,pts,col,air==='lma'?.006:.0048,{transparent:true,opacity:.85});
+    if(air!=='fona'){const tp=new THREE.Mesh(new THREE.BoxGeometry(.085,.002,.012),cmat(0xffffff,{roughness:.9}));tp.position.copy(m).add(V3(0,.002,.004));grp.add(tp)}
+    conn=pts[3].clone();const c=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.022,12),cmat(0xf3f3f3));c.rotation.x=Math.PI/2;c.position.copy(conn).add(V3(0,0,-.008));grp.add(c);conn.add(V3(0,0,-.02))}
+  else if(g.mask){const [mx,mz]=gw(0,A.maskY-.01),c=hitModel(mx,mz),top=c?c.p.y:tableTop+.2;
+    const dg=new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);const d=new THREE.Mesh(dg,new THREE.MeshPhysicalMaterial({color:0x7fd6df,transparent:true,opacity:.45,roughness:.2,side:THREE.DoubleSide}));
+    d.scale.set(.042*BODY.fr,.03*BODY.fr,.054*BODY.fr);d.position.set(mx,top-.018,mz);grp.add(d);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,28),cmat(0x2aa3b0));rim.rotation.x=Math.PI/2;rim.scale.set(.042*BODY.fr,.054*BODY.fr,.1);rim.position.set(mx,top-.017,mz);grp.add(rim);
+    conn=V3(mx,top+.018,mz);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.03,12),cmat(0xe9f6f7));cn.position.copy(conn).add(V3(0,-.01,0));grp.add(cn);dir=V3(0,1,-.6).normalize()}
+  if(conn){const a=g.disconnected?conn.clone().add(V3(.05,.03,-.09)):conn.clone();const hy=hAt(.08,-.95)??tableTop;
+    tube(grp,[a,a.clone().addScaledVector(dir,.04),V3(.05,Math.max(hy+.05,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)],0x9fd3e8,.011,{transparent:true,opacity:.92});
+    if(g.bmv){bagMesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cmat(0x2f8f5a));bagMesh.scale.set(.045,.04,.075);bagMesh.position.set(.3,tableTop+.12,-1.14);grp.add(bagMesh)}}}
+  return grp}
+const KIT_IT=['nibp','spo2','ecg','art','tof','iv','foot','air'],kitParts={},kitKeys={};let solidsBy={};
+function kitKeyOf(it,g){const sk=JSON.stringify([g.mon.nibp&&side('nibp'),g.mon.spo2&&side('spo2')]);
+  switch(it){case 'ecg':return g.mon.ecg?'1':'';case 'nibp':return g.mon.nibp?'1'+side('nibp'):'';case 'spo2':return g.mon.spo2?'1'+side('spo2'):'';
+    case 'art':return g.mon.art?side('art')+sk:'';case 'tof':return g.mon.tof?side('tof')+sk:'';case 'iv':return g.acc.hand?side('iv')+sk:'';
+    case 'foot':return g.acc.foot?'1'+side('ivLeg'):'';case 'air':return (g.airway||g.mask)?JSON.stringify([g.airway,!!g.mask,!!g.disconnected,!!g.bmv]):''}}
+function kitReset(){if(kitGrp){sceneG.remove(kitGrp);kitGrp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}kitGrp=null;for(const k in kitKeys)delete kitKeys[k];for(const k in kitParts)delete kitParts[k];solidsBy={};bagMesh=null}
+/* only the item that changed is rebuilt, so adding one thing never re-measures everything else */
+function cablesTick(){if(!G||!model){if(kitGrp)kitGrp.visible=false;return}if(!kitGrp){kitGrp=new THREE.Group();sceneG.add(kitGrp)}kitGrp.visible=true;
+  const g=G,bt=boardTop.toFixed(3);for(const it of KIT_IT){const k0=kitKeyOf(it,g),k=k0+'|'+bt;if(kitKeys[it]===k)continue;kitKeys[it]=k;
+    if(kitParts[it]){kitGrp.remove(kitParts[it]);kitParts[it].traverse(o=>{if(o.geometry)o.geometry.dispose()});kitParts[it]=null}
+    if(it==='nibp'||it==='spo2')delete solidsBy[it];if(it==='air')bagMesh=null;
+    if(k0){const p=buildKit(it);kitParts[it]=p;kitGrp.add(p)}}}
+/* compile every kit material once while the patient loads, so the first cuff or electrode doesn't stall the frame */
+function warmKit(){try{const w=new THREE.Group();w.position.set(0,-6,0);const geo=new THREE.BoxGeometry(.01,.01,.01);
+  for(const m of [cmat(0x2c3e78,{side:THREE.DoubleSide,roughness:.8}),cmat(0xffffff),cmat(0x9fd3e8,{transparent:true,opacity:.92}),cmat(0xbfe6f2,{transparent:true,opacity:.85}),new THREE.MeshBasicMaterial({color:0xff3030}),
+    new THREE.MeshPhysicalMaterial({color:0x7fd6df,transparent:true,opacity:.45,roughness:.2,side:THREE.DoubleSide})])w.add(new THREE.Mesh(geo,m));
+  sceneG.add(w);renderer.compile(sceneG,cam);sceneG.remove(w)}catch(e){}}
+
+/* the monitor screen and the infusion tower are drawn live */
+const mb={ecg:[],pl:[],co:[]};let monT=0,towT=0;
+function monSample(){const g=G,t=performance.now()/1000,beat=(t*Math.max(g.hr,1)/60)%1,rr=curRR(),resp=g.V>0.05&&rr?(t*rr/60)%1:-1;let ecg=0;
+  if(g.mon.ecg){if(g.rhythm==='VF')ecg=.35*Math.sin(t*31)+.25*Math.sin(t*47+1);else if(g.rhythm==='VT')ecg=.8*Math.sin(beat*Math.PI*2);else if(g.rhythm==='Asystole')ecg=.02*Math.sin(t*3);
+    else ecg=beat<.04?.15*Math.sin(beat/.04*Math.PI):beat>.1&&beat<.13?-.15:beat>=.13&&beat<.16?1:beat>=.16&&beat<.19?-.3:beat>.3&&beat<.42?.25*Math.sin((beat-.3)/.12*Math.PI):0}
+  const perf=isArrest()?(g.cpr?.3:0):1,pl=g.mon.spo2?Math.max(0,Math.sin(((beat+.8)%1)*Math.PI*1.4))*(g.spo2d>80?1:.5)*perf:0;
+  const co=!etVisible()||resp<0?0:(resp<.45?Math.min(1,resp/.08)*(g.etco2/45):Math.max(0,1-(resp-.45)/.05)*(g.etco2/45));
+  mb.ecg.push(ecg);mb.pl.push(pl);mb.co.push(co);for(const k in mb)while(mb[k].length>220)mb[k].shift()}
+function paintMonitor(){const x=monCtx,w=640,h=440,g=G;x.fillStyle='#05080c';x.fillRect(0,0,w,h);if(!g){monTex.needsUpdate=true;return}
+  const m=g.mon,hrOK=m.ecg||m.spo2||m.art;const lane=(arr,y0,amp,col,lbl)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();arr.forEach((v,i)=>{const X=8+i*1.8,Y=y0-v*amp;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.fillStyle='#7d8a96';x.font='600 18px Inter,sans-serif';x.fillText(lbl,10,y0-amp-6)};
+  if(m.ecg)lane(mb.ecg,120,70,'#3ee07a','ECG II');if(m.spo2)lane(mb.pl,250,70,'#4fd3ff','PLETH');if(etVisible())lane(mb.co,380,80,'#ffd84a','CO₂');
+  const num=(lbl,v,col,y,big)=>{x.fillStyle='#7d8a96';x.font='600 17px Inter,sans-serif';x.fillText(lbl,430,y-(big?52:34));x.fillStyle=col;x.font=`700 ${big?60:40}px "JetBrains Mono",monospace`;x.fillText(v,430,y)};
+  x.fillStyle='#0d141c';x.fillRect(418,0,222,h);
+  num('HR',hrOK?Math.round(g.hr):'--','#3ee07a',78,1);num('SpO₂',m.spo2?Math.round(g.spo2d):'--','#4fd3ff',172,1);
+  num(m.art?'ART':'NIBP',m.art?`${Math.round(g.map+30)}/${Math.round(g.map-15)}`:g.nibp?`${g.nibp.s}/${g.nibp.d}`:'--','#ff8a8a',262);
+  num('EtCO₂',etVisible()?Math.round(g.etco2):'--','#ffd84a',345);num('RR',m.ecg||etVisible()?Math.round(curRR()):'--','#e8eef2',425);
+  if((m.spo2&&g.spo2d<90)||isArrest()||(hrOK&&(g.hr<45||g.hr>130))){if(Math.floor(performance.now()/500)%2){x.strokeStyle='#ff4d4d';x.lineWidth=8;x.strokeRect(4,4,w-8,h-8)}}
+  monTex.needsUpdate=true}
+function paintTower(){if(!G)return;const x=towerCtx,w=256,h=384,g=G;x.fillStyle='#24292e';x.fillRect(0,0,w,h);x.font='700 17px Inter,sans-serif';x.fillStyle='#9fb0bf';x.fillText('DRUGS GIVEN',14,26);
+  const given=Object.keys(g.tot).filter(k=>DRUGS[k]).sort((a,b)=>(g.firstT?.[a]||0)-(g.firstT?.[b]||0)).slice(-6);
+  given.forEach((k,i)=>{const y=40+i*30;x.fillStyle='#3a4148';x.fillRect(12,y,232,24);x.fillStyle=DRUGS[k].col;x.fillRect(12,y,Math.round(110*rackFill(k)),24);x.strokeStyle='#596470';x.strokeRect(12,y,110,24);
+    x.fillStyle='#fff';x.font='700 15px "JetBrains Mono",monospace';x.fillText(DRUGS[k].n.slice(0,10).toUpperCase(),128,y+17)});
+  if(!given.length){x.fillStyle='#66727d';x.font='600 15px Inter';x.fillText('—',14,58)}
+  const syr=g.pumps.filter(p=>DEV[p.k].kind==='syr').slice(0,3);x.fillStyle='#9fb0bf';x.font='700 17px Inter,sans-serif';x.fillText('PUMPS',14,236);
+  syr.forEach((p,i)=>{const d=DEV[p.k],y=248+i*44,run=devRunning(p);x.fillStyle='#12161a';x.fillRect(12,y,232,38);x.fillStyle=d.col;x.fillRect(16,y+6,60,26);
+    x.fillStyle=run?'#8ff0a8':'#ff9d9d';x.font='700 18px "JetBrains Mono",monospace';x.fillText(p.rate>=100?Math.round(p.rate):+p.rate.toFixed(2),84,y+18);x.fillStyle='#cdd6de';x.font='600 12px Inter';x.fillText((d.short||'').slice(0,16),84,y+33)});
+  if(!syr.length){x.fillStyle='#66727d';x.font='600 15px Inter';x.fillText('—',14,266)}
+  const bl=g.pumps.filter(p=>DEV[p.k].kind==='bag').slice(0,3);bags.forEach((b,i)=>{const p=bl[i];b.g.visible=!!p;if(!p)return;const d=DEV[p.k],f=Math.max(.02,Math.min(1,p.vol/d.vol));b.liq.scale.y=f;b.liq.material.color.set(d.col)});
+  towerTex.needsUpdate=true}
+
+/* first person look-around: swipe sideways for a 180° view (both arms), up/down to tilt, pinch or wheel to zoom */
+function applyView(dt){const k=Math.min(1,dt*10);VIEW.yaw+=(VIEW.yawT-VIEW.yaw)*k;VIEW.pitch+=(VIEW.pitchT-VIEW.pitch)*k;VIEW.fov+=(VIEW.fovT-VIEW.fov)*k;
+  const cp=Math.cos(VIEW.pitch),dir=new THREE.Vector3(Math.sin(VIEW.yaw)*cp,Math.sin(VIEW.pitch),Math.cos(VIEW.yaw)*cp);
+  // step a little to the side you are looking at, like leaning over the arm board
+  const lean=Math.sin(VIEW.yaw)*.22;cam.position.set(EYE.x+lean,EYE.y,EYE.z+Math.abs(lean)*.6);cam.lookAt(cam.position.clone().add(dir));
+  if(Math.abs(cam.fov-VIEW.fov)>.01){cam.fov=VIEW.fov;cam.updateProjectionMatrix()}
+  const hintEl=q('lookHint');if(hintEl&&Math.abs(VIEW.yaw)>.5)hintEl.classList.add('gone');
+  q('lookC')&&q('lookC').classList.toggle('show',Math.abs(VIEW.yaw)>.15||Math.abs(VIEW.pitch+.5)>.15||Math.abs(VIEW.fov-60)>3)}
+function recenter(){VIEW.yawT=0;VIEW.pitchT=-.5;VIEW.fovT=60}
+window.__or={proj:(a,dy=0)=>{const p=surf(a).clone();p.y+=dy;const v=p.project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},VIEW,ready:()=>!!model,body:()=>BODY,faceShot:()=>{const W=.26,c=new THREE.OrthographicCamera(-W/2,W/2,W/2,-W/2,.01,10);c.position.set(0,3,BODY.top+.12);c.up.set(0,0,-1);c.lookAt(0,0,BODY.top+.12);
+  const sz=renderer.getSize(new THREE.Vector2());renderer.setSize(520,520,false);renderer.render(sceneG,c);const src=canvas.toDataURL();renderer.setSize(sz.x,sz.y,false);
+  return new Promise(ok=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=520;const x=cv.getContext('2d');x.drawImage(im,0,0);x.font='11px sans-serif';
+   for(let i=0;i<=26;i++){const y=i*20;x.strokeStyle=i%5?'rgba(255,0,0,.25)':'rgba(255,0,0,.7)';x.beginPath();x.moveTo(0,y);x.lineTo(520,y);x.stroke();x.fillStyle='red';if(i%5==0)x.fillText(((BODY.top+.12-W/2+i*.01)).toFixed(2),2,y-2)}ok(cv.toDataURL())};im.src=src})},redraw:()=>drawFx(),projW:(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+
 let nextBlink=2,blinkEnd=0,lastT=0,bph=0,bAmp=0,asleepSt=false,bagPh=0,fxT=0;
 function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;
   if(IB&&IB.active){tickIntub(dt);const m=q('ibm');if(m)m.style.left=`calc(${IB.pos*100}% - 2px)`}
-  if(EXM&&model&&EX){exAnimate(t,dt);renderer.render(sceneG,cam);return}
-  if(!model||!G){renderer&&renderer.render(sceneG,cam);return}
-  const rr=G.V>0.06?curRR():0,tgt=rr?clamp(G.V,0.25,1.1):0;bAmp+=(tgt-bAmp)*Math.min(1,dt*1.5);bph+=dt*Math.max(rr,6)/60*(G.paused?0:1);
-  const cyc=bph%1,shape=cyc<0.4?Math.sin(cyc/0.4*Math.PI/2):Math.cos((cyc-0.4)/0.6*Math.PI/2);bagPh=G.bmv?shape:0;
-  U.breath.value=bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1);
-  const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
-  asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
-  if(!asleepSt&&t>nextBlink){blinkEnd=t+0.13;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
-  const shut=asleepSt||t<blinkEnd;setFace(shut?(hurting?'asleep_pain':'asleep'):(hurting?'pain':'awake'),t<blinkEnd+0.05&&!asleepSt?0.06:0.7);faceTick(dt);
-  fxT+=dt;if(floats.length||G.bmv||G.cpr||G.sel){if(floats.length){floats.forEach(f=>{f.y+=0.0018;f.a-=0.008});floats=floats.filter(f=>f.a>0)}if(fxT>0.05){fxT=0;drawFx()}}
+  applyView(dt);
+  if(G&&model){const rr=G.V>0.06?curRR():0,tgt=rr?clamp(G.V,0.25,1.1):0;bAmp+=(tgt-bAmp)*Math.min(1,dt*1.5);bph+=dt*Math.max(rr,6)/60*(G.paused?0:1);
+    const cyc=bph%1,shape=cyc<0.4?Math.sin(cyc/0.4*Math.PI/2):Math.cos((cyc-0.4)/0.6*Math.PI/2);bagPh=G.bmv?shape:0;
+    U.breath.value=bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1);
+    const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
+    asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
+    if(!asleepSt&&t>nextBlink){blinkEnd=t+0.18;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
+    const shut=asleepSt||t<blinkEnd||!!window.__forceShut;if(shut!==SHUT){SHUT=shut;drawFx()}
+    {const sp=q('surgPause'),mv=G.surgery&&G.surgP<100&&!G.ended,why=mv?(isArrest()?['Surgery stopped — cardiac arrest','Start CPR and follow the arrest algorithm.']:G.movingT>3?[`Surgery paused at ${Math.round(G.surgP)}% — ${C.name} is moving`,'Deepen the anaesthetic, give analgesia, or give a muscle relaxant.']:null):null;
+      if(sp){if(why){sp.innerHTML=`${why[0]}<small>${why[1]}</small>`;sp.style.display='block'}else sp.style.display='none'}
+      // the patient moves on the table while too light
+      const jig=!isArrest()&&G.surgery&&G.surgP<100&&G.movingT>3;model.position.x=jig?Math.sin(t*7.3)*.006:0;model.rotation.y=jig?Math.sin(t*5.1)*.012:0}
+    if(bagMesh){const s=1+.35*bagPh;bagMesh.scale.set(.045/Math.sqrt(s),.04*s,.075*s)}
+    fxT+=dt;if(floats.length||G.bmv||G.cpr||G.sel){if(floats.length){floats.forEach(f=>{f.y+=0.0018;f.a-=0.008});floats=floats.filter(f=>f.a>0)}if(fxT>0.08){fxT=0;drawFx()}}
+    monT+=dt;monSample();if(monT>.066){monT=0;paintMonitor()}
+    towT+=dt;if(towerDirty&&towT>.5){towT=0;towerDirty=false;paintTower()}
+    const want=needsScreen();screenK+=((want?1:0)-screenK)*Math.min(1,dt*3);screenGrp.visible=screenK>.02;
+    if(want)buildCloth();{const sw=!!(G.surgery&&G.surgP<100);if(sw)buildSheet();if(sheetMesh)sheetMesh.visible=sw}if(screenGrp.visible){const [sx,sz]=gw(0,SCREEN_GY);screenGrp.position.set(sx,tableTop+SCR_H,sz);screenGrp.scale.set(1,Math.max(.02,screenK),1)}}
+  else if(monCtx&&monT++%10===0)paintMonitor();
+  fxPump();
   renderer.render(sceneG,cam)}
-function hitPoint(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);
-  const h=model&&ray.intersectObject(model,true)[0];return h?[h.point.x/S_PT,h.point.y/S_PT]:null}
+
+/* screen → patient: what you tapped, in game units */
+function rayFrom(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);return ray}
+const toGame=p=>{const [xS,zS]=toSarah(p.x,p.z);return [xS/K/S_PT,(Z0-zS)/K/S_PT]};
+function hitPoint(ev){rayFrom(ev);const h=model&&ray.intersectObject(model,true)[0];return h?toGame(h.point):null}
+function screenPoint(ev){rayFrom(ev);const sh=ray.intersectObjects(armBoards.concat(tableObj?[tableObj]:[]),true)[0];if(sh)return toGame(sh.point);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(tableTop+.08)),p=new THREE.Vector3();return ray.ray.intersectPlane(pl,p)?toGame(p):[99,99]}
+function hitPatient(ev){rayFrom(ev);return !!model&&ray.intersectObject(model,true).length>0}
 /* where each item has to go (model units, ellipses); s = side of the patient on screen (-1 left, +1 right) */
 let Z;function buildZ(){Z={chest:[{c:[0,.12],r:[.12,.11],l:'the chest'}],face:[{c:[0,.315],r:[.085,.085],l:'the face'}],fore:[{c:[0,.385],r:[.05,.03],l:'the forehead'}],
   neck:[{c:[0,.236],r:[.065,.032],l:'the neck'}],groin:[{c:[0,-.17],r:[.08,.06],l:'the groin'}],
   arm:[-1,1].map(s=>({c:[s*A.zArm[0],A.zArm[1]],r:[.045,.05],s,l:'the upper arm'})),hand:[-1,1].map(s=>({c:[s<0?A.zHL:A.zHR,A.zHY],r:[.05,.05],s,l:'the hand'})),
   finger:[-1,1].map(s=>({c:[s*A.zFin[0],A.zFin[1]],r:[.035,.032],s,l:'a fingertip'})),wrist:[-1,1].map(s=>({c:[s*A.zWr[0],A.zWr[1]],r:[.03,.026],s,l:'the wrist'})),
   forearm:[-1,1].map(s=>({c:[s*A.zFa[0],A.zFa[1]],r:[.032,.034],s,l:'the forearm'})),foot:[-1,1].map(s=>({c:[s*A.zFoot[0],A.zFoot[1]],r:[.05,.05],s,l:'the foot'}))};
-  Z.chest[0].c=A.chest.slice();Z.neck[0].c=[0,A.neck[1]+.004];Z.face[0].c=[0,A.face[1]-.007]}
+  Z.chest[0].c=A.chest.slice();Z.neck[0].c=[0,A.neck[1]+.004];Z.face[0].c=[0,A.face[1]-.007];Z.fore[0].c=A.fore.slice();Z.groin[0].c=[0,A.groin[1]];Z.hand.forEach(z=>z.l='the forearm')}
 buildZ();
 const TOOL_Z={ecg:'chest',steth:'chest',cpr:'chest',defib:'chest',needle:'chest',nibp:'arm',spo2:'finger',art:'wrist',tof:'forearm',iv:'hand',ivLeg:'foot',
   cvc:'neck',fona:'neck',temp:'face',bis:'fore',foley:'groin',mask:'face',bmv:'face',jaw:'face',lma:'face',ett:'face',vl:'face'};
@@ -2951,13 +3295,14 @@ function accessZones(){const z=[];if(G.acc.hand)z.push({c:[side('iv')<0?A.zHL:A.
 function zonesFor(sel){if(!sel)return null;if(sel.kind==='drug'){if(DRUGS[sel.k].noIV)return Z.face;const z=accessZones();return z.length?z:null}
   const k=TOOL_Z[sel.k];return k?Z[k]:null}
 const inZ=(p,z)=>((p[0]-z.c[0])/z.r[0])**2+((p[1]-z.c[1])/z.r[1])**2<=1;
-function screenPoint(ev){const r=canvas.getBoundingClientRect();return [((ev.clientX-r.left)/r.width*W-W/2)/S_PT,((CY+H/2)-(ev.clientY-r.top)/r.height*H)/S_PT]}
-function hitPatient(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);return model&&ray.intersectObject(model,true).length>0}
 
 /* ========================================================= SHEETS */
 let tab=null,drugDetail=null;
-function placeOverlays(){const v=q('vit').getBoundingClientRect(),a=q('app').getBoundingClientRect(),sc=scene.getBoundingClientRect(),bottom=a.bottom-v.top;
-  q('sheet').style.bottom=bottom+'px';q('mon').style.bottom=bottom+'px';q('sheet').style.maxHeight=(v.top-sc.top+20)+'px'}
+function goFull(){try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;const p=f&&f.call(d,{navigationUI:'hide'});(p&&p.then?p:Promise.resolve()).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}catch(_){}}
+function placeOverlays(){if(true)return;const v=q('vit').getBoundingClientRect(),a=q('app').getBoundingClientRect(),sc=scene.getBoundingClientRect(),bottom=a.bottom-v.top,land=v.left-a.left>60;
+  for(const id of ['sheet','mon']){const s=q(id).style;s.bottom=(land?bottom+4:bottom)+'px';s.left=land?(v.left-a.left)+'px':'';s.top=land&&id==='sheet'?'8px':''}
+  q('sheet').style.maxHeight=land?'none':(v.top-sc.top+20)+'px'}
+addEventListener('resize',()=>{placeOverlays()});
 function openTab(t){tab=tab===t?null:t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));q('mon').classList.remove('open');placeOverlays();renderSheet2()}
 const TI={Monitoring:'#dfe8fb',Access:'#dff4e7',Airway:'#fff4cc',Circulation:'#fde2e2',Other:'#ece8f6'};
 const ICON={ecg:'<path d="M2 13h5l2-6 3 12 3-9 2 3h5" fill="none" stroke="#1d3b6e" stroke-width="2"/>',nibp:'<rect x="3" y="8" width="13" height="9" rx="2" fill="#2c3e78"/><path d="M16 12c4 0 4 6 7 6" stroke="#2c3e78" stroke-width="2" fill="none"/>',
@@ -3241,7 +3586,7 @@ function ui(){if(!G)return;const g=G,hp=Math.round(g.res);q('hp').style.width=hp
 /* waveforms */
 const wc=q('wave'),wx=wc.getContext('2d'),lanes=[[],[],[],[]];
 function wave(){if(!G||!q('mon').classList.contains('open'))return;const w=wc.clientWidth,h=wc.clientHeight,dpr=Math.min(devicePixelRatio,2);
-  if(wc.width!==w*dpr){wc.width=w*dpr;wc.height=h*dpr}wx.setTransform(dpr,0,0,dpr,0,0);const g=G,t=performance.now()/1000,beat=(t*Math.max(g.hr,1)/60)%1,rr=curRR(),resp=g.V>0.05&&rr?(t*rr/60)%1:-1;
+  if(wc.width!==Math.round(w*dpr)||wc.height!==Math.round(h*dpr)){wc.width=Math.round(w*dpr);wc.height=Math.round(h*dpr)}wx.setTransform(dpr,0,0,dpr,0,0);const g=G,t=performance.now()/1000,beat=(t*Math.max(g.hr,1)/60)%1,rr=curRR(),resp=g.V>0.05&&rr?(t*rr/60)%1:-1;
   let ecg=0;if(g.mon.ecg){if(g.rhythm==='VF')ecg=.35*Math.sin(t*31)+.25*Math.sin(t*47+1)+.1*Math.sin(t*13);else if(g.rhythm==='VT')ecg=.8*Math.sin(beat*Math.PI*2);else if(g.rhythm==='Asystole')ecg=.02*Math.sin(t*3);
     else ecg=beat<.04?.15*Math.sin(beat/.04*Math.PI):beat>.1&&beat<.13?-.15:beat>=.13&&beat<.16?1:beat>=.16&&beat<.19?-.3:beat>.3&&beat<.42?.25*Math.sin((beat-.3)/.12*Math.PI)*(g.ischT>45?-1:1):0}
   const perf=isArrest()?(g.cpr?.3:0):1,pl=g.mon.spo2?Math.max(0,Math.sin(((beat+.8)%1)*Math.PI*1.4))*(g.spo2d>80?1:.5)*perf:0;
@@ -3270,7 +3615,7 @@ q('debBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
 
 /* ========================================================= INPUT + LOOP */
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab)};
-canvas.addEventListener('pointerdown',e=>{if(EXM){exTap(e);return}if(!G||G.ended)return;const pt=hitPoint(e);
+function onTap(e){if(EXM){exTap(e);return}if(!G||G.ended)return;if(monGrp){rayFrom(e);if(ray.intersectObject(monGrp,true).length){tab=null;renderSheet2();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));q('mon').classList.add('open');return}}const pt=hitPoint(e);
   if(!G.sel){if(pt)toast('Pick a tool or drug first, then tap the patient');return}
   const zs=zonesFor(G.sel),sp=screenPoint(e);
   if(!pt&&!(zs&&zs.some(z=>inZ(sp,z)))){SFX.play('wrong');return toast('Tap on the patient')}
@@ -3278,9 +3623,22 @@ canvas.addEventListener('pointerdown',e=>{if(EXM){exTap(e);return}if(!G||G.ended
     if(!z){const nm=G.sel.kind==='drug'?DRUGS[G.sel.k].n:TOOLS.find(t=>t.id===G.sel.k).n;
       SFX.play('wrong');return toast(G.sel.kind==='drug'?`Inject ${nm} into ${[...new Set(zs.map(z=>z.l))].join(' or ')}`:`${nm} goes on ${zs[0].l}`,'warn')}
     if(z.s&&G.sel.kind==='tool'){const k=G.sel.k;if(!(k==='iv'&&G.acc.hand)&&!(k==='ivLeg'&&G.acc.foot)){G.side=G.side||{};G.side[k]=z.s}}}
-  const was=G.sel;tapPatient(e);if(was&&G.sel!==was)SFX.play(was.kind==='drug'?'inject':TOOL_SFX[was.k]||'click');setHint();drawFx();drawBg()});
+  const was=G.sel;tapPatient(e);if(was&&G.sel!==was)SFX.play(was.kind==='drug'?'inject':TOOL_SFX[was.k]||'click');setHint();drawFx();drawBg()}
+const ptrs=new Map();let drag=null,pinch=null;
+canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,yaw:VIEW.yawT,pitch:VIEW.pitchT,moved:false,e};
+  else if(ptrs.size===2){if(drag)drag.moved=true;const [p1,p2]=[...ptrs.values()];pinch={d:Math.hypot(p1[0]-p2[0],p1[1]-p2[1]),fov:VIEW.fovT}}});
+canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size>=2&&pinch){const [p1,p2]=[...ptrs.values()];const d=Math.hypot(p1[0]-p2[0],p1[1]-p2[1]);VIEW.fovT=clamp(pinch.fov*pinch.d/Math.max(d,1),30,75);return}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>9)drag.moved=true;
+  if(drag.moved){const s=VIEW.fov/64;VIEW.yawT=clamp(drag.yaw+dx*.005*s,-YAW_MAX,YAW_MAX);VIEW.pitchT=clamp(drag.pitch+dy*.0045*s,P_MIN,P_MAX)}});
+const ptrEnd=e=>{if(!ptrs.delete(e.pointerId))return;if(ptrs.size===0){if(drag&&!drag.moved&&e.type==='pointerup')onTap(drag.e);drag=null;pinch=null}};
+canvas.addEventListener('pointerup',ptrEnd);canvas.addEventListener('pointercancel',ptrEnd);
+canvas.addEventListener('wheel',e=>{e.preventDefault();VIEW.fovT=clamp(VIEW.fovT*(1+e.deltaY*.001),30,75)},{passive:false});
+q('lookC').onclick=()=>recenter();
+
 q('vit').onclick=()=>{tab=null;renderSheet2();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));placeOverlays();q('mon').classList.toggle('open');q('vUp').textContent=q('mon').classList.contains('open')?'⌄':'⌃';ui()};
-q('nibpNow').onclick=()=>measureNibp(true);
+q('nibpNow').onclick=()=>measureNibp(true);q('monClose').onclick=()=>q('mon').classList.remove('open');
 q('actBtn').onclick=e=>{if(!G)return;if(G.phase===5)handover();else callSurgeon(e);drawFx()};
 q('speedBtn').onclick=()=>cycleSpeed();q('pauseBtn').onclick=()=>{if(G){G.paused=!G.paused;toast(G.paused?'Paused':'Resumed')}};
 q('emerg').onclick=()=>{if(!G)return;G.sc.hints++;const h=computeHint();addLog('Consultant hint: '+h.replace(/<[^>]+>/g,''),'warn');
@@ -3295,10 +3653,11 @@ renderHome();initGL();
 <script>if(window.AS_PARENT){document.getElementById('toMain').style.display='block'}
 /* each main-menu button opens only its own list: '' = anaesthesia cases, #drills = crisis drills, #exam = CVS exam */
 const AS_MODES={cases:['Anaesthesia cases','Anaesthesia simulator · pre-op to recovery'],drills:['Crisis drills','Jump straight into an anaesthetic emergency'],exam:['Clinical exam · CVS','Examine, listen to the heart, diagnose']};
-function asMode(m){m=AS_MODES[m]?m:'cases';
+function asMode(m){m=AS_MODES[m]&&m!=='exam'?m:'cases';
   document.getElementById('secCases').style.display=m==='cases'?'':'none';
   document.getElementById('secDrills').style.display=m==='drills'?'':'none';
   document.getElementById('secExam').style.display=m==='exam'?'':'none';
+  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   document.getElementById('modeT').textContent=AS_MODES[m][0];document.getElementById('modeS').textContent=AS_MODES[m][1];
   const h=document.getElementById('sHome');if(h)h.scrollTop=0;}
 window.asMode=asMode;asMode(location.hash.slice(1));

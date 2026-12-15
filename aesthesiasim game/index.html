@@ -1047,8 +1047,8 @@ function openPlay(sec){
   let ov=document.getElementById('playOv');
   if(!ov){ov=document.createElement('div');ov.id='playOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#efe9df;display:none';document.body.appendChild(ov);}
   sec=sec||'';if(playFrame&&playFrame._sec!==sec){playFrame.remove();playFrame=null;}
-  if(!playFrame){playFrame=document.createElement('iframe');playFrame._sec=sec;playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay');
-    playFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';playFrame.src='/play/'+(sec?'#'+sec:'');ov.appendChild(playFrame);}
+  if(!playFrame){playFrame=document.createElement('iframe');playFrame._sec=sec;playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay; fullscreen; screen-wake-lock');playFrame.setAttribute('allowfullscreen','');
+    playFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';playFrame.src=(sec==='exam'?'/play-classic/':'/play/')+(sec?'#'+sec:'');ov.appendChild(playFrame);}
 
   ov.style.display='block';document.body.style.overflow='hidden';
 }
