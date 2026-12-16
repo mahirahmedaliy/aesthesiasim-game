@@ -1730,7 +1730,7 @@ if(location.hash.slice(1) in CASES)showIntro();else showPicker();
 physioUI();requestAnimationFrame(loop);
 }
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three160/three.module.min.js","three/addons/":"/vendor/three160/addons/"}}</script>
 <script type="module">
 /* 3D patient: Dx_man model (stored as an artifact asset), laid on the bed. Breathes, blinks; blanket lifts off for leg exams. */
 const MD=window.MODEL, MODEL_URL = MD.url;
