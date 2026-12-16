@@ -830,7 +830,7 @@ function showUpgrade(){
   if(!sb) body=`<p>Upgrading needs an internet connection and the game running on the live website.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`;
   else if(!sbUser) body=`<p>Create a free account first — Pro is unlocked on your account, so use the <b>same email</b> at checkout.</p><div class="row"><button class="btn" onclick="hideModal()">Later</button><button class="btn primary" onclick="hideModal();openAuth('signup')">Create free account</button></div>`;
   else{
-    const opt=(plan,label,sub,primary)=>`<a class="btn ${primary?'primary':''}" style="flex:1;text-align:center;text-decoration:none;display:block;color:${primary?'#05201d':'var(--text)'}" href="/checkout?plan=${plan}" onclick="try{sessionStorage.setItem('proPending',String(Date.now()))}catch(e){}">${label}<br><small style="font-weight:500;opacity:.8">${sub}</small></a>`;
+    const opt=(plan,label,sub,primary)=>`<a class="btn ${primary?'primary':''}" style="flex:1;text-align:center;text-decoration:none;display:block;color:${primary?'#05201d':'var(--text)'}" href="/checkout?plan=${plan}${whopAff()?'&a='+encodeURIComponent(whopAff()):''}" onclick="try{sessionStorage.setItem('proPending',String(Date.now()))}catch(e){}">${label}<br><small style="font-weight:500;opacity:.8">${sub}</small></a>`;
     body=`<div class="row">${opt(WHOP_MONTHLY_PLAN,PRICE_MONTHLY,'cancel anytime',false)}${opt(WHOP_LIFETIME_PLAN,PRICE_LIFETIME,'pay once, keep forever',true)}</div>
      <p class="muted" style="font-size:12px;text-align:center;margin:6px 0 2px">Secure checkout on this site, powered by Whop · Pro unlocks on <b>${esc(sbUser.email)}</b></p>
      <div class="row"><button class="btn small" onclick="refreshPro()">I've paid — check my Pro status</button><button class="btn small" onclick="hideModal()">Not now</button></div><div class="authMsg" id="proMsg"></div>`;
@@ -1181,6 +1181,13 @@ function alertErr(e){showModal(`<h2>Couldn't save</h2><p>${esc(niceErr(e))}</p><
 /* ---- affiliates ---- */
 const REF_KEY='aff_ref';
 (function grabRef(){try{const c=new URLSearchParams(location.search).get('ref');if(c&&/^[a-z0-9]{2,20}$/i.test(c))localStorage.setItem(REF_KEY,c.toLowerCase());}catch(e){}})();
+const WAFF_KEY='whop_aff';
+(function grabWhopAff(){try{const q=new URLSearchParams(location.search);const a=q.get('a')||q.get('whop_aff');
+  if(a&&/^[A-Za-z0-9_.-]{2,40}$/.test(a)){localStorage.setItem(WAFF_KEY,a);localStorage.setItem(WAFF_KEY+'_at',String(Date.now()));}}catch(e){}})();
+function whopAff(){try{const a=localStorage.getItem(WAFF_KEY),t=+(localStorage.getItem(WAFF_KEY+'_at')||0);
+  if(!a) return '';
+  if(Date.now()-t>30*864e5){localStorage.removeItem(WAFF_KEY);localStorage.removeItem(WAFF_KEY+'_at');return '';} // Whop's 30-day window
+  return a;}catch(e){return '';}}
 async function claimRef(){
   try{const c=localStorage.getItem(REF_KEY);if(!c||!sb||!sbUser)return;
     const {data}=await sb.rpc('claim_referral',{p_code:c});
