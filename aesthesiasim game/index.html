@@ -930,7 +930,7 @@ function updAcct(){
   b.innerHTML=sbUser?`👤 <b>${esc(myName())}</b>${isPro()?' <span style="color:#f5d042">⭐ PRO</span>':''}`:(sb?'👤 Sign in to save scores':'👤 Offline · guest');
   const ub=$('#upgradeBtn');if(ub) ub.style.display=isPro()?'none':'block';
   $('#adminBtn').style.display=sbProfile&&sbProfile.is_admin?'block':'none';
-  const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&sbProfile.aff_code?'block':'none';
+  const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&(sbProfile.aff_code||sbProfile.whop_aff_id)?'block':'none';
 }
 function acctClick(){if(!sb){showModal(`<h2>Playing offline</h2><p>Online accounts need an internet connection and the game running on aesthesiasim.com. You can still play as a guest — scores are saved on this device.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`);return;}
   if(sbUser) openAccount(); else openAuth('signin');}
@@ -1204,6 +1204,27 @@ const money=c=>'$'+((c||0)/100).toFixed(2);
 function openAff(){show('affiliate');loadAff();}
 async function loadAff(){
   const body=$('#affBody');body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">Loading…</p>';
+  // Whop affiliate: Whop tracks and pays, we only show it
+  if(sbProfile&&sbProfile.whop_aff_id){
+    try{
+      const w=await whopFn({action:'stats'});
+      const link=w.code?('https://www.aesthesiasim.com/?a='+w.code):null;
+      body.innerHTML=`
+      <div class="card"><h3>Your link</h3>
+        ${link?`<p class="muted" style="font-size:12.5px;margin:4px 0 8px">Share this link. You earn 40% of every payment from anyone who buys through it — their first payment and every renewal.</p>
+        <div style="font-family:var(--mono);font-size:13px;word-break:break-all;background:rgba(0,0,0,.05);border-radius:10px;padding:10px">${esc(link)}</div>
+        <div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" onclick="copyAff('${esc(link)}')">Copy link</button><span id="affMsg" class="muted" style="font-size:12.5px"></span></div>`
+        :`<p class="muted" style="font-size:12.5px">Your link is being set up. Finish creating your Whop account with this same email, then come back.</p>`}</div>
+      <div class="card"><h3>Earnings</h3><div class="statGrid">
+        <div>You earned<b>$${esc(w.earned_usd||'0')}</b></div>
+        <div>Sales value<b>$${esc(w.revenue_usd||'0')}</b></div>
+        <div>Referrals<b>${w.referrals||0}</b></div>
+        <div>Still active<b>${w.active_members||0}</b></div></div>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Whop pays you automatically, usually about 14 days after each purchase — sometimes up to 30. Withdraw from your Whop profile under Balance. If a buyer refunds, that commission is taken back.</p></div>
+      <div style="height:16px"></div>`;
+      return;
+    }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(niceErr(e))}</p></div>`;return;}
+  }
   try{
     const {data,error}=await sb.rpc('my_affiliate');if(error)throw error;
     if(!data||!data.affiliate){body.innerHTML='<div class="card"><p class="muted">This account is not an affiliate yet.</p></div>';return;}
@@ -1236,6 +1257,24 @@ function planCell(p){
   const lbl=p.plan==='lifetime'?'⭐ Lifetime':active?`⭐ Pro${p.pro_until?'<br><small class="muted">to '+new Date(p.pro_until).toLocaleDateString()+'</small>':''}`:'Free';
   return `${lbl}<br>${active?`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','free')">Revoke</button>`:`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','lifetime')">Grant</button>`}`;
 }
+async function whopFn(payload){
+  const {data,error}=await sb.functions.invoke('whop-affiliate',{body:payload});
+  if(error){let m=error.message||'Request failed';try{const j=await error.context.json();if(j&&j.error)m=j.error;}catch(e){}throw new Error(m);}
+  if(data&&data.error) throw new Error(data.error);
+  return data;
+}
+async function adminMakeWhopAff(id,name){
+  if(!confirm('Make '+(name||'this player')+' a Whop affiliate?\n\nWhop creates their link, tracks the sales and pays them 40% automatically, about 14 days after each purchase. They need a Whop account to withdraw.'))return;
+  const b=event&&event.target;if(b){b.disabled=true;b.textContent='Working…';}
+  try{const r=await whopFn({action:'create',user_id:id,rate:40});
+    alert(r.code?('Done. Their link:\n\nhttps://www.aesthesiasim.com/?a='+r.code):'Created on Whop, but no username yet — they need to finish setting up their Whop account.');
+    loadAdmin();}
+  catch(e){alert(niceErr(e));if(b){b.disabled=false;b.textContent='Whop';}}
+}
+async function adminRemoveWhopAff(id,name){
+  if(!confirm('Stop '+(name||'this player')+' being a Whop affiliate?\n\nTheir link stops earning. Commissions already owed are still paid by Whop.'))return;
+  try{await whopFn({action:'archive',user_id:id});loadAdmin();}catch(e){alert(niceErr(e));}
+}
 async function adminMakeAff(id,on,name){
   if(on&&!confirm('Make '+(name||'this player')+' an affiliate?\n\nThey get their own link and earn 40% of every payment from the people they bring.'))return;
   if(!on&&!confirm('Stop '+(name||'this player')+' being an affiliate?\n\nTheir link stops working. What they already earned is kept.'))return;
@@ -1262,6 +1301,7 @@ async function loadAdmin(){
   const body=$('#adminBody');body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">Loading…</p>';
   try{
     const [{data:o,error:e1},{data:pl,error:e2},{data:pc},{data:af}]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_players',{p_limit:300}),sb.rpc('admin_pro_count'),sb.rpc('admin_affiliates')]);
+    let wh=[];try{const r=await whopFn({action:'list'});wh=(r&&r.affiliates)||[];}catch(e){}
     if(o) o.pro_users=pc??0;
     if(e1||e2) throw (e1||e2);
     const tile=(l,v)=>`<div>${l}<b>${v??0}</b></div>`;
@@ -1278,10 +1318,17 @@ async function loadAdmin(){
     <div class="card"><h3>Cases</h3><table class="tbl"><tr><th>Case</th><th>Plays</th><th>Deaths</th><th>Avg</th><th>Best</th></tr>${(o.by_case||[]).map(c=>`<tr><td>${esc(caseName(c.case_id))}</td><td class="n">${c.plays}</td><td class="n" style="color:#ff9d9d">${c.deaths} <small class="muted">(${Math.round(c.deaths/c.plays*100)}%)</small></td><td class="n">${c.avg_score}</td><td class="n">${c.best_score}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No games yet</td></tr>'}</table></div>
     <div class="card"><h3>By difficulty</h3><table class="tbl"><tr><th>Level</th><th>Plays</th><th>Survival</th><th>Avg score</th></tr>${(o.by_difficulty||[]).map(d=>`<tr><td>${esc(DIFF[d.difficulty]?DIFF[d.difficulty].name:d.difficulty)}</td><td class="n">${d.plays}</td><td class="n">${d.survival_rate}%</td><td class="n">${d.avg_score}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Most common mistakes</h3>${(o.top_mistakes||[]).map(m=>`<div style="font-size:13px;margin-top:8px;display:flex;justify-content:space-between"><span>${esc(m.mistake.replace(/_/g,' '))}</span><b style="font-family:var(--mono)">${m.n}</b></div><div class="bar" style="width:${m.n/maxM*100}%"></div>`).join('')||'<p class="muted">None yet</p>'}</div>
-    <div class="card"><h3>Affiliates</h3><p class="muted" style="font-size:12.5px;margin:4px 0 6px">Turn a player into an affiliate from the Players list below. They then see a "My affiliate earnings" button on the main menu with their link and what they are owed.</p>
+    <div class="card"><h3>Whop affiliates <small class="muted" style="font-weight:500">· paid automatically</small></h3>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 6px">Whop tracks these sales and pays the commission itself, about 14 days after each purchase. You do nothing.</p>
+      ${(wh||[]).length?`<div style="overflow-x:auto"><table class="tbl"><tr><th>Affiliate</th><th>Link</th><th>Referrals</th><th>Active</th><th>They earned</th><th></th></tr>${wh.map(a=>`<tr><td>${esc(a.display_name||'—')}<br><small class="muted">${esc(a.email||'')}</small></td><td>${a.whop_aff_code?`<span style="font-family:var(--mono)">?a=${esc(a.whop_aff_code)}</span>`:'<small class="muted">pending Whop sign-up</small>'}</td><td class="n">${a.referrals??0}</td><td class="n">${a.active_members??0}</td><td class="n"><b>$${esc(a.earned_usd||'0')}</b></td><td><button class="btn small" style="padding:3px 7px" onclick="adminRemoveWhopAff('${a.id}','${esc((a.display_name||'').replace(/'/g,''))}')">Remove</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No Whop affiliates yet.</p>'}
+    </div>
+    <div class="card"><h3>My own affiliates <small class="muted" style="font-weight:500">· you pay them</small></h3><p class="muted" style="font-size:12.5px;margin:4px 0 6px">Turn a player into an affiliate from the Players list below. They then see a "My affiliate earnings" button on the main menu with their link and what they are owed.</p>
       ${(af||[]).length?`<div style="overflow-x:auto"><table class="tbl"><tr><th>Affiliate</th><th>Link code</th><th>Rate</th><th>Sign-ups</th><th>Sales</th><th>Earned</th><th>Unpaid</th><th></th></tr>${af.map(a=>`<tr><td>${esc(a.display_name||'—')}<br><small class="muted">${esc(a.email||'')}</small></td><td><span style="font-family:var(--mono)">?ref=${esc(a.aff_code)}</span></td><td class="n"><button class="btn small" style="padding:3px 7px" onclick="adminAffRate('${a.id}','${esc((a.display_name||'').replace(/'/g,''))}')">${Math.round(a.aff_rate*100)}%</button></td><td class="n">${a.signups}</td><td class="n">${a.sales}</td><td class="n">${money(a.earned_cents)}</td><td class="n"><b>${money(a.unpaid_cents)}</b></td><td style="white-space:nowrap">${a.unpaid_cents>0?`<button class="btn small" style="padding:3px 7px" onclick="adminPayAff('${a.id}','${esc((a.display_name||'').replace(/'/g,''))}',${a.unpaid_cents})">Mark paid</button>`:''}<button class="btn small" style="padding:3px 7px;margin-left:4px" onclick="adminMakeAff('${a.id}',false,'${esc((a.display_name||'').replace(/'/g,''))}')">Remove</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No affiliates yet.</p>'}
     </div>
-    <div class="card"><h3>Players (${(pl||[]).length})</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Player</th><th>Plan</th><th>Role</th><th>Games</th><th>Survived</th><th>Best</th><th>Last played</th><th>Joined</th><th>Affiliate</th></tr>${(pl||[]).map(p=>`<tr><td>${esc(p.display_name||'—')}<br><small class="muted">${esc(p.email||'')}</small>${p.country?`<br><small class="muted">${esc(p.country)}</small>`:''}</td><td style="white-space:nowrap">${planCell(p)}</td><td>${esc(p.role||'—')}</td><td class="n">${p.games}</td><td class="n">${p.survived}</td><td class="n">${p.best_score??'—'}</td><td>${p.last_game?new Date(p.last_game).toLocaleDateString():'—'}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td style="white-space:nowrap">${affOf(af,p.id)?`<small class="muted" style="font-family:var(--mono)">?ref=${esc(affOf(af,p.id).aff_code)}</small>`:`<button class="btn small" style="padding:3px 7px" onclick="adminMakeAff('${p.id}',true,'${esc((p.display_name||'').replace(/'/g,''))}')">Make affiliate</button>`}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h3>Players (${(pl||[]).length})</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Player</th><th>Plan</th><th>Role</th><th>Games</th><th>Survived</th><th>Best</th><th>Last played</th><th>Joined</th><th>Affiliate</th></tr>${(pl||[]).map(p=>`<tr><td>${esc(p.display_name||'—')}<br><small class="muted">${esc(p.email||'')}</small>${p.country?`<br><small class="muted">${esc(p.country)}</small>`:''}</td><td style="white-space:nowrap">${planCell(p)}</td><td>${esc(p.role||'—')}</td><td class="n">${p.games}</td><td class="n">${p.survived}</td><td class="n">${p.best_score??'—'}</td><td>${p.last_game?new Date(p.last_game).toLocaleDateString():'—'}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td style="white-space:nowrap">${(()=>{const mine=affOf(af,p.id),w=(wh||[]).find(x=>x.id===p.id),nm=esc((p.display_name||'').replace(/'/g,''));
+      if(w) return `<small class="muted">Whop${w.whop_aff_code?' · <span style="font-family:var(--mono)">?a='+esc(w.whop_aff_code)+'</span>':''}</small>`;
+      if(mine) return `<small class="muted" style="font-family:var(--mono)">?ref=${esc(mine.aff_code)}</small>`;
+      return `<button class="btn small" style="padding:3px 7px" onclick="adminMakeWhopAff('${p.id}','${nm}')">Whop</button> <button class="btn small" style="padding:3px 7px" onclick="adminMakeAff('${p.id}',true,'${nm}')">I pay</button>`;})()}</td></tr>`).join('')}</table></div></div>
     <div style="height:16px"></div>`;
     adminPromos();
   }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(/Not authorised/i.test(e.message||'')?'This account is not an admin.':niceErr(e))}</p></div>`;}
