@@ -1224,7 +1224,7 @@ function planCell(p){
   return `${lbl}<br>${active?`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','free')">Revoke</button>`:`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','lifetime')">Grant</button>`}`;
 }
 async function adminMakeAff(id,on,name){
-  if(on&&!confirm('Make '+(name||'this player')+' an affiliate?\n\nThey get their own link and earn 30% of every payment from the people they bring.'))return;
+  if(on&&!confirm('Make '+(name||'this player')+' an affiliate?\n\nThey get their own link and earn 40% of every payment from the people they bring.'))return;
   if(!on&&!confirm('Stop '+(name||'this player')+' being an affiliate?\n\nTheir link stops working. What they already earned is kept.'))return;
   try{const {error}=await sb.rpc('admin_set_affiliate',{p_user:id,p_on:on,p_rate:null,p_code:null});if(error)throw error;loadAdmin();}
   catch(e){alertErr(e);}
@@ -1235,7 +1235,7 @@ async function adminPayAff(id,name,cents){
   catch(e){alertErr(e);}
 }
 async function adminAffRate(id,name){
-  const v=prompt('Commission for '+(name||'this affiliate')+', in percent:','30');
+  const v=prompt('Commission for '+(name||'this affiliate')+', in percent:','40');
   if(v===null)return;const r=parseFloat(v);
   if(!(r>=0&&r<=90)){alert('Enter a number between 0 and 90.');return;}
   try{const {error}=await sb.rpc('admin_set_affiliate',{p_user:id,p_on:true,p_rate:r/100,p_code:null});if(error)throw error;loadAdmin();}

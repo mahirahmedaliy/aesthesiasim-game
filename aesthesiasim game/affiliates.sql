@@ -6,7 +6,7 @@
 
 -- ---------- 1. COLUMNS ON PROFILES ----------
 alter table public.profiles add column if not exists aff_code    text;
-alter table public.profiles add column if not exists aff_rate    numeric(4,3) not null default 0.300;
+alter table public.profiles add column if not exists aff_rate    numeric(4,3) not null default 0.400;
 alter table public.profiles add column if not exists aff_since   timestamptz;
 alter table public.profiles add column if not exists referred_by uuid references public.profiles(id) on delete set null;
 create unique index if not exists profiles_aff_code_idx on public.profiles(lower(aff_code)) where aff_code is not null;
@@ -20,7 +20,7 @@ create table if not exists public.referral_sales (
   payment_id       text unique,
   plan             text,
   amount_cents     integer not null default 0,
-  rate             numeric(4,3) not null default 0.300,
+  rate             numeric(4,3) not null default 0.400,
   commission_cents integer not null default 0,
   status           text not null default 'pending' check (status in ('pending','paid','void')),
   created_at       timestamptz not null default now(),
@@ -62,7 +62,7 @@ begin
 
   update public.profiles
      set aff_code = code,
-         aff_rate = coalesce(p_rate, aff_rate, 0.300),
+         aff_rate = coalesce(p_rate, aff_rate, 0.400),
          aff_since = coalesce(aff_since, now())
    where id = p_user;
 
