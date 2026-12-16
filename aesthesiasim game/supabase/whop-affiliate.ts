@@ -53,8 +53,15 @@ Deno.serve(async (req) => {
       const { data: p } = await admin.from("profiles").select("whop_aff_id,whop_aff_code").eq("id", me.id).maybeSingle();
       if (!p?.whop_aff_id) return json({ ok: true, affiliate: false });
       const a = await whop(`/affiliates/${p.whop_aff_id}`);
+      // the username only exists once they have a Whop account; store it the moment it shows up
+      const uname = a?.user?.username ?? null;
+      if (uname && uname !== p.whop_aff_code) {
+        await admin.from("profiles").update({ whop_aff_code: uname }).eq("id", me.id);
+        p.whop_aff_code = uname;
+      }
       return json({
         ok: true, affiliate: true, code: p.whop_aff_code,
+        email: me.email ?? null,
         earned_usd: a.total_referral_earnings_usd ?? "0",
         revenue_usd: a.total_revenue_usd ?? "0",
         referrals: a.total_referrals_count ?? 0,

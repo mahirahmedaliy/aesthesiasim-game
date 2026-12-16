@@ -1209,12 +1209,30 @@ async function loadAff(){
     try{
       const w=await whopFn({action:'stats'});
       const link=w.code?('https://www.aesthesiasim.com/?a='+w.code):null;
+      if(!link){
+        const em=w.email||(sbUser&&sbUser.email)||'your email';
+        body.innerHTML=`
+        <div class="card"><h3>One step left</h3>
+          <p class="muted" style="font-size:13px;line-height:1.5;margin:4px 0 10px">You're already signed up as an affiliate — your commission is set at <b>40%</b> and any sales you bring are being counted from now on. You just need a free Whop account before we can give you your link and before Whop can pay you.</p>
+          <ol style="font-size:13.5px;line-height:1.75;padding-left:20px;margin:0">
+            <li>Open <a href="https://whop.com" target="_blank" rel="noopener" style="color:var(--acc)">whop.com</a> and create a free account.</li>
+            <li><b>Use this exact email:</b><br><span style="font-family:var(--mono);font-size:13px;word-break:break-all">${esc(em)}</span><br><small class="muted">A different email won't connect to your earnings.</small></li>
+            <li>Confirm the email Whop sends you.</li>
+            <li>Add a payout method in Whop under <b>Profile → Balance</b> — a bank account, a crypto wallet or a payment app, whichever works where you are.</li>
+            <li>Come back here and tap the button below.</li>
+          </ol>
+          <div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" id="affChk" onclick="affRecheck()">I've created my Whop account</button></div>
+          <p class="muted" style="font-size:12px;margin:10px 0 0">Nothing is lost while you do this. Any sale made through your link before you finish still counts and still pays.</p>
+        </div>
+        <div style="height:16px"></div>`;
+        return;
+      }
       body.innerHTML=`
       <div class="card"><h3>Your link</h3>
         ${link?`<p class="muted" style="font-size:12.5px;margin:4px 0 8px">Share this link. You earn 40% of every payment from anyone who buys through it — their first payment and every renewal.</p>
         <div style="font-family:var(--mono);font-size:13px;word-break:break-all;background:rgba(0,0,0,.05);border-radius:10px;padding:10px">${esc(link)}</div>
         <div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" onclick="copyAff('${esc(link)}')">Copy link</button><span id="affMsg" class="muted" style="font-size:12.5px"></span></div>`
-        :`<p class="muted" style="font-size:12.5px">Your link is being set up. Finish creating your Whop account with this same email, then come back.</p>`}</div>
+        :``}</div>
       <div class="card"><h3>Earnings</h3><div class="statGrid">
         <div>You earned<b>$${esc(w.earned_usd||'0')}</b></div>
         <div>Sales value<b>$${esc(w.revenue_usd||'0')}</b></div>
@@ -1244,6 +1262,18 @@ async function loadAff(){
       ${(data.recent||[]).map(r=>`<tr><td>${new Date(r.when).toLocaleDateString()}</td><td>${esc(r.plan||'Pro')}</td><td class="n">${money(r.commission_cents)}</td><td>${r.status==='paid'?'✅ Paid':'⏳ Pending'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No sales yet</td></tr>'}
     </table></div><div style="height:16px"></div>`;
   }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(niceErr(e))}</p></div>`;}
+}
+async function affRecheck(){
+  const b=$('#affChk');if(b){b.disabled=true;b.textContent='Checking…';}
+  try{
+    const w=await whopFn({action:'stats'});
+    if(w&&w.code){if(sbProfile) sbProfile.whop_aff_code=w.code; loadAff(); return;}
+    if(b){b.disabled=false;b.textContent="I've created my Whop account";}
+    showModal(`<h2>Not connected yet</h2><p>Whop doesn't show an account on that email yet. Give it a minute after confirming your email, then try again. If it still doesn't work, check you signed up with the exact email shown above.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`);
+  }catch(e){
+    if(b){b.disabled=false;b.textContent="I've created my Whop account";}
+    showModal(`<h2>Couldn't check</h2><p>${esc(niceErr(e))}</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`);
+  }
 }
 function copyAff(l){try{navigator.clipboard.writeText(l);$('#affMsg').textContent='Copied ✓';}catch(e){$('#affMsg').textContent='Copy it by hand';}}
 
