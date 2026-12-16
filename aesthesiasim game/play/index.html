@@ -2691,13 +2691,22 @@ function paywallTick(g){if(!pwApplies())return;
   if(g.surgery&&g.surgP>=55)pwHard('Sarah needs you — complication in progress');}
 </script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}
+{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/","three-mesh-bvh":"/vendor/three-mesh-bvh/index.module.js"}}
+</script>
+<script>
+window.__3dBooted=false;
+setTimeout(function(){
+  if(window.__3dBooted) return;
+  var l=document.getElementById('load');
+  if(l) l.innerHTML='Couldn\'t load the operating room.<br><small>Check your connection and reload. If it keeps happening, tap below.</small><br><a href="/" style="color:#2dd4bf">Back to the menu</a>';
+},25000);
 </script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {computeBoundsTree,acceleratedRaycast} from 'three-mesh-bvh';
+window.__3dBooted=true;
 THREE.BufferGeometry.prototype.computeBoundsTree=computeBoundsTree;THREE.Mesh.prototype.raycast=acceleratedRaycast;
 {
 const q=id=>document.getElementById(id);

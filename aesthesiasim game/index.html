@@ -881,10 +881,16 @@ const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){retur
 function esc(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function loadSupabase(){
   if(window.supabase&&window.supabase.createClient){initSupabase();return;}
-  const sc=document.createElement('script');
-  sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-  sc.onload=initSupabase;sc.onerror=()=>{sb=null;updAcct();};
-  document.head.appendChild(sc);
+  // Served from this site first, so an outage or block at the CDN can't take the game down.
+  const SRC=['/vendor/supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'];
+  (function tryNext(i){
+    if(i>=SRC.length){sb=null;updAcct();return;}
+    const sc=document.createElement('script');
+    sc.src=SRC[i];
+    sc.onload=()=>{if(window.supabase&&window.supabase.createClient) initSupabase(); else tryNext(i+1);};
+    sc.onerror=()=>tryNext(i+1);
+    document.head.appendChild(sc);
+  })(0);
 }
 function initSupabase(){
   try{
