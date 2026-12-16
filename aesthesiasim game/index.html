@@ -384,6 +384,7 @@ html,body{background:#0b1b38}
     <button onclick="showHelp()">❓ How to play</button>
     <button id="sndBtn" onclick="toggleSound()">🔊  Sound: On</button>
     <button id="adminBtn" style="display:none" onclick="openAdmin()">🛠  Admin dashboard</button>
+    <button id="affBtn" style="display:none" onclick="openAff()">🤝  My affiliate earnings</button>
   </div>
 </div></div>
   <button id="supportFab" onclick="showSupport()" aria-label="Customer support" title="Customer support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
@@ -477,6 +478,12 @@ html,body{background:#0b1b38}
 <section id="admin" class="screen">
   <div class="hdr"><button class="back" onclick="show('home')">‹</button><h2>Admin dashboard</h2><button class="btn small" onclick="loadAdmin()">↻</button></div>
   <div class="scroll" id="adminBody"></div>
+</section>
+
+<!-- AFFILIATE -->
+<section id="affiliate" class="screen">
+  <div class="hdr"><button class="back" onclick="show('home')">‹</button><h2>My affiliate earnings</h2><button class="btn small" onclick="loadAff()">↻</button></div>
+  <div class="scroll" id="affBody" style="padding:0 14px 20px"></div>
 </section>
 
 <!-- STATS -->
@@ -908,6 +915,7 @@ async function setUser(u){
     if(!isPro()&&(proPendingRecent()||location.search.includes('paid'))) proChecking();
   }
   updAcct();
+  if(sbUser) claimRef();
   if($('#auth').classList.contains('active')&&authMode!=='newpass') show('home');
 }
 function myName(){return (sbProfile&&sbProfile.display_name)||(sbUser&&sbUser.email&&sbUser.email.split('@')[0])||'Player';}
@@ -916,6 +924,7 @@ function updAcct(){
   b.innerHTML=sbUser?`👤 <b>${esc(myName())}</b>${isPro()?' <span style="color:#f5d042">⭐ PRO</span>':''}`:(sb?'👤 Sign in to save scores':'👤 Offline · guest');
   const ub=$('#upgradeBtn');if(ub) ub.style.display=isPro()?'none':'block';
   $('#adminBtn').style.display=sbProfile&&sbProfile.is_admin?'block':'none';
+  const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&sbProfile.aff_code?'block':'none';
 }
 function acctClick(){if(!sb){showModal(`<h2>Playing offline</h2><p>Online accounts need an internet connection and the game running on aesthesiasim.com. You can still play as a guest — scores are saved on this device.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`);return;}
   if(sbUser) openAccount(); else openAuth('signin');}
@@ -1169,14 +1178,68 @@ async function promoToggle(id,on){const {error}=await sb.from('promos').update({
 async function promoDelete(id){if(!confirm('Delete this product from the banner?'))return;const {data:row}=await sb.from('promos').select('image_url').eq('id',id).maybeSingle();const {error}=await sb.from('promos').delete().eq('id',id);if(!error&&row)removePromoImage(row.image_url);if(error)alertErr(error);adminPromos();loadPromos();}
 function alertErr(e){showModal(`<h2>Couldn't save</h2><p>${esc(niceErr(e))}</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`)}
 
+/* ---- affiliates ---- */
+const REF_KEY='aff_ref';
+(function grabRef(){try{const c=new URLSearchParams(location.search).get('ref');if(c&&/^[a-z0-9]{2,20}$/i.test(c))localStorage.setItem(REF_KEY,c.toLowerCase());}catch(e){}})();
+async function claimRef(){
+  try{const c=localStorage.getItem(REF_KEY);if(!c||!sb||!sbUser)return;
+    const {data}=await sb.rpc('claim_referral',{p_code:c});
+    if(data&&(data.ok||data.why==='already referred'||data.why==='bad code'))localStorage.removeItem(REF_KEY);
+  }catch(e){}
+}
+const money=c=>'$'+((c||0)/100).toFixed(2);
+function openAff(){show('affiliate');loadAff();}
+async function loadAff(){
+  const body=$('#affBody');body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">Loading…</p>';
+  try{
+    const {data,error}=await sb.rpc('my_affiliate');if(error)throw error;
+    if(!data||!data.affiliate){body.innerHTML='<div class="card"><p class="muted">This account is not an affiliate yet.</p></div>';return;}
+    const link='https://www.aesthesiasim.com/?ref='+data.code;
+    body.innerHTML=`
+    <div class="card"><h3>Your link</h3>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 8px">Share this link. Anyone who creates an account from it is yours, and you earn ${Math.round(data.rate*100)}% of what they pay — their first payment and every renewal.</p>
+      <div style="font-family:var(--mono);font-size:13px;word-break:break-all;background:rgba(0,0,0,.05);border-radius:10px;padding:10px">${esc(link)}</div>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" onclick="copyAff('${esc(link)}')">Copy link</button><span id="affMsg" class="muted" style="font-size:12.5px"></span></div></div>
+    <div class="card"><h3>Earnings</h3><div class="statGrid">
+      <div>Earned<b>${money(data.earned_cents)}</b></div>
+      <div>Unpaid<b>${money(data.unpaid_cents)}</b></div>
+      <div>Paid out<b>${money(data.paid_cents)}</b></div>
+      <div>Sales<b>${data.sales||0}</b></div>
+      <div>Sign-ups<b>${data.signups||0}</b></div></div></div>
+    <div class="card"><h3>Recent sales</h3><table class="tbl"><tr><th>Date</th><th>Plan</th><th>You earn</th><th>Status</th></tr>
+      ${(data.recent||[]).map(r=>`<tr><td>${new Date(r.when).toLocaleDateString()}</td><td>${esc(r.plan||'Pro')}</td><td class="n">${money(r.commission_cents)}</td><td>${r.status==='paid'?'✅ Paid':'⏳ Pending'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No sales yet</td></tr>'}
+    </table></div><div style="height:16px"></div>`;
+  }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(niceErr(e))}</p></div>`;}
+}
+function copyAff(l){try{navigator.clipboard.writeText(l);$('#affMsg').textContent='Copied ✓';}catch(e){$('#affMsg').textContent='Copy it by hand';}}
+
 /* ---- admin ---- */
 function openAdmin(){show('admin');loadAdmin();}
+function affOf(af,id){return (af||[]).find(a=>a.id===id);}
 function caseName(id){const e=typeof EXAMS!=='undefined'&&EXAMS.find(x=>x.id===id);if(e)return '🩺 '+e.name+' · CVS exam';const ib=intubName(id);if(ib)return '🫁 '+ib+' · Intubation';const c=CASES.find(x=>x.id===id);if(c)return c.name+' · '+c.proc.split('—')[0].trim();return NEW_CASE_NAMES[id]||id;}
 const NEW_CASE_NAMES={oliver:'Oliver · Return to theatre (bleeding tonsil)',robert:'Robert · Right hemicolectomy',lucas:'Lucas · Burn excision and skin grafting'};
 function planCell(p){
   const active=p.plan==='lifetime'||(p.plan==='pro'&&(!p.pro_until||new Date(p.pro_until)>new Date()));
   const lbl=p.plan==='lifetime'?'⭐ Lifetime':active?`⭐ Pro${p.pro_until?'<br><small class="muted">to '+new Date(p.pro_until).toLocaleDateString()+'</small>':''}`:'Free';
   return `${lbl}<br>${active?`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','free')">Revoke</button>`:`<button class="btn small" style="padding:3px 7px;margin-top:3px" onclick="adminSetPlan('${p.id}','lifetime')">Grant</button>`}`;
+}
+async function adminMakeAff(id,on,name){
+  if(on&&!confirm('Make '+(name||'this player')+' an affiliate?\n\nThey get their own link and earn 30% of every payment from the people they bring.'))return;
+  if(!on&&!confirm('Stop '+(name||'this player')+' being an affiliate?\n\nTheir link stops working. What they already earned is kept.'))return;
+  try{const {error}=await sb.rpc('admin_set_affiliate',{p_user:id,p_on:on,p_rate:null,p_code:null});if(error)throw error;loadAdmin();}
+  catch(e){alertErr(e);}
+}
+async function adminPayAff(id,name,cents){
+  if(!confirm('Mark '+money(cents)+' as paid to '+(name||'this affiliate')+'?\n\nDo this after you have actually sent the money.'))return;
+  try{const {error}=await sb.rpc('admin_pay_affiliate',{p_user:id});if(error)throw error;loadAdmin();}
+  catch(e){alertErr(e);}
+}
+async function adminAffRate(id,name){
+  const v=prompt('Commission for '+(name||'this affiliate')+', in percent:','30');
+  if(v===null)return;const r=parseFloat(v);
+  if(!(r>=0&&r<=90)){alert('Enter a number between 0 and 90.');return;}
+  try{const {error}=await sb.rpc('admin_set_affiliate',{p_user:id,p_on:true,p_rate:r/100,p_code:null});if(error)throw error;loadAdmin();}
+  catch(e){alertErr(e);}
 }
 async function adminSetPlan(id,plan){
   try{const {error}=await sb.rpc('admin_set_plan',{p_user:id,p_plan:plan,p_until:null});if(error) throw error;loadAdmin();}
@@ -1185,7 +1248,7 @@ async function adminSetPlan(id,plan){
 async function loadAdmin(){
   const body=$('#adminBody');body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">Loading…</p>';
   try{
-    const [{data:o,error:e1},{data:pl,error:e2},{data:pc}]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_players',{p_limit:300}),sb.rpc('admin_pro_count')]);
+    const [{data:o,error:e1},{data:pl,error:e2},{data:pc},{data:af}]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_players',{p_limit:300}),sb.rpc('admin_pro_count'),sb.rpc('admin_affiliates')]);
     if(o) o.pro_users=pc??0;
     if(e1||e2) throw (e1||e2);
     const tile=(l,v)=>`<div>${l}<b>${v??0}</b></div>`;
@@ -1202,7 +1265,10 @@ async function loadAdmin(){
     <div class="card"><h3>Cases</h3><table class="tbl"><tr><th>Case</th><th>Plays</th><th>Deaths</th><th>Avg</th><th>Best</th></tr>${(o.by_case||[]).map(c=>`<tr><td>${esc(caseName(c.case_id))}</td><td class="n">${c.plays}</td><td class="n" style="color:#ff9d9d">${c.deaths} <small class="muted">(${Math.round(c.deaths/c.plays*100)}%)</small></td><td class="n">${c.avg_score}</td><td class="n">${c.best_score}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No games yet</td></tr>'}</table></div>
     <div class="card"><h3>By difficulty</h3><table class="tbl"><tr><th>Level</th><th>Plays</th><th>Survival</th><th>Avg score</th></tr>${(o.by_difficulty||[]).map(d=>`<tr><td>${esc(DIFF[d.difficulty]?DIFF[d.difficulty].name:d.difficulty)}</td><td class="n">${d.plays}</td><td class="n">${d.survival_rate}%</td><td class="n">${d.avg_score}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Most common mistakes</h3>${(o.top_mistakes||[]).map(m=>`<div style="font-size:13px;margin-top:8px;display:flex;justify-content:space-between"><span>${esc(m.mistake.replace(/_/g,' '))}</span><b style="font-family:var(--mono)">${m.n}</b></div><div class="bar" style="width:${m.n/maxM*100}%"></div>`).join('')||'<p class="muted">None yet</p>'}</div>
-    <div class="card"><h3>Players (${(pl||[]).length})</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Player</th><th>Plan</th><th>Role</th><th>Games</th><th>Survived</th><th>Best</th><th>Last played</th><th>Joined</th></tr>${(pl||[]).map(p=>`<tr><td>${esc(p.display_name||'—')}<br><small class="muted">${esc(p.email||'')}</small>${p.country?`<br><small class="muted">${esc(p.country)}</small>`:''}</td><td style="white-space:nowrap">${planCell(p)}</td><td>${esc(p.role||'—')}</td><td class="n">${p.games}</td><td class="n">${p.survived}</td><td class="n">${p.best_score??'—'}</td><td>${p.last_game?new Date(p.last_game).toLocaleDateString():'—'}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h3>Affiliates</h3><p class="muted" style="font-size:12.5px;margin:4px 0 6px">Turn a player into an affiliate from the Players list below. They then see a "My affiliate earnings" button on the main menu with their link and what they are owed.</p>
+      ${(af||[]).length?`<div style="overflow-x:auto"><table class="tbl"><tr><th>Affiliate</th><th>Link code</th><th>Rate</th><th>Sign-ups</th><th>Sales</th><th>Earned</th><th>Unpaid</th><th></th></tr>${af.map(a=>`<tr><td>${esc(a.display_name||'—')}<br><small class="muted">${esc(a.email||'')}</small></td><td><span style="font-family:var(--mono)">?ref=${esc(a.aff_code)}</span></td><td class="n"><button class="btn small" style="padding:3px 7px" onclick="adminAffRate('${a.id}','${esc((a.display_name||'').replace(/'/g,''))}')">${Math.round(a.aff_rate*100)}%</button></td><td class="n">${a.signups}</td><td class="n">${a.sales}</td><td class="n">${money(a.earned_cents)}</td><td class="n"><b>${money(a.unpaid_cents)}</b></td><td style="white-space:nowrap">${a.unpaid_cents>0?`<button class="btn small" style="padding:3px 7px" onclick="adminPayAff('${a.id}','${esc((a.display_name||'').replace(/'/g,''))}',${a.unpaid_cents})">Mark paid</button>`:''}<button class="btn small" style="padding:3px 7px;margin-left:4px" onclick="adminMakeAff('${a.id}',false,'${esc((a.display_name||'').replace(/'/g,''))}')">Remove</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No affiliates yet.</p>'}
+    </div>
+    <div class="card"><h3>Players (${(pl||[]).length})</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Player</th><th>Plan</th><th>Role</th><th>Games</th><th>Survived</th><th>Best</th><th>Last played</th><th>Joined</th><th>Affiliate</th></tr>${(pl||[]).map(p=>`<tr><td>${esc(p.display_name||'—')}<br><small class="muted">${esc(p.email||'')}</small>${p.country?`<br><small class="muted">${esc(p.country)}</small>`:''}</td><td style="white-space:nowrap">${planCell(p)}</td><td>${esc(p.role||'—')}</td><td class="n">${p.games}</td><td class="n">${p.survived}</td><td class="n">${p.best_score??'—'}</td><td>${p.last_game?new Date(p.last_game).toLocaleDateString():'—'}</td><td>${new Date(p.created_at).toLocaleDateString()}</td><td style="white-space:nowrap">${affOf(af,p.id)?`<small class="muted" style="font-family:var(--mono)">?ref=${esc(affOf(af,p.id).aff_code)}</small>`:`<button class="btn small" style="padding:3px 7px" onclick="adminMakeAff('${p.id}',true,'${esc((p.display_name||'').replace(/'/g,''))}')">Make affiliate</button>`}</td></tr>`).join('')}</table></div></div>
     <div style="height:16px"></div>`;
     adminPromos();
   }catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(/Not authorised/i.test(e.message||'')?'This account is not an admin.':niceErr(e))}</p></div>`;}
