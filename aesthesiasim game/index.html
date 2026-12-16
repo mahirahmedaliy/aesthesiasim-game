@@ -862,7 +862,7 @@ function proUnlocked(){
   updAcct();
   if($('#cases').classList.contains('active'))openCases();
   if($('#excases').classList.contains('active'))openExams();
-  showModal(`<h2>🎉 Pro unlocked!</h2><p>Thanks for supporting AesthesiaSim. Every case and every exam is now open on <b>${esc(sbUser.email)}</b>.</p><div class="row"><button class="btn primary" onclick="hideModal();openCases()">Play a Pro case</button></div>`);
+  showModal(`<h2>🎉 Pro unlocked!</h2><p>Thanks for supporting AesthesiaSim. Every case and every exam is now open on <b>${esc(sbUser.email)}</b>.</p><div class="row"><button class="btn primary" onclick="hideModal();openPlay()">Play a Pro case</button></div>`);
 }
 function subPro(){
   if(!sb) return;
