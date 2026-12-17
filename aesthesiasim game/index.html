@@ -280,13 +280,13 @@ html,body{background:#0b1b38}
 .mgrid button{background:#fff;border:0;border-radius:12px;padding:12px 10px;font-size:13.5px;font-weight:700;color:#0f2547;text-align:left;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 #home #supportFab{background:#0a1a36;border:0;color:#3ee07a}
 #home{text-align:left;justify-content:flex-start;align-items:stretch;padding:0}
-#auth,#board,#admin,#stats{background:#cfe3f5;color:#0f2547;--bg:#cfe3f5;--panel:#fff;--panel2:#f1f6fb;--panel3:#e7eff8;--line:#d5e2ef;--text:#0f2547;--muted:#5a6b84;--teal:#1e7f6a;--yellow:#a87400}
-#auth .hdr,#board .hdr,#admin .hdr,#stats .hdr{background:#cfe3f5;border-bottom:0}
-#auth .back,#board .back,#admin .back,#stats .back{color:#34496a}
-#auth .card,#board .card,#admin .card,#stats .card{border:0;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+#auth,#board,#admin,#stats,#progress,#affiliate{background:#cfe3f5;color:#0f2547;--bg:#cfe3f5;--panel:#fff;--panel2:#f1f6fb;--panel3:#e7eff8;--line:#d5e2ef;--text:#0f2547;--muted:#5a6b84;--teal:#1e7f6a;--yellow:#a87400}
+#auth .hdr,#board .hdr,#admin .hdr,#stats .hdr,#progress .hdr,#affiliate .hdr{background:#cfe3f5;border-bottom:0}
+#auth .back,#board .back,#admin .back,#stats .back,#progress .back,#affiliate .back{color:#34496a}
+#auth .card,#board .card,#admin .card,#stats .card,#progress .card,#affiliate .card{border:0;box-shadow:0 1px 0 rgba(0,0,0,.05)}
 #auth select,#board select,#admin select,#stats select,#auth input,#admin input{background:#fff;color:#0f2547;border:1px solid #d5e2ef}
-#auth .btn,#board .btn,#admin .btn,#stats .btn{background:#fff;border:1px solid #d5e2ef;color:#0f2547}
-#auth .btn.primary,#board .btn.primary,#admin .btn.primary,#stats .btn.primary{background:#0f2547;border-color:#0f2547;color:#fff}
+#auth .btn,#board .btn,#admin .btn,#stats .btn,#progress .btn,#affiliate .btn{background:#fff;border:1px solid #d5e2ef;color:#0f2547}
+#auth .btn.primary,#board .btn.primary,#admin .btn.primary,#stats .btn.primary,#progress .btn.primary,#affiliate .btn.primary{background:#0f2547;border-color:#0f2547;color:#fff}
 #board .seg,#stats .seg,#admin .seg{background:#b6cbe2;border:0}
 #board .seg button.on,#stats .seg button.on,#admin .seg button.on{background:#fff;color:#0f2547;box-shadow:0 1px 2px rgba(0,0,0,.1)}
 #board .lbRow{border-bottom-color:#e3ebf3}
@@ -369,6 +369,7 @@ html,body{background:#0b1b38}
     <button data-d="consultant">Consultant</button>
   </div>
   <div class="diffInfo" id="diffInfo"></div>
+  <div id="weekSpot" style="display:none;margin-top:10px"></div>
   <div class="mh2">Play</div>
     <button class="mcard" onclick="openPlay()"><i style="background:#3f7cc0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><h3>Anaesthesia cases</h3><div class="sub">Pre-op to recovery · live monitor &amp; machine</div></div><span class="chev">›</span></button>
     <button class="mcard drill" onclick="openPlay('drills')"><i style="background:#c0563f"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></i><div><h3>Crisis drills</h3><div class="sub">Jump straight into an emergency</div></div><span class="chev">›</span></button>
@@ -380,6 +381,7 @@ html,body{background:#0b1b38}
   <div class="mh2">More</div>
   <div class="mgrid">
     <button onclick="openBoard()">🏆 Leaderboard</button>
+    <button onclick="openProgress()">📈 My progress</button>
     <button onclick="openStats()">📊 My stats</button>
     <button onclick="showHelp()">❓ How to play</button>
     <button id="sndBtn" onclick="toggleSound()">🔊  Sound: On</button>
@@ -490,6 +492,12 @@ html,body{background:#0b1b38}
 <section id="stats" class="screen">
   <div class="hdr"><button class="back" onclick="show('home')">‹</button><h2>Stats & high scores</h2></div>
   <div class="scroll" id="statsBody"></div>
+</section>
+
+<!-- PROGRESS -->
+<section id="progress" class="screen">
+  <div class="hdr"><button class="back" onclick="show('home')">‹</button><h2>My progress</h2><button class="btn small" onclick="openProgress()">↻</button></div>
+  <div class="scroll" id="progBody" style="padding:0 14px 20px"></div>
 </section>
 
 <!-- EXAM CASE LIST -->
@@ -931,6 +939,7 @@ function updAcct(){
   const ub=$('#upgradeBtn');if(ub) ub.style.display=isPro()?'none':'block';
   $('#adminBtn').style.display=sbProfile&&sbProfile.is_admin?'block':'none';
   const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&(sbProfile.aff_code||sbProfile.whop_aff_id)?'block':'none';
+  try{renderWeekSpot()}catch(e){}
 }
 function acctClick(){if(!sb){showModal(`<h2>Playing offline</h2><p>Online accounts need an internet connection and the game running on aesthesiasim.com. You can still play as a guest — scores are saved on this device.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`);return;}
   if(sbUser) openAccount(); else openAuth('signin');}
@@ -1041,7 +1050,7 @@ function mistakeCodes(bad){const out=[];bad.forEach(b=>{const t=String(b).replac
 function strip(t){return String(t).replace(/<[^>]+>/g,'');}
 async function saveGameOnline(rec){
   if(!sb||!sbUser){queuePending(rec,false);return 'guest';}
-  try{const {error}=await sb.from('sim_games').insert(rec);if(error) throw error;return 'ok';}
+  try{const {error}=await sb.from('sim_games').insert(rec);if(error) throw error;PROG_CACHE=null;try{renderWeekSpot()}catch(_){}return 'ok';}
   catch(e){queuePending(rec,true);return 'queued';}
 }
 function queuePending(rec,always){ // keep unsaved games so they upload after sign-in / reconnect
@@ -1062,7 +1071,7 @@ function openPlay(sec){
   let ov=document.getElementById('playOv');
   if(!ov){ov=document.createElement('div');ov.id='playOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#efe9df;display:none';document.body.appendChild(ov);}
   sec=sec||'';if(playFrame&&playFrame._sec!==sec){playFrame.remove();playFrame=null;}
-  if(!playFrame){playFrame=document.createElement('iframe');playFrame._sec=sec;playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay; fullscreen; screen-wake-lock');playFrame.setAttribute('allowfullscreen','');
+  if(!playFrame){playFrame=document.createElement('iframe');playFrame._sec=sec;playFrame.title='AesthesiaSim';playFrame.setAttribute('allow','autoplay; fullscreen; screen-wake-lock; web-share; clipboard-write');playFrame.setAttribute('allowfullscreen','');
     playFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';playFrame.src=(sec==='exam'?'/play-classic/':'/play/')+(sec?'#'+sec:'');ov.appendChild(playFrame);}
 
   ov.style.display='block';document.body.style.overflow='hidden';
@@ -1183,6 +1192,94 @@ function removePromoImage(url){const m=/\/storage\/v1\/object\/public\/promos\/(
 async function promoToggle(id,on){const {error}=await sb.from('promos').update({active:on}).eq('id',id);if(error)alertErr(error);adminPromos();loadPromos();}
 async function promoDelete(id){if(!confirm('Delete this product from the banner?'))return;const {data:row}=await sb.from('promos').select('image_url').eq('id',id).maybeSingle();const {error}=await sb.from('promos').delete().eq('id',id);if(!error&&row)removePromoImage(row.image_url);if(error)alertErr(error);adminPromos();loadPromos();}
 function alertErr(e){showModal(`<h2>Couldn't save</h2><p>${esc(niceErr(e))}</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`)}
+
+/* ---- Progress page + My week in review (Pro) ---- */
+var PROG_CACHE=null;
+async function progFetch(force){
+  if(!sb||!sbUser) return [];
+  if(PROG_CACHE&&!force&&Date.now()-PROG_CACHE.at<60000) return PROG_CACHE.rows;
+  const {data,error}=await sb.from('sim_games')
+    .select('case_id,case_name,score,survived,grade,difficulty,min_spo2,duration_s,exam_correct,exam_total,bad,created_at')
+    .eq('user_id',sbUser.id).order('created_at',{ascending:false}).limit(600);
+  if(error) throw error;
+  PROG_CACHE={at:Date.now(),rows:data||[]};return PROG_CACHE.rows;
+}
+function weekStart(d){const x=new Date(d);x.setHours(0,0,0,0);const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return x;} // Monday 00:00
+function dayKey(d){const x=new Date(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
+function progStreak(rows){
+  const days=new Set(rows.map(r=>dayKey(r.created_at)));let n=0;const d=new Date();
+  if(!days.has(dayKey(d))) d.setDate(d.getDate()-1); // today not played yet: count from yesterday
+  while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+function progWeek(rows){
+  const ws=weekStart(new Date()),lws=new Date(ws);lws.setDate(lws.getDate()-7);
+  const tw=rows.filter(r=>new Date(r.created_at)>=ws),lw=rows.filter(r=>{const t=new Date(r.created_at);return t>=lws&&t<ws});
+  const avg=a=>a.length?Math.round(a.reduce((s,r)=>s+(r.score||0),0)/a.length):0;
+  const best=tw.reduce((b,r)=>!b||(r.score||0)>(b.score||0)?r:b,null);
+  // personal bests set this week (score beat everything before it on that case)
+  let pbs=0;const byCase={};rows.slice().reverse().forEach(r=>{const k=r.case_id;const prev=byCase[k]||0;if((r.score||0)>prev){if(new Date(r.created_at)>=ws&&prev>0)pbs++;byCase[k]=r.score||0;}});
+  const slips={};tw.forEach(r=>(r.bad||[]).forEach(t=>{const k=String(t).slice(0,90);slips[k]=(slips[k]||0)+1}));
+  const topSlip=Object.entries(slips).sort((a,b)=>b[1]-a[1])[0];
+  const ex=tw.filter(r=>r.exam_total);const exC=ex.reduce((s,r)=>s+r.exam_correct,0),exT=ex.reduce((s,r)=>s+r.exam_total,0);
+  return {n:tw.length,survived:tw.filter(r=>r.survived).length,avg:avg(tw),lastAvg:avg(lw),lastN:lw.length,best,pbs,topSlip:topSlip?topSlip[0]:null,
+          exam:exT?Math.round(100*exC/exT):null,cases:new Set(tw.map(r=>r.case_id)).size,mins:Math.round(tw.reduce((s,r)=>s+(r.duration_s||0),0)/60)};
+}
+function weekCardHTML(w,compact){
+  if(!w.n) return `<div style="font-size:13.5px;color:var(--muted)">No cases yet this week. Play one to start your week.</div>`;
+  const delta=w.lastN?Math.round(100*(w.avg-w.lastAvg)/Math.max(1,w.lastAvg)):null;
+  const arrow=delta==null?'':delta>=0?`<span style="color:#1e9e5a;font-weight:800">▲ ${delta}%</span>`:`<span style="color:#b3141c;font-weight:800">▼ ${Math.abs(delta)}%</span>`;
+  const line=`<b>${w.n}</b> case${w.n>1?'s':''} · <b>${w.survived}</b> survived · avg <b>${w.avg}</b> ${arrow}`;
+  if(compact) return `<div style="font-size:13.5px">${line}</div>${w.best?`<div style="font-size:12.5px;color:var(--muted);margin-top:3px">Best: ${w.best.score} on ${esc(String(w.best.case_name||w.best.case_id).split(' (')[0])}${w.pbs?` · ${w.pbs} new personal best${w.pbs>1?'s':''} 🎉`:''}</div>`:''}`;
+  return `<div class="statGrid">
+     <div>Cases<b>${w.n}</b></div><div>Survived<b>${w.survived}/${w.n}</b></div><div>Average<b>${w.avg}</b></div>
+     <div>vs last week<b style="font-size:18px">${delta==null?'—':(delta>=0?'▲ ':'▼ ')+Math.abs(delta)+'%'}</b></div>
+     <div>Time in theatre<b>${w.mins} min</b></div><div>Exam mode<b>${w.exam==null?'—':w.exam+'%'}</b></div></div>
+   ${w.best?`<p style="font-size:13.5px;margin:10px 0 0">🏆 Best case: <b>${w.best.score}</b> on ${esc(String(w.best.case_name||w.best.case_id))}${w.pbs?` · <b>${w.pbs}</b> new personal best${w.pbs>1?'s':''} 🎉`:''}</p>`:''}
+   ${w.topSlip?`<p style="font-size:13.5px;margin:8px 0 0">🔁 Work on this: <span style="color:var(--muted)">${esc(w.topSlip)}</span></p>`:''}`;
+}
+function sparkSVG(vals){
+  if(vals.length<2) return '';
+  const W=320,H=70,mx=Math.max(...vals,1),step=W/(vals.length-1);
+  const pts=vals.map((v,i)=>`${(i*step).toFixed(1)},${(H-6-(v/mx)*(H-14)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:80px;display:block"><polyline points="${pts}" fill="none" stroke="#1e7f6a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${vals.map((v,i)=>`<circle cx="${(i*step).toFixed(1)}" cy="${(H-6-(v/mx)*(H-14)).toFixed(1)}" r="3.2" fill="#1e7f6a"/>`).join('')}</svg>`;
+}
+function proLockedCard(title,blurb){
+  return `<div class="card" style="text-align:center"><div style="font-size:34px">🔒</div><h3 style="margin:6px 0">${title}</h3><p class="muted" style="font-size:13.5px;margin:4px 0 12px">${blurb}</p><button class="btn primary" style="width:100%" onclick="showUpgrade()">⭐ Unlock with Pro</button></div>`;
+}
+async function openProgress(){
+  show('progress');const body=$('#progBody');
+  if(!isPro()){body.innerHTML=proLockedCard('My progress','See every case you\'ve played, your score trend, your streak, the mistakes you keep making and your weekly review — across all your devices.');return;}
+  if(!sbUser){body.innerHTML=`<div class="card"><p class="muted">Sign in to see your progress.</p></div>`;return;}
+  body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">Loading…</p>';
+  let rows;try{rows=await progFetch(true)}catch(e){body.innerHTML=`<div class="card"><p class="authMsg err">${esc(niceErr(e))}</p></div>`;return;}
+  if(!rows.length){body.innerHTML=`<div class="card"><h3>No cases yet</h3><p class="muted">Finish a case and your progress appears here.</p></div>`;return;}
+  const n=rows.length,surv=rows.filter(r=>r.survived).length,avg=Math.round(rows.reduce((s,r)=>s+(r.score||0),0)/n),best=Math.max(...rows.map(r=>r.score||0));
+  const ex=rows.filter(r=>r.exam_total),exPct=ex.length?Math.round(100*ex.reduce((s,r)=>s+r.exam_correct,0)/ex.reduce((s,r)=>s+r.exam_total,0)):null;
+  const streak=progStreak(rows),w=progWeek(rows);
+  const trend=rows.slice(0,20).reverse().map(r=>r.score||0);
+  const byCase={};rows.forEach(r=>{const k=r.case_id;const c=byCase[k]||(byCase[k]={name:String(r.case_name||k),n:0,best:0,surv:0,last:r.created_at});c.n++;c.best=Math.max(c.best,r.score||0);if(r.survived)c.surv++;});
+  const slips={};rows.slice(0,40).forEach(r=>(r.bad||[]).forEach(t=>{const k=String(t).slice(0,110);slips[k]=(slips[k]||0)+1}));
+  const top=Object.entries(slips).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  body.innerHTML=`
+   <div class="card"><h3>📅 My week in review</h3>${weekCardHTML(w,false)}</div>
+   <div class="card"><div class="statGrid">
+     <div>Cases played<b>${n}</b></div><div>Survival<b>${Math.round(100*surv/n)}%</b></div><div>Average score<b>${avg}</b></div>
+     <div>Best score<b>${best}</b></div><div>Day streak<b>${streak}${streak>=3?' 🔥':''}</b></div><div>Exam mode<b>${exPct==null?'—':exPct+'%'}</b></div></div></div>
+   ${trend.length>1?`<div class="card"><h3>Score trend <small class="muted" style="font-weight:500">· last ${trend.length} cases</small></h3>${sparkSVG(trend)}</div>`:''}
+   ${top.length?`<div class="card"><h3>Mistakes you keep making</h3><ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5">${top.map(([t,c])=>`<li>${esc(t)} <span class="muted">· ${c}×</span></li>`).join('')}</ul></div>`:''}
+   <div class="card"><h3>Every case</h3>${Object.values(byCase).sort((a,b)=>b.n-a.n).map(c=>`<div class="ctrlRow"><div class="lbl">${esc(c.name.split(' (')[0])}<small>${c.n} played · ${Math.round(100*c.surv/c.n)}% survived · last ${new Date(c.last).toLocaleDateString()}</small></div><div style="font-family:var(--mono);font-size:15px;font-weight:700">${c.best}</div></div>`).join('')}</div>
+   <div style="height:16px"></div>`;
+}
+async function renderWeekSpot(){
+  const el=$('#weekSpot');if(!el)return;
+  if(!sbUser){el.style.display='none';return;}
+  el.style.display='block';
+  if(!isPro()){el.innerHTML=`<button class="mcard" onclick="showUpgrade()" style="width:100%"><i style="background:#1e7f6a"></i><div style="text-align:left"><h3>📅 My week in review <span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">PRO</span></h3><div class="sub">Your cases, best score, streak and weak spots this week</div></div><span class="chev">›</span></button>`;return;}
+  try{const rows=await progFetch(false);const w=progWeek(rows);const s=progStreak(rows);
+    el.innerHTML=`<button class="mcard" onclick="openProgress()" style="width:100%;align-items:flex-start"><i style="background:#1e7f6a"></i><div style="text-align:left;flex:1"><h3>📅 My week ${s>=2?`<span style="font-size:12px;color:#c05a00;font-weight:800">· ${s}-day streak 🔥</span>`:''}</h3>${weekCardHTML(w,true)}</div><span class="chev">›</span></button>`;
+  }catch(e){el.style.display='none';}
+}
 
 /* ---- affiliates ---- */
 const REF_KEY='aff_ref';
