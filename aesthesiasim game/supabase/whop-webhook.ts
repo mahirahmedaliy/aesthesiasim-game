@@ -8,7 +8,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SECRET = Deno.env.get("WHOP_WEBHOOK_SECRET") ?? "";
 const LIFETIME_PLAN = Deno.env.get("WHOP_LIFETIME_PLAN_ID") ?? "";
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+const LIFETIME_ID = LIFETIME_PLAN || "plan_h9OEo63QFsu0d";
+const MONTHLY_ID = "plan_lvmRqqocbE1Co";
+const PRODUCT_ID = "prod_OqfsSXhHdSsQZ"; // AesthesiaSim Pro — other Whop products must not touch Pro
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE" + "_KEY")!, {
   auth: { persistSession: false },
 });
 
@@ -90,14 +93,19 @@ Deno.serve(async (req) => {
     if (data) userId = data.id;
   }
 
-  const grant = ["membership.activated", "payment.succeeded", "membership.went_valid"].includes(type) ||
-    (type === "membership.updated" && ["active", "trialing"].includes(status ?? ""));
-  const revoke = ["membership.deactivated", "membership.went_invalid", "refund.created"].includes(type) ||
-    (type === "membership.updated" && ["canceled", "expired", "completed"].includes(status ?? ""));
+  // events for other products on the same Whop account (ECG lab, pharmacy sim, courses…) never touch AesthesiaSim Pro
+  const productId: string | undefined = pick(d, ["product_id", "product.id", "membership.product_id"]);
+  const otherProduct = !!productId && productId !== PRODUCT_ID;
+  const grant = !otherProduct && (["membership.activated", "payment.succeeded", "membership.went_valid"].includes(type) ||
+    (type === "membership.updated" && ["active", "trialing"].includes(status ?? "")));
+  const revoke = !otherProduct && (["membership.deactivated", "membership.went_invalid", "refund.created"].includes(type) ||
+    (type === "membership.updated" && ["canceled", "expired", "completed"].includes(status ?? "")));
 
-  let note = "ignored";
+  let note = otherProduct ? `other product (${productId}) — Pro untouched` : "ignored";
   if (userId && grant) {
-    const lifetime = (LIFETIME_PLAN && planId === LIFETIME_PLAN) || (!periodEnd && type !== "payment.succeeded");
+    // go by what was actually bought; a missing renewal date is NOT proof of lifetime
+    const reason = pick(d, ["billing_reason"]);
+    const lifetime = planId === LIFETIME_ID || (planId !== MONTHLY_ID && !planId && reason === "one_time");
     const until = lifetime ? null : (periodEnd ? new Date(periodEnd).toISOString() : new Date(Date.now() + 35 * 864e5).toISOString());
     const upd: Record<string, unknown> = { plan: lifetime ? "lifetime" : "pro", pro_until: until };
     if (membershipId?.startsWith?.("mem_")) upd.whop_membership_id = membershipId;
@@ -118,7 +126,7 @@ Deno.serve(async (req) => {
   // ---- affiliate commission (never let this break the Pro grant) ----
   try {
     const paymentId: string | undefined = pick(d, ["id", "payment_id"]);
-    if (userId && type === "payment.succeeded" && paymentId) {
+    if (userId && type === "payment.succeeded" && paymentId && !otherProduct) {
       const sub = pick(d, ["subtotal.amount"]);
       const subCur = (pick(d, ["subtotal.currency"]) ?? "usd").toLowerCase();
       const usdTotal = pick(d, ["usd_total.amount"]);
@@ -127,7 +135,7 @@ Deno.serve(async (req) => {
       if (sub != null && subCur === "usd") cents = Math.round(parseFloat(String(sub)) * 100);
       else if (usdTotal != null) cents = Math.round((parseFloat(String(usdTotal)) - parseFloat(String(tax ?? 0))) * 100);
       const reason = pick(d, ["billing_reason"]);
-      const planName = (LIFETIME_PLAN && planId === LIFETIME_PLAN) || reason === "one_time" ? "lifetime" : "monthly";
+      const planName = planId === LIFETIME_ID || (!planId && reason === "one_time") ? "lifetime" : "monthly";
       if (cents > 0) {
         const { data: r } = await db.rpc("record_referral_sale", {
           p_buyer: userId, p_payment: paymentId, p_plan: planName, p_amount_cents: cents });
