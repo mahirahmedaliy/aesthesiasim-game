@@ -1704,7 +1704,7 @@ function updatePhase(){
   if(p===2&&(secured&&g.capno&&g.etco2>15||g.surgery)){p=3;if(secured&&g.capno&&g.etco2>15&&!g.flags.capConfirmed){g.flags.capConfirmed=true;addLog('Tube position confirmed — EtCO₂ trace ✓','good');}}
   if(p===3&&g.surgP>=100) p=4;
   if(p===4&&!secured&&g.depth<0.35&&g.spo2d>90&&g.par<0.15&&g.lsp<0.1){p=5;}
-  if(p!==g.phase){g.phase=p;renderPhaseDots();addLog('Phase: '+PHASES[p],'info');
+  if(p!==g.phase){g.phase=p;renderPhaseDots();addLog('Phase: '+PHASES[p],'info');try{if(g._examFor!==g){g._examFor=g;examReset();}examHook(p)}catch(e){}
     if(p===5){g.pacuT=g.t;say('Patient awake in recovery (PACU) — check pain, then hand over','good');}}
 }
 function objectiveText(){
@@ -1832,7 +1832,7 @@ function endCase(died){
   const grade=died?'✝':pct>0.85?'S':pct>0.72?'A':pct>0.58?'B':pct>0.42?'C':'D';
   UI.debrief({died,s,grade,good,bad,max});
   if(!DR)try{const st=t=>String(t).replace(/<[^>]+>/g,'');saveGameOnline({case_id:C.id,case_name:C.name,difficulty:diff,score:Math.max(0,Math.min(5000,Math.round(s))),grade,survived:!died,duration_s:Math.round(g.t),
-    min_spo2:Math.round(Math.min(...g.series.map(x=>x[1]),100)),min_map:Math.round(Math.min(...g.series.map(x=>x[2]),200)),resilience:Math.round(g.res),hints_used:(g.sc&&g.sc.hints)||0,
+    min_spo2:Math.round(Math.min(...g.series.map(x=>x[1]),100)),min_map:Math.round(Math.min(...g.series.map(x=>x[2]),200)),resilience:Math.round(g.res),hints_used:(g.sc&&g.sc.hints)||0,exam_correct:(typeof EXAM!=='undefined'&&EXAM.total)?EXAM.correct:null,exam_total:(typeof EXAM!=='undefined'&&EXAM.total)?EXAM.total:null,
     events:[...(g.firedEvents||[])],mistakes:(window.AS_PARENT&&AS_PARENT.mistakeCodes)?AS_PARENT.mistakeCodes(bad):[],good:good.map(st),bad:bad.map(st)});}catch(e){}
   if(died){say('The patient has died.','crit');}
 }
@@ -2689,6 +2689,157 @@ function paywallTick(g){if(!pwApplies())return;
   if(!g.flags.pwBP&&g.map<65&&g.t>g.inductedAt+3){g.flags.pwBP=true;pwComplication('Sarah\'s blood pressure is dropping!',g);}
   if(!g.flags.pwO2&&g.spo2d<90){g.flags.pwO2=true;pwComplication('Sarah\'s oxygen is falling!',g);}
   if(g.surgery&&g.surgP>=55)pwHard('Sarah needs you — complication in progress');}
+/* ===== Exam mode: case-related MCQs that pause the case (1 = induction, 3 = maintenance, 4 = emergence) ===== */
+const QB={
+sara:{
+ 1:{q:'Sarah is healthy and 58 kg. What is the usual induction dose of propofol for a healthy adult?',o:['0.5 mg/kg','1.5–2.5 mg/kg','4–5 mg/kg','10 mg/kg'],a:1,w:'1.5–2.5 mg/kg in fit adults. Reduce it in the elderly, the shocked and those with poor cardiac reserve.'},
+ 3:{q:'Sarah is maintained on sevoflurane. Roughly what end-tidal concentration is 1 MAC in a young adult?',o:['0.75 %','1.2 %','About 2 %','6 %'],a:2,w:'Sevoflurane MAC is about 2 % in young adults and falls with age (roughly 6 % per decade after 40). 6 % is close to desflurane; 1.2 % is close to isoflurane.'},
+ 4:{q:'Before extubating Sarah after a non-depolarising relaxant, what train-of-four ratio confirms adequate recovery?',o:['Any visible twitch','Two twitches','TOF ratio 0.7','TOF ratio 0.9 or more'],a:3,w:'A TOF ratio ≥ 0.9 (measured quantitatively) is the standard. Below that, residual block impairs swallowing and airway protection even if the patient looks awake.'}},
+daniel:{
+ 1:{q:'Daniel (BMI 40, obstructive sleep apnoea) — how should he be positioned for pre-oxygenation and intubation?',o:['Flat supine','Ramped / head-up, ear level with the sternal notch','Head-down (Trendelenburg)','Left lateral'],a:1,w:'Ramping improves the laryngoscopic view and functional residual capacity, lengthening safe apnoea time in obese patients.'},
+ 3:{q:'During laparoscopy, what weight should Daniel\'s tidal volume be based on?',o:['Actual body weight (128 kg)','Ideal (predicted) body weight (~73 kg)','Actual weight × 1.2','It does not matter'],a:1,w:'Lung size follows height, not fat. Use 6–8 mL/kg ideal body weight plus PEEP to avoid barotrauma.'},
+ 4:{q:'Daniel has OSA. What is the safest plan at the end of the case?',o:['Deep extubation lying flat','Extubate fully awake, sitting up, block reversed; restart his CPAP; minimise opioids','Give a large dose of morphine so he is comfortable','Extubate and send him straight to a general ward bed lying flat'],a:1,w:'OSA patients obstruct easily when sedated. Awake, semi-upright extubation, full reversal, opioid-sparing analgesia and his own CPAP in recovery reduce the risk.'}},
+hana:{
+ 1:{q:'Hannah has poorly controlled asthma. Which induction agent actively bronchodilates?',o:['Ketamine','Thiopental','Etomidate','Midazolam'],a:0,w:'Ketamine is sympathomimetic and bronchodilates. Thiopental can provoke bronchospasm; etomidate and midazolam have no bronchodilator effect.'},
+ 3:{q:'Hannah develops high airway pressures, wheeze and a sloping "shark-fin" capnograph. Best first step?',o:['100 % oxygen, deepen with volatile, then salbutamol through the circuit','Give neostigmine','Increase the respiratory rate to 30','Extubate immediately'],a:0,w:'Treat bronchospasm with 100 % O₂, deeper anaesthesia (volatiles bronchodilate) and salbutamol. A faster rate shortens expiration and worsens gas trapping.'},
+ 4:{q:'Hannah had an RSI for a full stomach. How should she be extubated?',o:['Deep, to avoid bronchospasm','Fully awake with airway reflexes back, after suctioning','While still paralysed','Leave her intubated overnight'],a:1,w:'A full stomach mandates awake extubation with protective reflexes, even in an asthmatic. Deep extubation risks aspiration.'}},
+yonas:{
+ 1:{q:'Jonah is 6 years old. What size cuffed tracheal tube would you start with?',o:['4.0 mm','5.0 mm','6.5 mm','7.5 mm'],a:1,w:'Cuffed tube = age/4 + 3.5 = 5.0 mm (uncuffed would be age/4 + 4 = 5.5 mm). Have a size above and below ready.'},
+ 3:{q:'Jonah weighs 20 kg. Using the 4-2-1 rule, what is his hourly maintenance fluid rate?',o:['40 mL/h','60 mL/h','80 mL/h','100 mL/h'],a:1,w:'4 mL/kg/h for the first 10 kg (40) + 2 mL/kg/h for the next 10 kg (20) = 60 mL/h.'},
+ 4:{q:'Jonah had a recent cold. After extubation he develops stridor and then silent chest movement. First step?',o:['Wait — it will settle on its own','100 % O₂ through a tight mask with CPAP and jaw thrust','Give atropine only','Remove the face mask and let him cough'],a:1,w:'This is laryngospasm. Start with 100 % O₂, CPAP and jaw thrust (Larson\'s point). If it persists: deepen with propofol, then suxamethonium (± atropine in children).'}},
+almaz:{
+ 1:{q:'Alma is 78 with coronary disease. How should you give propofol for induction?',o:['Usual adult dose, given fast','Reduced dose, given slowly and titrated','Double dose to avoid awareness','Avoid induction agents entirely'],a:1,w:'The elderly have smaller volumes of distribution, slower circulation and less reserve. Use a reduced, titrated dose to avoid profound hypotension.'},
+ 3:{q:'Alma\'s MAP falls to 55 and her heart rate is 52 (she takes bisoprolol). Best first vasopressor?',o:['Ephedrine','Phenylephrine','Labetalol','GTN'],a:0,w:'Ephedrine raises both heart rate and blood pressure. Phenylephrine can cause further reflex bradycardia; labetalol and GTN lower pressure.'},
+ 4:{q:'After hip fracture surgery in an elderly patient, which complication should you actively screen for?',o:['Delirium','Malignant hyperthermia','Serotonin syndrome','Hyperkalaemia'],a:0,w:'Post-operative delirium is very common after hip fracture and is linked to worse outcomes. Screen for it, treat causes (pain, hypoxia, retention, drugs).'}},
+michael:{
+ 1:{q:'Michael\'s uncle died with "high fever and went stiff" during surgery. Which drugs must be avoided?',o:['Propofol and fentanyl','Volatile agents and suxamethonium','Rocuronium','Local anaesthetics'],a:1,w:'Suspected malignant hyperthermia susceptibility: use a trigger-free technique (TIVA, non-depolarising relaxant) with a vapour-free, flushed machine.'},
+ 3:{q:'Which is often the earliest sign of malignant hyperthermia under anaesthesia?',o:['A temperature of 41 °C','Unexplained rising EtCO₂ despite more ventilation','Bradycardia','Low potassium'],a:1,w:'Rising EtCO₂ with tachycardia usually comes first. High fever is a late sign. Hyperkalaemia, not hypokalaemia, follows muscle breakdown.'},
+ 4:{q:'If MH happens, what is the initial dose of dantrolene?',o:['0.1 mg/kg','2.5 mg/kg IV, repeated as needed','25 mg/kg','1 mg in total'],a:1,w:'Give 2.5 mg/kg IV, then repeat (1 mg/kg boluses) until signs settle — up to about 10 mg/kg. Stop triggers, cool, and treat hyperkalaemia.'}},
+meron:{
+ 1:{q:'Marion is in haemorrhagic shock. Which induction choice is most appropriate?',o:['Ketamine at a reduced dose','Propofol 2.5 mg/kg','Thiopental 7 mg/kg','No induction agent at all'],a:0,w:'Ketamine preserves sympathetic tone. In shock, every induction agent needs a reduced dose — full-dose propofol can cause cardiovascular collapse.'},
+ 3:{q:'Marion is still bleeding heavily. How should blood products be given in massive haemorrhage?',o:['3 L of crystalloid before any blood','Red cells and plasma in roughly 1:1, plus platelets','Red cells only','Albumin first'],a:1,w:'Balanced resuscitation (about 1:1 red cells to plasma, with platelets and early fibrinogen) limits coagulopathy. Large volumes of crystalloid dilute clotting factors.'},
+ 4:{q:'If Marion is RhD-negative, what does she need after surgery for her ectopic pregnancy?',o:['Anti-D immunoglobulin','Oxytocin','Methotrexate','Nothing extra'],a:0,w:'RhD-negative women having surgical management of an ectopic pregnancy should receive anti-D to prevent sensitisation in future pregnancies.'}},
+tadesse:{
+ 1:{q:'Thaddeus is in septic shock. What is the safest approach to RSI?',o:['Full-dose propofol, quickly','Reduced dose of a stable agent, vasopressor drawn up and running','No relaxant — just a slow gas induction','Delay until after surgery'],a:1,w:'Septic patients are vasodilated and often under-filled. Use a reduced, haemodynamically gentle induction with noradrenaline ready, and a relaxant for a rapid sequence.'},
+ 3:{q:'Which vasopressor is first-line in septic shock?',o:['Dopamine','Noradrenaline','Vasopressin alone','Isoprenaline'],a:1,w:'Noradrenaline is first-line, targeting a MAP of about 65 mmHg. Vasopressin is added if more support is needed.'},
+ 4:{q:'At the end, Thaddeus is still on noradrenaline with a high lactate. Best plan?',o:['Extubate and send to the ward','Keep ventilated and transfer to ICU','Day-surgery discharge','Stop the noradrenaline now'],a:1,w:'Ongoing vasopressor need, rising lactate and organ failure mean he needs ICU care, usually still ventilated.'}},
+abel:{
+ 1:{q:'Abel\'s cervical spine is not cleared. How should you intubate?',o:['Keep the full collar closed','Manual in-line stabilisation, front of the collar opened, video laryngoscope','Extend the neck for the best view','Blind nasal intubation'],a:1,w:'Manual in-line stabilisation protects the spine while the collar front is removed to allow mouth opening; a video laryngoscope reduces neck movement.'},
+ 3:{q:'Abel has left rib fractures. On ventilation his airway pressure jumps and SpO₂ and BP fall. Most likely cause?',o:['Tension pneumothorax','Bronchospasm','Light anaesthesia','Anaphylaxis'],a:0,w:'Rib fractures plus positive-pressure ventilation can create a tension pneumothorax. Decompress immediately (needle or finger thoracostomy).'},
+ 4:{q:'Which three together form the "lethal triad" in trauma?',o:['Hypoxia, hypercarbia, hypotension','Hypothermia, acidosis, coagulopathy','Tachycardia, fever, rash','Anaemia, low potassium, low calcium'],a:1,w:'Hypothermia, acidosis and coagulopathy feed each other. Warm the patient, correct perfusion and give blood products early.'}},
+girma:{
+ 1:{q:'When should Graham\'s arterial line ideally go in?',o:['Before induction','After skin incision','After the cross-clamp','It is not needed'],a:0,w:'With severe vascular disease and big pressure swings expected, beat-to-beat monitoring is needed from induction onward.'},
+ 3:{q:'The aortic cross-clamp goes on. What happens and how do you respond?',o:['Afterload falls — give phenylephrine','Afterload rises suddenly — treat hypertension (deepen, GTN)','Nothing changes','Give a 2 L fluid bolus'],a:1,w:'Clamping suddenly raises afterload, straining a diseased heart. Deepen anaesthesia or use vasodilators (GTN). On declamping, expect the opposite: hypotension.'},
+ 4:{q:'Graham has severe COPD. What best reduces lung complications after his open AAA repair?',o:['Large intramuscular morphine doses','Effective analgesia (e.g. epidural) so he can breathe deeply and cough, plus physiotherapy','Keep him flat and still for 48 h','Withhold all analgesia'],a:1,w:'Pain after a big laparotomy stops deep breathing and coughing. Good regional analgesia and early physiotherapy reduce pneumonia and respiratory failure.'}},
+hiwot:{
+ 1:{q:'Why give a short-acting opioid (e.g. remifentanil or alfentanil) at induction for Hailey?',o:['To make her fall asleep faster','To blunt the hypertensive surge at laryngoscopy','For muscle relaxation','To stop vomiting'],a:1,w:'In severe pre-eclampsia, the pressor response to laryngoscopy can cause intracranial haemorrhage. An opioid (or labetalol / magnesium) blunts it.'},
+ 3:{q:'Hailey is on a magnesium infusion. How does it affect neuromuscular blockers?',o:['No effect','It potentiates and prolongs non-depolarising block','It makes rocuronium ineffective','It reverses the block'],a:1,w:'Magnesium potentiates non-depolarising relaxants. Use smaller doses and monitor train-of-four.'},
+ 4:{q:'Which sign suggests magnesium toxicity after surgery?',o:['Loss of deep tendon reflexes','High blood pressure','Fast heart rate','High temperature'],a:0,w:'Loss of the patellar reflex comes first, then respiratory depression and cardiac arrest. Stop the infusion and give calcium gluconate.'}},
+oliver:{
+ 1:{q:'Oliver is bleeding after his tonsillectomy. What comes first?',o:['Immediate gas induction','Resuscitate (IV access, fluid or blood), then RSI with two suckers ready','Oral analgesia and observe','Wait for the bleeding to stop'],a:1,w:'He is hypovolaemic with a stomach full of blood. Resuscitate first; an experienced anaesthetist then secures the airway with suction ready, expecting a difficult view.'},
+ 3:{q:'Oliver weighs 22 kg. Roughly what is his circulating blood volume (about 75 mL/kg)?',o:['About 800 mL','About 1650 mL','About 3000 mL','About 5000 mL'],a:1,w:'75 mL/kg × 22 kg ≈ 1650 mL. A few hundred millilitres of swallowed or lost blood is a large fraction of a child\'s volume.'},
+ 4:{q:'Before extubating Oliver, what must be done?',o:['Nothing extra','Pass an orogastric tube to empty swallowed blood, then extubate awake on his side','Extubate deep','Give a sedative'],a:1,w:'His stomach is full of blood. Empty it, then extubate fully awake in the lateral position to protect the airway.'}},
+robert:{
+ 1:{q:'Robert has a drug-eluting stent placed 4 months ago. Why is aspirin continued?',o:['Stopping all antiplatelets risks stent thrombosis','Aspirin prevents DVT','It reduces surgical bleeding','By mistake'],a:0,w:'Early after a drug-eluting stent, stopping both antiplatelets carries a high risk of stent thrombosis and heart attack. Aspirin is continued; clopidogrel is stopped as briefly as possible.'},
+ 3:{q:'Robert develops new ST depression with hypotension and a fast heart rate. Best first move?',o:['Give GTN despite the low pressure','Restore BP, slow the heart rate, give 100 % O₂, check haemoglobin','Speed up the heart with ephedrine','Ignore it — it is artefact'],a:1,w:'Ischaemia is a supply–demand problem: restore coronary perfusion pressure, slow the heart to lengthen diastole, oxygenate and correct anaemia.'},
+ 4:{q:'When should Robert\'s clopidogrel be restarted?',o:['After 6 months','As soon as surgically safe — usually within 24–48 h, agreed with surgeon and cardiologist','Never','Only if he gets chest pain'],a:1,w:'Restart dual antiplatelet therapy as early as the surgical bleeding risk allows to protect the stent.'}},
+lucas:{
+ 1:{q:'Lucas has 35 % burns from 5 days ago. Why must suxamethonium be avoided?',o:['It is too short-acting','It can cause life-threatening hyperkalaemia','It causes bronchospasm','It is ineffective in burns'],a:1,w:'After about 24–48 h, burns cause extra (extrajunctional) acetylcholine receptors. Suxamethonium then releases a large potassium surge — cardiac arrest risk.'},
+ 3:{q:'How do burns patients respond to non-depolarising relaxants such as rocuronium?',o:['They need smaller doses','They need larger doses (resistance)','There is no difference','The drugs are contraindicated'],a:1,w:'The same receptor up-regulation makes burns patients resistant to non-depolarising relaxants — higher doses and monitoring are needed.'},
+ 4:{q:'During long burn excision, what is especially important to prevent?',o:['Hypothermia','Hyperthermia','Hypoglycaemia from insulin','Hypertension'],a:0,w:'Large exposed and excised areas lose heat fast. Warm the theatre, the fluids and the patient to avoid coagulopathy and poor graft take.'}}
+};
+const exEsc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EXAM={on:false,asked:{},correct:0,total:0};
+function examAllowed(){return !!(window.isPro&&window.isPro())}
+function examOn(){try{return localStorage.getItem('as_exam')==='1'&&examAllowed()}catch(e){return false}}
+function examReset(){EXAM.on=examOn()&&C&&!C.drill&&!!QB[C.id];EXAM.asked={};EXAM.correct=0;EXAM.total=0;}
+function examHook(p){
+  if(!EXAM.on||!G||G.ended||EXAM.asked[p])return;
+  const item=QB[C.id]&&QB[C.id][p];if(!item)return;
+  EXAM.asked[p]=true;
+  setTimeout(()=>{if(G&&!G.ended)examShow(item)},1400);
+}
+function examShow(item){
+  G.paused=true;EXAM.total++;
+  let o=document.getElementById('examCard');if(o)o.remove();
+  o=document.createElement('div');o.id='examCard';
+  o.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(10,18,34,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+  o.innerHTML='<div style="background:#fff;border-radius:20px;max-width:460px;width:100%;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:inherit;color:#12233f">'
+   +'<div style="font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#1e7f6a">🎓 EXAM MODE · QUESTION '+EXAM.total+'</div>'
+   +'<div style="font-size:16px;font-weight:700;line-height:1.4;margin:8px 0 12px">'+exEsc(item.q)+'</div>'
+   +item.o.map((t,i)=>'<button data-i="'+i+'" style="display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border:1.5px solid #d5e2ef;border-radius:12px;background:#f6f9fc;color:#12233f;font-size:14.5px;font-weight:600;cursor:pointer">'+String.fromCharCode(65+i)+'. '+exEsc(t)+'</button>').join('')
+   +'<div id="exWhy" style="display:none;margin-top:10px;font-size:13.5px;line-height:1.45;padding:10px 12px;border-radius:12px"></div>'
+   +'<button id="exGo" style="display:none;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#0f2547;color:#fff;font-weight:800;font-size:15px;cursor:pointer">Continue the case</button></div>';
+  document.body.appendChild(o);
+  const btns=[...o.querySelectorAll('[data-i]')];
+  btns.forEach(b=>b.onclick=()=>{
+    const pick=+b.dataset.i,ok=pick===item.a;if(ok)EXAM.correct++;
+    btns.forEach((x,i)=>{x.disabled=true;x.style.cursor='default';
+      if(i===item.a){x.style.background='#dff5ea';x.style.borderColor='#1e9e5a';}
+      else if(i===pick){x.style.background='#fde3e1';x.style.borderColor='#b3261e';}
+      else x.style.opacity='.55';});
+    const w=o.querySelector('#exWhy');w.style.display='block';
+    w.style.background=ok?'#eaf8f1':'#fff4e5';
+    w.innerHTML='<b>'+(ok?'✓ Correct.':'✗ Not quite — the answer is '+String.fromCharCode(65+item.a)+'.')+'</b> '+exEsc(item.w);
+    const go=o.querySelector('#exGo');go.style.display='block';
+    go.onclick=()=>{o.remove();if(G&&!G.ended)G.paused=false;};
+  });
+}
+/* ===== Shareable score card (Pro): a 1080×1920 story image built on a canvas ===== */
+function scRound(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
+function scFit(x,t,max,size,weight){let s=size;do{x.font=weight+' '+s+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';s-=2}while(x.measureText(t).width>max&&s>20);return x.font;}
+function scDraw(R){
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const TEAL='#2dd4bf',INK='#e6eef5',MUTE='#93a8bb',BG='#0c1622';
+  x.fillStyle=BG;x.fillRect(0,0,W,H);
+  let g=x.createRadialGradient(160,360,0,160,360,820);g.addColorStop(0,'rgba(45,212,191,.22)');g.addColorStop(1,'rgba(45,212,191,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  g=x.createRadialGradient(980,1650,0,980,1650,760);g.addColorStop(0,'rgba(45,212,191,.13)');g.addColorStop(1,'rgba(45,212,191,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.textAlign='center';x.textBaseline='alphabetic';
+  // header
+  x.fillStyle=TEAL;x.font='800 36px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText('A E S T H E S I A S I M',W/2,250);
+  x.fillStyle=MUTE;x.font='600 30px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText(R.died?'CASE OVER':'CASE COMPLETE',W/2,304);
+  // patient
+  x.fillStyle=INK;x.font=scFit(x,R.who,900,60,'800');x.fillText(R.who,W/2,420);
+  x.fillStyle=MUTE;x.font=scFit(x,R.proc,920,36,'500');x.fillText(R.proc,W/2,478);
+  // big score ring
+  const cx=W/2,cy=760,rad=210,pct=Math.max(0,Math.min(1,R.score/5000));
+  x.lineWidth=26;x.strokeStyle='rgba(255,255,255,.08)';x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.stroke();
+  x.strokeStyle=R.died?'#e2564b':TEAL;x.lineCap='round';x.beginPath();x.arc(cx,cy,rad,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.02,pct));x.stroke();
+  x.fillStyle=INK;x.font='800 128px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText(String(R.score),cx,cy+30);
+  x.fillStyle=MUTE;x.font='600 30px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText('POINTS',cx,cy+86);
+  // grade + outcome
+  x.fillStyle=R.died?'#ff8a80':TEAL;x.font=scFit(x,R.grade,900,64,'800');x.fillText(R.grade,W/2,1080);
+  x.fillStyle=INK;x.font='600 36px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText((R.died?'Patient died':'Patient survived')+' · '+R.diff,W/2,1140);
+  // tiles
+  const tiles=[['Lowest SpO₂',R.minSp+'%'],['Lowest MAP',String(R.minMap)],['Case time',R.time]];
+  if(R.exam) tiles.push(['Exam mode',R.exam]);
+  const n=tiles.length,gap=24,tw=(912-gap*(n-1))/n;
+  tiles.forEach((t,i)=>{const X=84+i*(tw+gap),Y=1220;scRound(x,X,Y,tw,170,28);x.fillStyle='rgba(255,255,255,.06)';x.fill();x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=2;x.stroke();
+    x.fillStyle=TEAL;x.font='800 56px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText(t[1],X+tw/2,Y+92);
+    x.fillStyle=MUTE;x.font=scFit(x,t[0],tw-24,26,'600');x.fillText(t[0],X+tw/2,Y+140);});
+  // player + challenge
+  if(R.name){const pl='Played by '+R.name;x.fillStyle=INK;x.font=scFit(x,pl,900,44,'700');x.fillText(pl,W/2,1490);}
+  x.fillStyle=MUTE;x.font='500 30px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText(R.date,W/2,1540);
+  scRound(x,84,1600,912,130,34);x.fillStyle=TEAL;x.fill();
+  x.fillStyle='#06201d';x.font='800 46px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText('Can you beat my score?',W/2,1680);
+  x.fillStyle=MUTE;x.font='600 34px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';x.fillText('aesthesiasim.com',W/2,1800);
+  return cv;
+}
+async function scShare(){
+  if(!(window.isPro&&window.isPro())){window.showUpgrade();return}
+  const R=window.__lastRun;if(!R)return;
+  try{R.name=(window.AS_PARENT&&AS_PARENT.myName)?AS_PARENT.myName():'';}catch(e){R.name=''}
+  const cv=scDraw(R);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  const file=new File([blob],'aesthesiasim-score.png',{type:'image/png'});
+  const text='I scored '+R.score+' on '+R.who+' ('+R.proc+') in AesthesiaSim. Can you beat it? https://www.aesthesiasim.com';
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  // fallback: show it with a download button
+  const url=URL.createObjectURL(blob);let o=document.getElementById('scView');if(o)o.remove();
+  o=document.createElement('div');o.id='scView';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+  o.innerHTML='<img src="'+url+'" style="max-height:72vh;max-width:92vw;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)"><div style="display:flex;gap:10px"><a href="'+url+'" download="aesthesiasim-score.png" style="padding:12px 18px;border-radius:12px;background:#2dd4bf;color:#06201d;font-weight:800;text-decoration:none">Download image</a><button id="scX" style="padding:12px 18px;border-radius:12px;border:0;background:#fff;color:#12233f;font-weight:700">Close</button></div>';
+  document.body.appendChild(o);document.getElementById('scX').onclick=()=>{o.remove();URL.revokeObjectURL(url)};
+}
 </script>
 <script type="importmap">
 {"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/","three-mesh-bvh":"/vendor/three-mesh-bvh/index.module.js"}}
@@ -2740,9 +2891,11 @@ function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,airway:null
   <div class="card"><h4>Airway exam</h4><div class="kv"><b>Mallampati</b><span>Class ${c.mp}</span></div><p style="font-size:13px;margin:6px 0 0">${esc(c.airwayNote)}</p></div>
   <div class="card"><h4>Labs</h4><div class="labs">${Object.entries(c.labs).map(([k,v])=>`<div class="lab ${c.flags.includes(k)?'flag':''}">${LN[k]||k}<b>${esc(v)}</b></div>`).join('')}</div></div>
   <div class="card"><h4>Your assessment: ASA class</h4><div class="pick" data-k="asa">${['I','II','III','IV','V'].map(a=>`<button data-v="${a}">${a}</button>`).join('')}</div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">Emergency cases get an "E" — pick the number only.</div></div>
-  <div class="card"><h4>Your assessment: airway</h4><div class="pick" data-k="airway"><button data-v="easy">Expect easy</button><button data-v="difficult">Expect difficult</button></div></div>`;
+  <div class="card"><h4>Your assessment: airway</h4><div class="pick" data-k="airway"><button data-v="easy">Expect easy</button><button data-v="difficult">Expect difficult</button></div></div>
+  ${c.drill||!QB[c.id]?'':`<div class="card" id="examRow" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h4 style="margin:0">🎓 Exam mode ${examAllowed()?'':'<span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">PRO</span>'}</h4><div style="font-size:12px;color:var(--muted);margin-top:3px">The case pauses at induction, maintenance and emergence for a question about ${esc(c.name)}. Answer to carry on.</div></div><button data-examtoggle style="min-width:64px">${examOn()?'On':'Off'}</button></div>`}`;
   updEnter2();showScreen('sPre');q('sPre').scrollTop=0;q('preBody').scrollTop=0}
 q('preBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-back'))return showScreen('sHome');
+  if(b.hasAttribute('data-examtoggle')){if(!examAllowed()){window.showUpgrade();return}try{localStorage.setItem('as_exam',examOn()?'0':'1')}catch(_){}b.textContent=examOn()?'On':'Off';b.classList.toggle('on',examOn());return}
   const p=b.closest('.pick');if(p){preopSel[p.dataset.k]=b.dataset.v;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updEnter2()}});
 function updEnter2(){const ok=preopSel.asa&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
 q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
@@ -3621,18 +3774,23 @@ setInterval(wave,33);
 
 /* ========================================================= DEBRIEF */
 function debrief(r){const g=G,died=r.died;
+  try{window.__lastRun={score:Math.max(0,Math.round(r.s||0)),grade:String(r.grade||''),died:!!died,who:C.name+', '+C.age+C.sex,proc:C.proc,diff:(DIFF[diff]&&DIFF[diff].name)||'',
+    minSp:Math.round(Math.min(...g.series.map(x=>x[1]),100)),minMap:Math.round(Math.min(...g.series.map(x=>x[2]),200)),time:fmtT(g.t),
+    exam:(typeof EXAM!=='undefined'&&EXAM.total)?EXAM.correct+'/'+EXAM.total:'',date:new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};}catch(e){}
   try{const st=loadStats();st.played=(st.played||0)+1;st.best=st.best||{};const key=C.id+'_'+diff;if(!died&&(!st.best[key]||r.s>st.best[key]))st.best[key]=r.s;saveStats(st)}catch(e){}
   const minSp=Math.round(Math.min(...g.series.map(x=>x[1]),100)),minMap=Math.round(Math.min(...g.series.map(x=>x[2]),200));
   q('debBody').innerHTML=`<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--muted)">${esc(C.name)}, ${C.age}${C.sex} · ${esc(C.proc)} · ${DIFF[diff].name}</div>
    <div class="grade" style="color:${died?'#b3141c':'#1e9e5a'};margin-top:8px">${esc(r.grade)}</div><div style="font-weight:700;margin-top:4px">${died?'The patient died':'Patient survived'}</div><div style="font:800 22px Inter;margin-top:4px">${r.s} pts</div></div>
+   ${(typeof EXAM!=='undefined'&&EXAM.total)?`<div class="card" style="margin-top:8px;display:flex;align-items:center;gap:12px"><div style="font-size:28px">🎓</div><div style="flex:1"><b style="font-size:14px">Exam mode</b><div style="font-size:12.5px;color:var(--muted)">${EXAM.correct===EXAM.total?'Full marks':EXAM.correct>=EXAM.total/2?'Good — review the ones you missed':'Worth revising this case'}</div></div><div style="font-size:24px;font-weight:800;color:${EXAM.correct===EXAM.total?'#1e9e5a':EXAM.correct>=EXAM.total/2?'#a87400':'#b3141c'}">${EXAM.correct}/${EXAM.total}</div></div>`:''}
    <div class="card" style="margin-top:8px"><div class="sgrid"><div>Case time<b>${fmtT(g.t)}</b></div><div>Lowest SpO₂<b>${minSp}%</b></div><div>Lowest MAP<b>${minMap}</b></div><div>Resilience left<b>${Math.round(g.res)}%</b></div></div></div>
    <div class="card" style="margin-top:8px"><b style="font-size:13px">Timeline</b><canvas id="replay" style="margin-top:6px"></canvas><div style="font-size:11px;margin-top:4px;color:var(--muted)">SpO₂ cyan · MAP red · HR green · EtCO₂ yellow</div></div>
    ${r.good.length?`<div class="card" style="margin-top:8px"><b style="font-size:13px;color:#155e3a">What went well</b><ul class="dl">${r.good.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
    ${r.bad.length?`<div class="card" style="margin-top:8px"><b style="font-size:13px;color:#b3141c">What to improve</b><ul class="dl">${r.bad.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
    <div class="card" style="margin-top:8px"><b style="font-size:13px">Full log</b><div class="logl">${g.log.map(l=>`<div><time>${fmtT(l.t)}</time><span class="${l.type}">${esc(l.msg)}</span></div>`).join('')}</div></div>
+   ${C.drill?'':`<button data-share style="width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:#2dd4bf;color:#06201d;font-weight:800;font-size:15px">📸 Share my score card${(window.isPro&&window.isPro())?'':' <span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">PRO</span>'}</button>`}
    <div class="mbtn" style="margin-top:10px"><button data-retry>Play again</button><button data-home>All cases</button></div>`;
   showScreen('sDeb');q('sDeb').scrollTop=0;requestAnimationFrame(drawReplay)}
-q('debBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-retry')){if(C.drill)lastStart();else openPre(curCaseIdx)}if(b.hasAttribute('data-home')){renderHome();showScreen('sHome')}});
+q('debBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-share')){scShare();return}if(b.hasAttribute('data-retry')){if(C.drill)lastStart();else openPre(curCaseIdx)}if(b.hasAttribute('data-home')){renderHome();showScreen('sHome')}});
 
 /* ========================================================= INPUT + LOOP */
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab)};

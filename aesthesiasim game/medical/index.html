@@ -1359,14 +1359,13 @@ CASE.minutes=CASE.minutes+DIFF.min;
 const PAR=(()=>{try{return window.parent!==window&&window.parent.isPro?window.parent:null}catch(e){return null}})();
 const LOCAL=/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)||location.protocol==='file:';
 function medLocked(){return PAR?!PAR.isPro():!LOCAL}
-/* Free try: the first case (Daniel, PE) opens for free, then pauses with a paywall soon after play starts */
+/* Free try: the first case (Daniel, PE) — history and examination free, paywall at tests or diagnosis */
 const FREE_MED='pe';
 const TRIAL={hit:false,poll:null};
 function medTrial(){return medLocked()&&CID===FREE_MED}
 function trialTick(){
   if(TRIAL.hit||!S.run||S.over||!medTrial())return;
-  const acts=S.asked.size+Object.keys(S.tests).length+(S.examLog?S.examLog.length:0);
-  if(acts>=3||S.t>=40) trialWall();
+  // history and examination are free; the wall comes when they order a test or try to diagnose (see order() and openDx())
 }
 function trialWall(){
   if(document.getElementById('medTrialWall'))return;
@@ -1376,7 +1375,7 @@ function trialWall(){
   o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)">'
    +'<div style="font-size:36px">⏸️</div>'
    +'<div style="font-size:20px;font-weight:800;color:#12233f;margin:6px 0">'+esc(CASE.who.split(',')[0])+' is still unwell</div>'
-   +'<div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:16px">You\'ve started the case. Unlock <b>Pro</b> to examine '+PR.him+', order tests, make the diagnosis and treat '+PR.him+' — plus every other Medical case, all anaesthesia cases and exams.</div>'
+   +'<div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:16px">You\'ve taken the history and examined '+PR.him+'. Unlock <b>Pro</b> to order tests, make the diagnosis and treat '+PR.him+' — plus every other Medical case, all anaesthesia cases and exams.</div>'
    +'<button id="mtU" style="width:100%;padding:14px;border:0;border-radius:14px;background:#0f2547;color:#fff;font-weight:800;font-size:16px;cursor:pointer">⭐ Unlock Pro and continue</button>'
    +'<button id="mtB" style="width:100%;margin-top:8px;padding:12px;border:1px solid #d6e2f0;border-radius:14px;background:#fff;color:#12233f;font-weight:700;font-size:14.5px;cursor:pointer">Back to cases</button></div>';
   document.body.appendChild(o);
@@ -1513,7 +1512,7 @@ function attachMonitor(){
 }
 function callSenior(){if(!live())return;const h=CASE.hints[S.hints++];if(DIFF.hint)pen('Called the senior for a hint',-DIFF.hint);addLog('Senior',h);renderPanel()}
 function order(id,again){
-  if(!live())return; const x=CASE.tests.find(t=>t.id===id), st=S.tests[id];
+  if(!live())return; if(medTrial()){trialWall();return} const x=CASE.tests.find(t=>t.id===id), st=S.tests[id];
   if(st&&st.done&&!again) return showResult(st.last);
   if(st&&!st.done) return;
   if(x.iv&&!S.iv){SFX.play('deny');return toast('Insert an IV cannula first (Intervention).')}
@@ -1714,6 +1713,7 @@ function showIntro(){
 }
 $('dxBtn').onclick=()=>S.run&&openDx();
 function openDx(){
+  if(medTrial()){trialWall();return}
   const timeUp=CASE.minutes*60-S.t<=0; openPanel(null);
   modal(`<h2>What is wrong with ${PR.him}?</h2><p>Choose the diagnosis you are most confident in.</p><div class="opts">${CASE.dx.map((d,i)=>`<label class="opt"><input type="radio" name="dx" value="${i}">${esc(d)}</label>`).join('')}</div>
    <div class="row">${timeUp?'':'<button class="sec" data-close>Keep investigating</button>'}<button class="pri" id="dxGo">Next</button></div>`);
