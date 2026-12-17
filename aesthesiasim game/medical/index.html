@@ -1359,6 +1359,33 @@ CASE.minutes=CASE.minutes+DIFF.min;
 const PAR=(()=>{try{return window.parent!==window&&window.parent.isPro?window.parent:null}catch(e){return null}})();
 const LOCAL=/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)||location.protocol==='file:';
 function medLocked(){return PAR?!PAR.isPro():!LOCAL}
+/* Free try: the first case (Daniel, PE) opens for free, then pauses with a paywall soon after play starts */
+const FREE_MED='pe';
+const TRIAL={hit:false,poll:null};
+function medTrial(){return medLocked()&&CID===FREE_MED}
+function trialTick(){
+  if(TRIAL.hit||!S.run||S.over||!medTrial())return;
+  const acts=S.asked.size+Object.keys(S.tests).length+(S.examLog?S.examLog.length:0);
+  if(acts>=3||S.t>=40) trialWall();
+}
+function trialWall(){
+  if(document.getElementById('medTrialWall'))return;
+  TRIAL.hit=true;S.run=false;S.paused=true;
+  const o=document.createElement('div');o.id='medTrialWall';
+  o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.66);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:inherit';
+  o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)">'
+   +'<div style="font-size:36px">⏸️</div>'
+   +'<div style="font-size:20px;font-weight:800;color:#12233f;margin:6px 0">'+esc(CASE.who.split(',')[0])+' is still unwell</div>'
+   +'<div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:16px">You\'ve started the case. Unlock <b>Pro</b> to examine '+PR.him+', order tests, make the diagnosis and treat '+PR.him+' — plus every other Medical case, all anaesthesia cases and exams.</div>'
+   +'<button id="mtU" style="width:100%;padding:14px;border:0;border-radius:14px;background:#0f2547;color:#fff;font-weight:800;font-size:16px;cursor:pointer">⭐ Unlock Pro and continue</button>'
+   +'<button id="mtB" style="width:100%;margin-top:8px;padding:12px;border:1px solid #d6e2f0;border-radius:14px;background:#fff;color:#12233f;font-weight:700;font-size:14.5px;cursor:pointer">Back to cases</button></div>';
+  document.body.appendChild(o);
+  $('mtU').onclick=()=>{clearInterval(TRIAL.poll);if(PAR){try{PAR.closeMedical();PAR.showUpgrade()}catch(e){}}else location.href='/'};
+  $('mtB').onclick=()=>{clearInterval(TRIAL.poll);o.remove();if(EMB){exitGame()}else{showPicker()}};
+  // if they pay without leaving, carry on where they stopped
+  clearInterval(TRIAL.poll);
+  TRIAL.poll=setInterval(()=>{try{if(PAR&&PAR.isPro()){clearInterval(TRIAL.poll);o.remove();resume();toast('Pro unlocked ✓ — carry on')}}catch(e){}},900);
+}
 function showWall(){if(document.getElementById('medWall'))return;
   const o=document.createElement('div');o.id='medWall';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Inter,system-ui,sans-serif';
   o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:380px;width:100%;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)"><div style="font-size:36px">🔒</div><div style="font-size:20px;font-weight:800;color:#12233f;margin:6px 0">Medical cases are Pro</div><div style="font-size:14.5px;color:#41536f;line-height:1.45;margin-bottom:14px">Unlock <b>AesthesiaSim Pro</b> to treat '+esc(CASE.who.split(", ")[0])+' and all 6 emergencies — plus every anaesthesia case, the crisis drills and the clinical exam.</div><button id="mwU" style="width:100%;padding:13px;border-radius:14px;background:#f5b400;color:#3a2a00;font-weight:800;font-size:15px;margin-bottom:8px;border:0">⭐ Unlock Pro</button><button id="mwB" style="width:100%;padding:12px;border-radius:14px;background:#eef2f8;color:#26385a;font-weight:700;font-size:14px;border:0">'+(EMB?'Back to the main menu':'Back to patients')+'</button></div>';
@@ -1550,7 +1577,7 @@ function physioUI(){
 let last=0;
 function loop(ts){
   if(S.run){ if(!last)last=ts; const dt=Math.min(.25,(ts-last)/1000); last=ts; const prev=Math.floor(S.t); S.t+=dt;
-    if(Math.floor(S.t)!==prev){physio();tickTests()}
+    if(Math.floor(S.t)!==prev){physio();tickTests();try{trialTick()}catch(e){}}
     const left=Math.max(0,CASE.minutes*60-S.t); $('clock').textContent=fmt(left); $('clock').parentElement.classList.toggle('low',left<120);
     if(left<=0){toast('Time is up — make your call.');openDx()} } else last=0;
   drawMonitor(ts); requestAnimationFrame(loop);
@@ -1672,14 +1699,14 @@ function bestScore(id){try{const v=JSON.parse(localStorage.getItem('med-best')||
 function showPicker(){
   closeModal();
   $('pkList').innerHTML=Object.values(CASES).map((c,i)=>{const [nm,ag]=c.who.split(', ');const kid=(+ag)<16;const b=bestScore(c.id);
-    return `<button class="pcase${c.id===CID&&S.t>0&&!S.over?' on':''}" data-case="${c.id}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(nm[0])}</span><div style="flex:1"><h3>${esc(c.who)}${medLocked()?' <span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">🔒 PRO</span>':''}</h3><div class="sub">${esc(c.pick)}</div><div class="meta"><span>${esc(c.bed)}</span><span>⏱ ${c===CASE?c.minutes:c.minutes+DIFF.min} min</span><span class="${kid?'kid':''}">${kid?'Child':'Adult'}</span>${b!=null?`<span class="best">Best ${b}</span>`:''}</div></div><span class="chev">›</span></button>`}).join('');
+    return `<button class="pcase${c.id===CID&&S.t>0&&!S.over?' on':''}" data-case="${c.id}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(nm[0])}</span><div style="flex:1"><h3>${esc(c.who)}${medLocked()?(c.id===FREE_MED?' <span style="font-size:10px;font-weight:800;background:#c9f2df;color:#0b5a3a;border-radius:6px;padding:1px 5px;margin-left:4px">FREE TRY</span>':' <span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">🔒 PRO</span>'):''}</h3><div class="sub">${esc(c.pick)}</div><div class="meta"><span>${esc(c.bed)}</span><span>⏱ ${c===CASE?c.minutes:c.minutes+DIFF.min} min</span><span class="${kid?'kid':''}">${kid?'Child':'Adult'}</span>${b!=null?`<span class="best">Best ${b}</span>`:''}</div></div><span class="chev">›</span></button>`}).join('');
   $('pkList').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{const id=b.dataset.case;if(id===CID&&S.t===0){$('pickScr').classList.remove('on');return showIntro()}location.hash=id;location.reload()});
   $('pkExit').hidden=!EMB;$('pkExit').onclick=exitGame;
   const mid=S.t>0&&!S.over;$('pkBack').hidden=!mid;$('pkBack').onclick=()=>{$('pickScr').classList.remove('on');resume()};
   $('pickScr').classList.add('on');$('pickScr').scrollTop=0;
 }
 function showIntro(){
-  if(medLocked()){setTimeout(showWall,700);return}
+  if(medLocked()&&CID!==FREE_MED){setTimeout(showWall,700);return}
   modal(`<h2>${esc(CASE.bed)} is waiting</h2><p>${CASE.intro}</p><p>You have <b>${CASE.minutes} minutes</b> (${DIFF.n} difficulty — asking the senior ${DIFF.hint?'costs '+DIFF.hint+' points':'is free'}). Use the buttons along the bottom to talk to ${PR.him}, examine ${PR.him}, attach the monitor, run tests, call for help and treat ${PR.him}. When you are confident, press <b>Diagnose</b>. Tests that aren't aimed at anything, and harmful choices, cost points — and ${PR.he} will get worse if you wait too long.</p>${CASE.timeNote?`<p class="how">${esc(CASE.timeNote)}</p>`:''}<p class="empty">Fictional patient for training and play — not medical advice.</p><div class="row"><button class="sec" id="pickBtn">Other cases</button><button class="pri" id="startBtn">Start the case</button></div>`);
   $('pickBtn').onclick=showPicker;
   $('startBtn').onclick=()=>{S.run=true;SFX.unlock();SFX.play('start');closeModal();physio();toast(CASE.greet);try{window.P3D&&P3D.prime&&P3D.prime()}catch(x){}setTimeout(()=>$('hint').style.opacity=0,9000);
