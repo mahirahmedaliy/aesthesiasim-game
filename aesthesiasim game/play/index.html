@@ -2668,7 +2668,8 @@ function exReplay(site,bell=false,pos='supine'){
 
 /* ===== Sarah paywall: free to induction, locked card, hard pause at the 2nd complication ===== */
 const PW={intro:false,hard:false,poll:null};
-function pwApplies(){return !!(window.AS_PARENT&&C&&C.id==='sara'&&!C.drill&&G&&!G.ended&&!(window.isPro&&window.isPro()));}
+const SARA_PAYWALL=false; // Sarah is free all the way; set to true to bring the mid-case paywall back
+function pwApplies(){return !!(SARA_PAYWALL&&window.AS_PARENT&&C&&C.id==='sara'&&!C.drill&&G&&!G.ended&&!(window.isPro&&window.isPro()));}
 function pwCard(html){let o=document.getElementById('pwCard');if(!o){o=document.createElement('div');o.id='pwCard';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,18,34,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:22px';document.body.appendChild(o);}
   o.innerHTML='<div style="background:#fff;border-radius:22px;max-width:360px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:inherit">'+html+'</div>';return o;}
 function pwClose(){const o=document.getElementById('pwCard');if(o)o.remove();}
