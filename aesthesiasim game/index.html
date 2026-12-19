@@ -826,8 +826,12 @@ const FREE_CASES=['sara'],FREE_EXAMS=['ex_as'];
 const WHOP_MONTHLY_PLAN='plan_lvmRqqocbE1Co',WHOP_LIFETIME_PLAN='plan_h9OEo63QFsu0d';
 const WHOP_MONTHLY_URL='https://whop.com/checkout/'+WHOP_MONTHLY_PLAN,WHOP_LIFETIME_URL='https://whop.com/checkout/'+WHOP_LIFETIME_PLAN;
 const PRICE_MONTHLY='$15 / month',PRICE_LIFETIME='$29 lifetime';
+/* ---- LIMITED-TIME SALE: 50% off Pro. Whop promo code SIMWEEK50 (first payment only) expires at SALE_END too. To stop early set SALE_ON=false. ---- */
+const SALE_ON=true,SALE_CODE='SIMWEEK50',SALE_END=new Date('2026-12-26T20:59:59Z');
+function saleLive(){return SALE_ON&&Date.now()<SALE_END.getTime();}
+function saleEndsTxt(){return SALE_END.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});}
 /* private preview links (any *.vercel.app except the production alias) unlock everything; aesthesiasim.com is unaffected */
-const TEST_SITE=/\.vercel\.app$/.test(location.hostname)&&location.hostname!=='aesthesiasim-game.vercel.app'&&(/[?&]pro=1/.test(location.search)||/-git-/.test(location.hostname));
+const TEST_SITE=/\.vercel\.app$/.test(location.hostname)&&location.hostname!=='aesthesiasim-game.vercel.app'&&(/[?&]pro=1/.test(location.search)||/-git-/.test(location.hostname))&&!/[?&]pro=0/.test(location.search);
 if(TEST_SITE) addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='TEST SITE · all unlocked';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:9999;background:#b8860b;color:#fff;font:700 10px system-ui;padding:3px 7px;border-radius:6px;opacity:.85;pointer-events:none';document.body.appendChild(b);});
 function isPro(){if(TEST_SITE)return true;const p=sbProfile;if(!p)return false;if(p.plan==='lifetime')return true;if(p.plan==='pro')return !p.pro_until||new Date(p.pro_until)>new Date();return false;}
 function caseLocked(id){return !FREE_CASES.includes(id)&&!FREE_EXAMS.includes(id)&&!(typeof FREE_INTUB!=='undefined'&&FREE_INTUB.includes(id))&&!isPro();}
@@ -839,7 +843,9 @@ function showUpgrade(){
   else if(!sbUser) body=`<p>Create a free account first — Pro is unlocked on your account, so use the <b>same email</b> at checkout.</p><div class="row"><button class="btn" onclick="hideModal()">Later</button><button class="btn primary" onclick="hideModal();openAuth('signup')">Create free account</button></div>`;
   else{
     const opt=(plan,label,sub,primary)=>`<a class="btn ${primary?'primary':''}" style="flex:1;text-align:center;text-decoration:none;display:block;color:${primary?'#fff':'var(--text)'}" href="/checkout?plan=${plan}${whopAff()?'&a='+encodeURIComponent(whopAff()):''}" onclick="try{sessionStorage.setItem('proPending',String(Date.now()))}catch(e){}">${label}<br><small style="font-weight:500;opacity:.8">${sub}</small></a>`;
-    body=`<div class="row">${opt(WHOP_MONTHLY_PLAN,PRICE_MONTHLY,'cancel anytime',false)}${opt(WHOP_LIFETIME_PLAN,PRICE_LIFETIME,'pay once, keep forever',true)}</div>
+    const sale=saleLive();
+    body=(sale?`<div style="background:linear-gradient(90deg,#f5d042,#f39c4a);color:#2a1a00;border-radius:10px;padding:8px 10px;margin:0 0 8px;text-align:center;font-weight:800">🔥 50% OFF this week · ends ${esc(saleEndsTxt())}</div>`:'')+
+    `<div class="row">${opt(WHOP_MONTHLY_PLAN,sale?'<s style="opacity:.6">$15</s> $7.50 first month':PRICE_MONTHLY,sale?'then $15/month · cancel anytime':'cancel anytime',false)}${opt(WHOP_LIFETIME_PLAN,sale?'<s style="opacity:.6">$29</s> $14.50 lifetime':PRICE_LIFETIME,'pay once, keep forever',true)}</div>
      <p class="muted" style="font-size:12px;text-align:center;margin:6px 0 2px">Secure checkout on this site, powered by Whop · Pro unlocks on <b>${esc(sbUser.email)}</b></p>
      <div class="row"><button class="btn small" onclick="refreshPro()">I've paid — check my Pro status</button><button class="btn small" onclick="hideModal()">Not now</button></div><div class="authMsg" id="proMsg"></div>`;
   }
@@ -937,6 +943,7 @@ function updAcct(){
   const b=$('#acctBtn');if(!b) return;
   b.innerHTML=sbUser?`👤 <b>${esc(myName())}</b>${isPro()?' <span style="color:#f5d042">⭐ PRO</span>':''}`:(sb?'👤 Sign in to save scores':'👤 Offline · guest');
   const ub=$('#upgradeBtn');if(ub) ub.style.display=isPro()?'none':'block';
+  if(ub&&saleLive()&&!ub.dataset.sale){ub.dataset.sale=1;ub.innerHTML='<b>🔥 Pro is 50% off this week</b><span>Unlock every case, drill and exam · ends '+esc(saleEndsTxt())+'</span>';}
   $('#adminBtn').style.display=sbProfile&&sbProfile.is_admin?'block':'none';
   const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&(sbProfile.aff_code||sbProfile.whop_aff_id)?'block':'none';
   try{renderWeekSpot()}catch(e){}
