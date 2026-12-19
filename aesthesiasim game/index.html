@@ -266,6 +266,16 @@ html,body{background:#0b1b38}
 .mcard.drill{border-left:4px solid #d4141b}
 .newTag{font-size:10px;font-weight:800;background:#dcf5e6;color:#11743d;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
 .mpro{display:block;width:100%;text-align:left;margin-top:6px;border:0;border-radius:14px;padding:13px 14px;background:linear-gradient(90deg,#fff4cf,#ffe39a);color:#4a3a00;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.saleBan{display:block;width:100%;margin:8px 0 6px;border:0;border-radius:18px;padding:16px 14px 14px;text-align:center;color:#2a1a00;background:linear-gradient(135deg,#ffd54a,#ff8a3d 60%,#ff5e62);box-shadow:0 6px 18px rgba(255,120,60,.35);cursor:pointer;font:inherit}
+.saleBan .sbT{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.saleBan .sbH{font-size:26px;font-weight:900;line-height:1.1;margin:4px 0 2px}
+.saleBan .sbP{font-size:13.5px;font-weight:600}
+.saleBan .sbC{display:flex;justify-content:center;gap:8px;margin:10px 0 10px}
+.saleBan .sbC div{background:rgba(42,26,0,.88);color:#fff;border-radius:10px;min-width:58px;padding:7px 4px 5px}
+.saleBan .sbC b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1}
+.saleBan .sbC small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.saleBan .sbB{display:inline-block;background:#2a1a00;color:#ffd54a;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px}
+.saleBan:active{transform:scale(.98)}
 .mpro b{display:block;font-size:15px}.mpro span{font-size:12px;color:#6b5600}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #promoRow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px;scrollbar-width:none}#promoRow::-webkit-scrollbar{display:none}
@@ -362,6 +372,7 @@ html,body{background:#0b1b38}
     <div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b>AesthesiaSim</b><small>Put them to sleep. Keep them alive. Wake them up.</small></div></div>
     <div class="acct"><button id="acctBtn" onclick="acctClick()">👤 Sign in</button></div>
   </div>
+  <button id="saleBanner" class="saleBan" onclick="showUpgrade()" style="display:none"></button>
   <div class="mh2" style="margin-top:4px">Difficulty</div>
   <div class="seg" id="diffSeg">
     <button data-d="student" class="on">Student</button>
@@ -829,6 +840,20 @@ const PRICE_MONTHLY='$15 / month',PRICE_LIFETIME='$29 lifetime';
 /* ---- LIMITED-TIME SALE: 50% off Pro. Whop promo code SIMWEEK50 (first payment only) expires at SALE_END too. To stop early set SALE_ON=false. ---- */
 const SALE_ON=true,SALE_CODE='SIMWEEK50',SALE_END=new Date('2026-12-26T20:59:59Z');
 function saleLive(){return SALE_ON&&Date.now()<SALE_END.getTime();}
+function saleBannerTick(){
+  const el=document.getElementById('saleBanner');if(!el)return;
+  const show=saleLive()&&!isPro();
+  el.style.display=show?'block':'none';
+  const ub=document.getElementById('upgradeBtn');if(ub&&show) ub.style.display='none';
+  if(!show){if(!saleLive()&&window._saleT){clearInterval(window._saleT);window._saleT=null;}return;}
+  let t=Math.max(0,SALE_END.getTime()-Date.now())/1000|0;
+  const d=t/86400|0;t-=d*86400;const h=t/3600|0;t-=h*3600;const m=t/60|0;const sec=t-m*60;
+  const p=n=>String(n).padStart(2,'0');
+  if(!el.dataset.built){el.dataset.built=1;el.innerHTML='<div class="sbT">🔥 Limited-time offer</div><div class="sbH">Pro is 50% OFF</div><div class="sbP"><s style="opacity:.6">$29</s> $14.50 lifetime · <s style="opacity:.6">$15</s> $7.50 first month</div><div class="sbC"><div><b data-u="d"></b><small>days</small></div><div><b data-u="h"></b><small>hours</small></div><div><b data-u="m"></b><small>min</small></div><div><b data-u="s"></b><small>sec</small></div></div><span class="sbB">Unlock everything →</span>';}
+  const set=(u,v)=>{const b=el.querySelector('[data-u="'+u+'"]');if(b&&b.textContent!==v)b.textContent=v;};
+  set('d',String(d));set('h',p(h));set('m',p(m));set('s',p(sec));
+}
+if(saleLive()) addEventListener('DOMContentLoaded',()=>{saleBannerTick();window._saleT=setInterval(saleBannerTick,1000);});
 function saleEndsTxt(){return SALE_END.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});}
 /* private preview links (any *.vercel.app except the production alias) unlock everything; aesthesiasim.com is unaffected */
 const TEST_SITE=/\.vercel\.app$/.test(location.hostname)&&location.hostname!=='aesthesiasim-game.vercel.app'&&(/[?&]pro=1/.test(location.search)||/-git-/.test(location.hostname))&&!/[?&]pro=0/.test(location.search);
@@ -943,6 +968,7 @@ function updAcct(){
   const b=$('#acctBtn');if(!b) return;
   b.innerHTML=sbUser?`👤 <b>${esc(myName())}</b>${isPro()?' <span style="color:#f5d042">⭐ PRO</span>':''}`:(sb?'👤 Sign in to save scores':'👤 Offline · guest');
   const ub=$('#upgradeBtn');if(ub) ub.style.display=isPro()?'none':'block';
+  if(typeof saleBannerTick==='function') saleBannerTick();
   if(ub&&saleLive()&&!ub.dataset.sale){ub.dataset.sale=1;ub.innerHTML='<b>🔥 Pro is 50% off this week</b><span>Unlock every case, drill and exam · ends '+esc(saleEndsTxt())+'</span>';}
   $('#adminBtn').style.display=sbProfile&&sbProfile.is_admin?'block':'none';
   const ab=$('#affBtn');if(ab) ab.style.display=sbProfile&&(sbProfile.aff_code||sbProfile.whop_aff_id)?'block':'none';
