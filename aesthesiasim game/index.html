@@ -276,6 +276,7 @@ html,body{background:#0b1b38}
 .saleBan .sbC small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
 .saleBan .sbB{display:inline-block;background:#2a1a00;color:#ffd54a;border-radius:999px;padding:8px 18px;font-weight:800;font-size:14px}
 .saleBan:active{transform:scale(.98)}
+.legalFoot{text-align:center;font-size:12px;color:#6b7f8c;margin:18px 0 70px;line-height:1.7}.legalFoot a{color:inherit;text-decoration:underline}
 .mpro b{display:block;font-size:15px}.mpro span{font-size:12px;color:#6b5600}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #promoRow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px;scrollbar-width:none}#promoRow::-webkit-scrollbar{display:none}
@@ -399,6 +400,7 @@ html,body{background:#0b1b38}
     <button id="adminBtn" style="display:none" onclick="openAdmin()">🛠  Admin dashboard</button>
     <button id="affBtn" style="display:none" onclick="openAff()">🤝  My affiliate earnings</button>
   </div>
+  <p class="legalFoot">For education only — not for real patient care.<br><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund">Refunds</a> · <a href="mailto:nsjot29@gmail.com">Contact</a></p>
 </div></div>
   <button id="supportFab" onclick="showSupport()" aria-label="Customer support" title="Customer support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
 </section>
@@ -871,7 +873,7 @@ function showUpgrade(){
     const sale=saleLive();
     body=(sale?`<div style="background:linear-gradient(90deg,#f5d042,#f39c4a);color:#2a1a00;border-radius:10px;padding:8px 10px;margin:0 0 8px;text-align:center;font-weight:800">🔥 50% OFF this week · ends ${esc(saleEndsTxt())}</div>`:'')+
     `<div class="row">${opt(WHOP_MONTHLY_PLAN,sale?'<s style="opacity:.6">$15</s> $7.50 first month':PRICE_MONTHLY,sale?'then $15/month · cancel anytime':'cancel anytime',false)}${opt(WHOP_LIFETIME_PLAN,sale?'<s style="opacity:.6">$29</s> $14.50 lifetime':PRICE_LIFETIME,'pay once, keep forever',true)}</div>
-     <p class="muted" style="font-size:12px;text-align:center;margin:6px 0 2px">Secure checkout on this site, powered by Whop · Pro unlocks on <b>${esc(sbUser.email)}</b></p>
+     <p class="muted" style="font-size:12px;text-align:center;margin:6px 0 2px">Secure checkout on this site, powered by Whop · Pro unlocks on <b>${esc(sbUser.email)}</b> · <a href="/refund" target="_blank">7-day refund</a></p>
      <div class="row"><button class="btn small" onclick="refreshPro()">I've paid — check my Pro status</button><button class="btn small" onclick="hideModal()">Not now</button></div><div class="authMsg" id="proMsg"></div>`;
   }
   showModal(`<h2>⭐ AesthesiaSim Pro</h2><ul style="font-size:14px;line-height:1.6;padding-left:18px;margin:6px 0 10px">${perks.map(x=>`<li>${x}</li>`).join('')}</ul>${body}`);
@@ -991,6 +993,7 @@ function renderAuth(msg='',cls=''){
     h+=`<label class="field">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
       <label class="field">Password<input id="aPass" type="password" autocomplete="${m==='signup'?'new-password':'current-password'}" placeholder="${m==='signup'?'At least 6 characters':'Your password'}"></label>
       <button class="btn primary" style="width:100%;margin-top:14px" id="aGo" onclick="${m==='signup'?'doSignup()':'doSignin()'}">${m==='signup'?'Create account':'Sign in'}</button>
+      ${m==='signup'?`<p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">By creating an account you agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</p>`:''}
       ${m==='signin'?`<button class="linkBtn" onclick="authMode='reset';renderAuth()">Forgot password?</button>`:''}
       <div class="orLine">or</div>
       <button class="btn" style="width:100%" onclick="doGoogle()">Continue with Google</button>
@@ -1059,7 +1062,36 @@ function openAccount(){
    <label class="field">Country<input id="pCountry" maxlength="40" value="${esc(p.country||'')}"></label>
    <div class="authMsg" id="pMsg"></div>
    <div class="row"><button class="btn danger" onclick="doSignout()">Sign out</button><button class="btn primary" onclick="saveProfile()">Save</button></div>
-   <div class="row" style="margin-top:8px"><button class="btn" onclick="hideModal()">Close</button></div>`);
+   <div class="row" style="margin-top:8px"><button class="btn" onclick="hideModal()">Close</button></div>
+   <p style="text-align:center;margin:12px 0 0;font-size:12.5px"><a href="/privacy" target="_blank">Privacy</a> · <a href="/terms" target="_blank">Terms</a> · <a href="/refund" target="_blank">Refunds</a> · <button class="linkBtn" style="color:#ff9b9b;display:inline;padding:0;margin:0;font-size:12.5px" onclick="askDeleteAccount()">Delete my account</button></p>`);
+}
+function askDeleteAccount(){
+  const paid=sbProfile&&sbProfile.plan==='pro';
+  showModal(`<h2>Delete your account?</h2>
+   <p>This permanently deletes <b>${esc(sbUser.email)}</b>, your profile, scores, progress and leaderboard entries. It can't be undone.</p>
+   ${paid?'<p style="color:#ffd27a"><b>You have monthly Pro.</b> Deleting your account does not cancel billing — cancel your subscription in your Whop account first.</p>':''}
+   ${sbProfile&&sbProfile.plan==='lifetime'?'<p style="color:#ffd27a">Your <b>lifetime Pro</b> is tied to this account and will be lost.</p>':''}
+   <label class="field"><span>Type <b>DELETE</b> to confirm</span><input id="delConfirm" autocomplete="off" autocapitalize="characters"></label>
+   <div class="authMsg" id="delMsg"></div>
+   <div class="row"><button class="btn" onclick="openAccount()">Cancel</button><button class="btn danger" id="delGo" style="background:#c0392b;border-color:#c0392b;color:#fff" onclick="doDeleteAccount()">Delete forever</button></div>`);
+}
+async function doDeleteAccount(){
+  const m=$('#delMsg');
+  if(($('#delConfirm').value||'').trim().toUpperCase()!=='DELETE'){m.className='authMsg err';m.textContent='Type DELETE to confirm.';return;}
+  $('#delGo').disabled=true;m.className='authMsg';m.textContent='Deleting…';
+  const email=sbUser.email;
+  try{
+    const {error}=await sb.rpc('delete_my_account');if(error) throw error;
+    try{await sb.auth.signOut();}catch(e){}
+    try{localStorage.removeItem('aesthesiasim_stats');}catch(e){}
+    sbUser=null;sbProfile=null;updAcct();
+    showModal('<h2>Account deleted</h2><p>Your account and its data have been deleted. Thanks for playing AesthesiaSim.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>');
+  }catch(e){
+    console.error(e);
+    const mail='mailto:nsjot29@gmail.com?subject='+encodeURIComponent('Delete my AesthesiaSim account')+'&body='+encodeURIComponent('Please delete my AesthesiaSim account and all its data.\n\nAccount: '+email);
+    m.className='authMsg err';m.innerHTML='Couldn\'t delete automatically right now. <a href="'+mail+'">Email a deletion request</a> and we\'ll do it for you.';
+    $('#delGo').disabled=false;
+  }
 }
 async function saveProfile(){
   const upd={display_name:$('#pName').value.trim().slice(0,24)||null,role:$('#pRole').value,country:$('#pCountry').value.trim()||null};
