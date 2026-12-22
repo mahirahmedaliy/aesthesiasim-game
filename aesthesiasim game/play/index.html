@@ -570,7 +570,7 @@ Object.assign(DRUGS,{
 });
 DRUGS.furosemide={n:'Furosemide',u:'mg',cat:'Other',col:'#e9eef2',conc:'10 mg/mL · diuretic',rng:[0.1,0.5],pre:[0.1,0.25,0.5],step:5,k:LN2/600,ke0:0.05};
 DRUGS.bicarb={n:'Sodium bicarbonate 8.4%',u:'mmol',cat:'Emergency',col:'#cfe8ff',conc:'8.4% · 1 mmol/mL — give through a running line, never with calcium',rng:[0.5,1],pre:[0.5,1],step:10,instant:true};
-DRUGS.txa={n:'Tranexamic acid (TXA)',u:'mg',cat:'Emergency',col:'#ffc0cb',conc:'100 mg/mL · 1 g in 10 mL — give over 10 min',rng:[10,20],pre:[10,15,20],step:100,instant:true};
+DRUGS.txa={n:'Tranexamic acid (TXA)',u:'mg',cat:'Emergency',col:'#ffc0cb',conc:'100 mg/mL · set an infusion rate — max 100 mg/min',rng:[10,20],pre:[10,15,20],step:100,instant:true,inf:true};
 const DCATS=['Hypnotics','Opioids','Muscle relaxants','Reversal','Vasopressors','Cardiovascular & obstetric','Emergency','Other'];
 
 const TOOLS=[
@@ -628,6 +628,7 @@ function startGame(i,caseObj){
     nibp:null,nibpNext:0,
     pneumo:0,clamp:0,reperf:0,ischT:0,delivered:false,tilt:false,fetalBad:0,kArrestAt:0,atonyAt:0,oxyT:0,urineBag:0,uoRate:0.9*(C.aki||1),oligT:0,
     lac:+(C.labs&&C.labs.Lac)||(C.sepsis?4.2:C.vol0?2.6:0.9),acidX:0,mi:0,miOn:false,miPain:0,abgs:[],abgN:0,_eblLast:0,_bldLast:0,_cryLast:0,bldUnits:0,
+    txa:null,txaHypo:0,
     surgery:false,surgP:0,stimSpike:0,events:[],firedEvents:[],emergLsp:false,
     beatPh:0,breathPh:0,ventPh:0,
     log:[],series:[],
@@ -847,6 +848,7 @@ function drillScore(add,good,bad){
     A(fx('bloodT')!=null&&fx('bloodT')<150,110,`Red cells running after ${sec(fx('bloodT'))}`,fx('bloodT')==null?'No blood given — crystalloid cannot carry oxygen or clot':`Blood started late (${sec(fx('bloodT'))})`);
     A(fx('fluidFastT')!=null,40,'Running fast — pressure bag / high rate','Fluids and blood ran too slowly for the rate of loss (pressure bag, both lines)');
     const txaT=dt('txa'),txaMg=mg('txa');
+    if(f.txaRate) A(f.txaRate<=TXA_SAFE+1,40,'Infused at 100 mg/min — the safe rate',`Tranexamic acid run at about ${Math.round(f.txaRate)} mg/min; above 100 mg/min it drops the blood pressure, which is the last thing this patient can spare`);
     A(txaT!=null&&txaT<300&&txaMg>=8,90,`Tranexamic acid ${txaMg.toFixed(0)} mg/kg after ${sec(txaT)}`,txaT==null?'No tranexamic acid — 15 mg/kg within 3 hours reduces bleeding and death in trauma':txaMg<8?`Only ${txaMg.toFixed(0)} mg/kg of tranexamic acid — give about 15 mg/kg (1 g)`:`Tranexamic acid late (${sec(txaT)})`);
     const units=(g.given.bld||0)/300,cry=g.given.cry||0;
     A(units>=1.5,60,`${units.toFixed(1)} units of red cells transfused`,`Only ${units.toFixed(1)} units of red cells — this is a blood problem, not a fluid problem`);
@@ -1130,7 +1132,7 @@ function computeHint(){
   if(G.lsp>0.3) return `<b>Laryngospasm!</b> 100% O₂ with <b>jaw thrust + CPAP</b>, deepen with <b>propofol ~0.5–1 mg/kg</b>. If it persists and SpO₂ keeps falling: <b>suxamethonium</b> (0.5–1 mg/kg).`;
   if(G.tsOn&&G.ts>0.12) return `Fever, tachycardia and hypertension in a patient with untreated hyperthyroidism = <b>thyroid storm</b>. Give a <b>β-blocker</b> (esmolol 0.5 mg/kg or propranolol 1 mg increments), <b>hydrocortisone</b> 100–200 mg and <b>PTU</b> via NG — then <b>Lugol's iodine</b> only AFTER the PTU. Cool, paracetamol, fluids. (Dantrolene is for MH, not thyroid storm.)`;
   if(G.mhOn&&G.mh>0.08) return `Rising EtCO₂, tachycardia and fever = <b>malignant hyperthermia</b>. Turn <b>sevoflurane OFF</b>, switch to propofol TIVA, ventilate with FiO₂ 100% and high minute ventilation, give <b>dantrolene 2.5 mg/kg</b> (repeat as needed), and cool the patient.`;
-  if(G.flags.bleedDrill&&G.bleedRate>0) return `<b>Major haemorrhage.</b> Call for help and the massive haemorrhage pack. Two big lines, <b>blood (PRBC) on a pressure bag</b> — red cells and plasma roughly 1:1, not crystalloid. <b>Tranexamic acid 15 mg/kg</b> now. Keep MAP around 60–65 until the surgeon has control, then normalise. <b>Calcium chloride</b> after a few units (citrate), keep the patient warm, and follow Hb, lactate and ionised calcium on an <b>arterial blood gas</b>.`;
+  if(G.flags.bleedDrill&&G.bleedRate>0) return `<b>Major haemorrhage.</b> Call for help and the massive haemorrhage pack. Two big lines, <b>blood (PRBC) on a pressure bag</b> — red cells and plasma roughly 1:1, not crystalloid. <b>Tranexamic acid 15 mg/kg</b> now, as an infusion over 10 minutes (100 mg/min — faster drops the pressure). Keep MAP around 60–65 until the surgeon has control, then normalise. <b>Calcium chloride</b> after a few units (citrate), keep the patient warm, and follow Hb, lactate and ionised calcium on an <b>arterial blood gas</b>.`;
   if(G.mon.art&&G.abgN===0&&(C.vol0||C.sepsis||G.bleedRate>0||G.miOn)&&G.phase>=1) return `You have an arterial line — <b>draw a blood gas</b> (Tools → Arterial blood gas). It is the only way to see Hb, lactate, potassium and ionised calcium, and it tells you whether to transfuse or replace electrolytes.`;
   if(G.anaph>0.25) return `Rash, hypotension and bronchospasm = <b>anaphylaxis</b>. Give <b>adrenaline 50 mcg IV</b> (~0.5–1 mcg/kg) and repeat. Give fluids fast, FiO₂ 100%.`;
   if(G.bronchEff>0.3) return `Shark-fin capnography, low tidal volumes, wheeze = <b>bronchospasm</b>. FiO₂ 100%, deepen anaesthesia (sevo up), give <b>salbutamol puffs</b> via the circuit. If severe: adrenaline.`;
@@ -1242,10 +1244,10 @@ function giveDrug(k,amt){
     case 'dexmed':
       say(`Dexmedetomidine ${fmtDose(amt,'mcg')} loading over 10 minutes`,'info');
       if(pk>1.05) G.flags.dexOD=true; break;
-    case 'txa': {const mg=pk;G.flags.txaT=G.flags.txaT??G.t;
-      if(G.surgery&&G.surgP>=100) say('Tranexamic acid given after the bleeding stopped — it works best early','warn');
-      else if(mg<8) say(`Tranexamic acid ${fmtDose(amt,'mg')} — that is a low dose; 15 mg/kg (about 1 g) is usual`,'warn');
-      else say(`Tranexamic acid ${fmtDose(amt,'mg')} — stabilises the clot that has already formed`,'good');
+    case 'txa': {G.flags.txaT=G.flags.txaT??G.t;G.flags.txaRate=Math.max(G.flags.txaRate||0,2000);
+      G.txaHypo=clamp(G.txaHypo+(amt/1000)*0.35*Math.min(2.4,1+Math.max(0,(1-G.vol))*2.5),0,0.8);
+      G.flags.txaDrop=true;G.flags.txaFast=2000;
+      say(`Tranexamic acid ${fmtDose(amt,'mg')} pushed — straight in, and the pressure is falling with it. It should run over 10 minutes`,'crit');
       break;}
     case 'bicarb': {G.flags.bicarbT=G.t;
       if(G.lac>4&&G.map<60) say('Bicarbonate given — it buys a little time, but the acidosis is from poor perfusion: fix the circulation','warn');
@@ -1453,6 +1455,49 @@ function passTube(){
 function abortIntub(){if(!IB)return;IB.active=false;$('#intub').classList.remove('show');G.speed=G.prevSpeed||1;$('#speedBtn').textContent=G.speed+'×';G.sc.failed++;if(G.sc.failed>=2)G.flags.failedMany=true;say('Laryngoscopy aborted — re-oxygenate','warn');IB=null;}
 
 /* ================== DEFIB / ARREST ================== */
+/* ================== TRANEXAMIC ACID INFUSION ==================
+   The label limit is 100 mg/min (1 mL/min of the 100 mg/mL solution): 1 g over 10 minutes,
+   which is also the CRASH-2 loading dose. Run it faster and the patient drops their pressure. */
+const TXA_SAFE=100;
+function txaRunning(){return !!(G&&G.txa&&G.txa.on&&G.txa.given<G.txa.total);}
+function txaStart(total,mins){
+  const g=G;
+  if(!g.iv){say('No IV access — place a line before starting the infusion','warn');return false;}
+  const rate=total/Math.max(0.2,mins);
+  g.txa={total,given:(g.txa&&g.txa.given)||0,rate,on:true,t0:g.t,peak:rate};
+  g.tot.txa=g.tot.txa||0;
+  g.firstT=g.firstT||{};if(g.firstT.txa==null)g.firstT.txa=g.t;
+  if(g.flags.txaT==null)g.flags.txaT=g.t;
+  g.flags.txaRate=Math.max(g.flags.txaRate||0,rate);
+  addLog(`Tranexamic acid ${Math.round(total)} mg over ${mins<1?Math.round(mins*60)+' s':Math.round(mins)+' min'} — ${Math.round(rate)} mg/min`,rate>TXA_SAFE?'bad':'info');
+  if(rate>TXA_SAFE*3) say(`TXA running at ${Math.round(rate)} mg/min — that is a push. Expect the pressure to fall`,'crit');
+  else if(rate>TXA_SAFE) say(`TXA at ${Math.round(rate)} mg/min — above the 100 mg/min limit; watch the blood pressure`,'warn');
+  else say(`Tranexamic acid running at ${Math.round(rate)} mg/min — ${Math.round(total)} mg over ${Math.round(mins)} min`,'good');
+  return true;
+}
+function txaSetRate(rate){const g=G;if(!g.txa)return;
+  g.txa.rate=Math.max(10,rate);g.txa.peak=Math.max(g.txa.peak||0,g.txa.rate);
+  g.flags.txaRate=Math.max(g.flags.txaRate||0,g.txa.rate);
+  addLog(`TXA rate → ${Math.round(g.txa.rate)} mg/min`,g.txa.rate>TXA_SAFE?'bad':'info');
+  if(g.txa.rate>TXA_SAFE) say(`${Math.round(g.txa.rate)} mg/min is above the 100 mg/min limit`,'warn');}
+function txaStop(){const g=G;if(!g.txa)return;g.txa.on=false;addLog(`TXA stopped — ${Math.round(g.txa.given)} mg of ${Math.round(g.txa.total)} mg given`,'info');say('Tranexamic acid infusion stopped','info');}
+function txaTick(dt){
+  const g=G;
+  if(g.txa&&g.txa.on&&g.txa.given<g.txa.total&&g.iv){
+    const mg=Math.min(g.txa.rate/60*dt,g.txa.total-g.txa.given);
+    g.txa.given+=mg;g.tot.txa=(g.tot.txa||0)+mg;
+    /* rapid injection causes hypotension; it hits hardest in someone already empty */
+    if(g.txa.rate>TXA_SAFE){
+      const over=clamp((g.txa.rate-TXA_SAFE)/900,0,1),vulnerable=Math.min(2.4,1+Math.max(0,(1-g.vol))*2.5);
+      g.txaHypo=clamp(g.txaHypo+(mg/1000)*over*vulnerable*0.35,0,0.8);
+      if(g.txaHypo>0.3&&!g.flags.txaDrop){g.flags.txaDrop=true;g.flags.txaFast=Math.round(g.txa.rate);
+        say('Blood pressure falling — the tranexamic acid is going in too fast. Slow it down','crit');}
+    }
+    if(g.txa.given>=g.txa.total){g.txa.on=false;
+      addLog(`Tranexamic acid ${Math.round(g.txa.total)} mg completed`,'good');say(`Tranexamic acid ${Math.round(g.txa.total)} mg in`,'good');}
+  }
+  if(g.txaHypo>0) g.txaHypo=Math.max(0,g.txaHypo-(txaRunning()&&g.txa.rate>TXA_SAFE?0.002:0.008)*dt);
+}
 function txaF(){const g=G;if(!g||g.flags.txaT==null)return 1;const mg=(g.tot.txa||0)/C.wt;if(mg<5)return 1;
   return clamp(1-0.3*Math.min(1,mg/10)*clamp((g.t-g.flags.txaT)/60,0,1),0.65,1);}
 /* ================== ARTERIAL BLOOD GAS ================== */
@@ -1833,6 +1878,7 @@ function physTick(dt){
     if(!g.flags.miControlled&&g.mi<0.12&&g.hr<88&&g.map>68){g.flags.miControlled=true;say('ST segments back to baseline — ischaemia settled ✓','good');}
     if(g.mi>0.8&&rnd()<0.02*dt){g.rhythm='VF';g.vfT=0;g.sc.arrest=true;g.flags.miArrest=true;say('CARDIAC ARREST — VF from the infarct!','crit');}
   }
+  txaTick(dt);
   if(g.vagalT>0){g.vagalT-=dt;if(g.vagalT<=0) g.vagal=0;}
   // ---------- ventilation ----------
   const apnea=g.par>0.6||g.depth>0.7||g.op>1.7||(g.depth>0.5&&g.op>1.1)||isArrest();
@@ -1906,6 +1952,7 @@ function physTick(dt){
     +g.clamp*38-g.reperf*32-g.pneumo*38-E('gtn')*25-E('labetalol')*120-E('esmolol')*12-E('propranolol')*180+(g.ts||0)*28*(1-0.5*tsBB())-(g.ts>0.85&&g.temp>40.5?22:0)-(g.oxyT>0?18*g.oxyT/30:0)
     -(C.pregnant&&!g.delivered&&!g.tilt&&g.depth>0.4?14:0)+(C.magnesium?-4:0);
   if(g.miOn){mapT-=g.mi*20;if(g.miDrive>0)mapT+=g.miDrive*14;}
+  if(g.txaHypo>0) mapT-=g.txaHypo*38;
   let hrT=C.hr0+g.resp*32-g.op*5+E('ketamine')*12+E('ephedrine')*150-E('phenylephrine')*12+E('atropine')*3000+E('adrenaline')*28
     +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+E('thiopental')/2.0*12+E('methohex')/0.75*14-E('dexmed')*18+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80-E('esmolol')*55-E('propranolol')*900+(g.ts||0)*85*(1-0.6*tsBB())+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
   if(g.miOn&&g.miDrive>0) hrT+=g.miDrive*55;
@@ -2089,6 +2136,7 @@ function endCase(died){
    if(major){
      const txaMg=(g.tot.txa||0)/C.wt;
      add(txaMg>=8,50,`Tranexamic acid ${txaMg.toFixed(0)} mg/kg for major bleeding`,'No tranexamic acid in a major haemorrhage — 15 mg/kg early reduces bleeding and death');
+     if(g.flags.txaRate) add(g.flags.txaRate<=TXA_SAFE+1,30,'Tranexamic acid given at a safe rate (100 mg/min)',`Tranexamic acid run at about ${Math.round(g.flags.txaRate)} mg/min — the limit is 100 mg/min (1 g over 10 minutes)${g.flags.txaDrop?', and the blood pressure showed it':''}`);
      if(g.mon.art) add(g.abgN>0,40,`Blood gas checked ${g.abgN}× to guide transfusion`,'Arterial line in but no blood gas — Hb, lactate, K⁺ and ionised calcium all guide a transfusion');
      if((g.given.bld||0)>=900) add(!!g.tot.calcium,35,'Calcium replaced during massive transfusion','Massive transfusion without calcium — citrate binds ionised calcium: weak heart, poor clotting');
      if(g.hb!=null) add(g.hb>=7,40,`Haemoglobin kept at ${g.hb.toFixed(1)} g/dL`,`Haemoglobin fell to ${g.hb.toFixed(1)} g/dL — transfuse red cells, not more crystalloid`);
@@ -4109,7 +4157,9 @@ function renderSheet2(){const sh=q('sheet');sh.className='sheet'+(tab?' open':''
     sh.innerHTML=h}
   if(tab==='drugs'){let h=`<h3>Drugs · draw up, then tap the patient ${close}</h3>`;
     for(const cat of DCATS){const ks=Object.keys(DRUGS).filter(k=>DRUGS[k].cat===cat);if(!ks.length)continue;
-      h+=`<div class="gt">${cat}</div><div class="dgrid">`+ks.map(k=>{const d=DRUGS[k],tot=g.tot[k];return `<button class="drug" data-drug="${k}"><i style="background:${d.col}"></i><span>${esc(d.n)}<small>${esc(d.conc)}${tot?` · given ${fmtDose(tot,d.u)}`:''}</small></span></button>`}).join('')+'</div>'}
+      h+=`<div class="gt">${cat}</div><div class="dgrid">`+ks.map(k=>{const d=DRUGS[k],tot=g.tot[k];
+        const inf=k==='txa'&&txaRunning()?` · <b style="color:${g.txa.rate>TXA_SAFE?'#b3141c':'#1f8a4c'}">running ${Math.round(g.txa.rate)} mg/min · ${Math.round(g.txa.given)}/${Math.round(g.txa.total)} mg</b>`:'';
+        return `<button class="drug" data-drug="${k}"><i style="background:${d.col}"></i><span>${esc(d.n)}<small>${esc(d.conc)}${tot?` · given ${k==='txa'?Math.round(tot)+' mg':fmtDose(tot,d.u)}`:''}${inf}</small></span></button>`}).join('')+'</div>'}
     sh.innerHTML=h}
   if(tab==='vent'){const v=g.vent,mode=v.on?v.mode:'OFF';const k=(id,l,val)=>`<div class="knob"><label>${l}</label><span class="mono" id="k_${id}">${val}</span><div><button data-k="${id}" data-d="-1">−</button><button data-k="${id}" data-d="1">+</button></div></div>`;
     sh.innerHTML=`<h3>Anaesthesia machine ${close}</h3><div class="seg">${['OFF','PCV','PSV'].map(m=>`<button data-mode="${m}" class="${mode===m?'on':''}">${m==='OFF'?'Off / spont':m}</button>`).join('')}</div>
@@ -4142,7 +4192,7 @@ function ventRead2(){const r=q('ventRead');if(!r)return;const g=G,conn=['ett','l
 q('sheet').addEventListener('click',e=>{const b=e.target.closest('button,[data-dev]');if(!b||!G)return;const g=G;
   if(b.hasAttribute('data-close'))return openTab(null);
   if(b.dataset.tool){pickTool(b.dataset.tool);setHint();return}
-  if(b.dataset.drug)return doseModal2(b.dataset.drug);
+  if(b.dataset.drug)return DRUGS[b.dataset.drug].inf?txaModal2():doseModal2(b.dataset.drug);
   if(b.dataset.mode){setMode(b.dataset.mode);return}
   if(b.dataset.k){adj(b.dataset.k,+b.dataset.d);const v=g.vent,map={pip:v.pip,ps:v.ps,peep:v.peep,rr:v.rr,fio2:Math.round(v.fio2*100)+'%',sevo:g.sevoDial.toFixed(1)+'%'};for(const k in map){const el=q('k_'+k);if(el)el.textContent=map[k]}ventRead2();return}
   if(b.dataset.add){addDevice(b.dataset.add);return}
@@ -4179,6 +4229,39 @@ function doseModal2(k){const d=DRUGS[k],showR=G.D.showRange,top=!d.fixed&&isTopU
     <div class="pres">${pres}</div><div class="warnT"${ok?' style="color:#1f8a4c"':''}>${warn||ok}</div><button class="pri" data-draw>Draw up · then tap the patient</button><button class="sec" data-x>Cancel</button>`};
   modal('',b=>{if(b.dataset.dd){amt=Math.max(d.step,Math.round((amt+(+b.dataset.dd)*d.step)*100)/100);draw()}if(b.dataset.set){amt=+b.dataset.set;draw()}
     if(b.hasAttribute('data-draw')){G.sel={kind:'drug',k,amt};closeModal();openTab(null);setHint()}if(b.hasAttribute('data-x'))closeModal()});draw()}
+function txaModal2(){
+  const g=G,d=DRUGS.txa,wtDose=Math.round(15*C.wt/50)*50;
+  let total=(g.txa?g.txa.total:1000),rate=100;
+  const mmss=m=>m>=1?`${Math.round(m)} min`:`${Math.round(m*60)} s`;
+  const draw=()=>{
+    const run=txaRunning(),cur=run?g.txa.rate:rate,over=cur>TXA_SAFE;
+    /* the rate is what the label limits, so the player sets the rate and sees how long it will take */
+    const opts=[[100,'Safe maximum'],[200,'Twice the limit'],[500,'Five times'],[2000,'Push it']].map(([r,l])=>
+      `<button class="${!run&&rate===r?'rec':''}" data-rate0="${r}">${l}<br><b style="color:${r<=TXA_SAFE?'#1f8a4c':'#b3141c'}">${r} mg/min \u00b7 ${mmss(total/r)}</b></button>`).join('');
+    const doses=[500,1000,wtDose].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="${total===v?'rec':''}" data-tot="${v}">${v} mg<br><b>${(v/C.wt).toFixed(0)} mg/kg</b></button>`).join('');
+    q('mbox').innerHTML=`<span class="lbl" style="background:${d.col}">TRANEXAMIC ACID</span><h2>Tranexamic acid</h2>
+     <p>100 mg/mL · ${C.name} weighs ${C.wt} kg · usual 15 mg/kg${g.tot.txa?` · given so far <b>${Math.round(g.tot.txa)} mg</b>`:''}</p>
+     ${run?`<div class="eblRow"><span>Infusing</span><b>${Math.round(g.txa.given)} / ${Math.round(g.txa.total)} mg</b></div>
+        <div class="eblRow"><span>Rate</span><b style="color:${over?'#b3141c':'#1f8a4c'}">${Math.round(g.txa.rate)} mg/min</b></div>
+        <div class="gt">Change the rate</div><div class="pres">${[50,100,200,500,1000].map(r=>`<button class="${r<=TXA_SAFE&&r===100?'rec':''}" data-rate="${r}">${r}<br><b style="color:${r>TXA_SAFE?'#b3141c':'#1f8a4c'}">mg/min</b></button>`).join('')}</div>`
+      :`<div class="gt">Dose</div><div class="pres">${doses}</div>
+        <div class="gt">Infusion rate</div><div class="pres">${opts}</div>
+        <div class="muted" style="font-size:11.5px;margin-top:2px">${Math.round(total)} mg at ${rate} mg/min runs over <b>${mmss(total/rate)}</b></div>`}
+     <div class="warnT"${over?'':' style="color:#1f8a4c"'}>${over
+       ? `${Math.round(cur)} mg/min is above the 100 mg/min limit — rapid injection causes hypotension${g.vol<0.95?', and this patient is already underfilled':''}`
+       : 'Maximum 100 mg/min · 1 g over 10 minutes, as in CRASH-2'}</div>
+     ${run?`<button class="pri" data-x>Leave it running</button><button class="sec" data-stop>Stop the infusion</button>`
+          :`<button class="pri" data-go>Start the infusion</button><button class="sec" data-x>Cancel</button>`}`;
+  };
+  modal('',b=>{
+    if(b.dataset.tot){total=+b.dataset.tot;draw()}
+    if(b.dataset.rate0){rate=+b.dataset.rate0;draw()}
+    if(b.dataset.rate){txaSetRate(+b.dataset.rate);draw()}
+    if(b.hasAttribute('data-stop')){txaStop();closeModal()}
+    if(b.hasAttribute('data-go')){if(txaStart(total,total/rate)){closeModal();openTab(null)}}
+    if(b.hasAttribute('data-x'))closeModal();
+  });draw();
+}
 function devModal2(){const p=G&&G.pumps.find(x=>x.id===G.devOpen);if(!p){closeModal();return}const d=DEV[p.k],isBag=d.kind==='bag';
   const html=()=>`<h2><span class="lbl" style="background:${d.col}">${esc(d.short)}</span> ${esc(d.n)}</h2><p>${esc(d.sub)}${isBag?` · <b>${Math.round(p.vol)} mL left</b>`:''}${p.on?'':' · paused'}</p>
    <div class="dose"><button data-dd="-1">−</button><div class="big"><b>${isBag&&p.press?'Pressure':fmtRate2(p.rate)}</b><small>${isBag&&p.press?'rapid infusion':esc(d.u)}${devAbs(p)}</small></div><button data-dd="1">+</button></div>
