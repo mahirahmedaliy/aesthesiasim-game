@@ -34,7 +34,7 @@ body.ingame #app{max-width:none}
 #app #sGame .tabs #emerg{position:static;width:auto;height:auto;border-radius:10px;padding:10px 0;background:#c62828;color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:block}
 #app #emerg span{display:none}#app #emerg em{font-style:normal}
 #app #clock{right:112px;top:8px}#app #lookC{right:112px;top:40px}
-#app #tag{top:auto;bottom:8px;left:8px}
+#app #tag{top:auto;bottom:8px;left:8px}#app #uoBtn{top:auto;bottom:40px;left:8px}
 #app #toast{left:calc(min(380px,46%) + 18px);right:112px;top:8px}
 #app #sheet{left:auto!important;right:112px;top:8px;bottom:8px!important;width:min(350px,44%);max-height:none!important}
 #app #mon{left:0!important;right:0!important;top:0;bottom:0!important;border-radius:0;z-index:20;padding:12px 16px;flex-direction:column}
@@ -106,6 +106,9 @@ body.ingame #app{max-width:none}
 #scene{position:relative;flex:1;margin-top:5px;overflow:hidden;touch-action:manipulation}
 #scene>svg,#scene>canvas{position:absolute;inset:0;width:100%;height:100%}
 #fx{pointer-events:none}
+#uoBtn{position:absolute;left:10px;top:38px;z-index:3;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.88);border-radius:20px;padding:5px 11px;font-size:12px;font-weight:800;line-height:1}
+#uoBtn[hidden]{display:none}#uoBtn small{font-weight:600;color:var(--muted);font-size:10.5px}#uoBtn span{font-size:12px}
+#uoBtn.low{background:rgba(255,226,170,.95);color:#6b4a00}#uoBtn.bad{background:rgba(255,196,196,.95);color:#7a0d12}
 #tag{position:absolute;left:10px;top:6px;background:rgba(255,255,255,.88);border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700;z-index:3;max-width:calc(100% - 160px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #clock{position:absolute;right:68px;top:8px;z-index:3;font:700 12px "JetBrains Mono";background:rgba(255,255,255,.7);padding:4px 8px;border-radius:8px}
 #emerg{position:absolute;right:10px;top:6px;width:50px;height:50px;border-radius:14px;background:#e7eff8;box-shadow:0 3px 0 #a1b8d1;display:grid;place-items:center;z-index:3}
@@ -151,7 +154,7 @@ body.ingame #app{max-width:none}
 <section class="obj"><div id="objT">…</div><span class="cnt mono" id="stepC">1/6</span><button id="actBtn">Call surgeon ✂</button></section>
 <section id="scene">
   <svg id="bg" preserveAspectRatio="none"></svg><canvas id="gl"></canvas><svg id="fx" preserveAspectRatio="none"></svg>
-  <div id="flash"></div><button id="tag">…</button><div id="clock">00:00</div>
+  <div id="flash"></div><button id="tag">…</button><button id="uoBtn" hidden aria-label="Urine output"><span>💧</span><b id="uoVal">0</b><small>mL</small></button><div id="clock">00:00</div>
   
   <div id="hint">…</div><div id="toast"></div>
   <div id="load">Bringing in the patient… <span id="loadp" class="mono"></span></div>
@@ -349,7 +352,7 @@ const CASES=[
   hx:['Obesity, BMI 40','Obstructive sleep apnoea — uses CPAP at night','Hypertension','Snores loudly, wife reports apnoeas'],meds:['Amlodipine 10 mg','CPAP'],allergy:'No known drug allergies',
   npo:'Fasted 10 h',rsi:false,mp:3,cl:3,airwayNote:'Mallampati 3, thick neck (circumference 48 cm), beard, limited mouth opening',
   labs:{Hb:'15.2',K:'4.4',Cr:'91',Glu:'6.8',Plt:'240',INR:'1.0'},flags:['Glu'],
-  hr0:88,map0:102,rr0:14,comp:28,bmv:0.42,obstruct:0.2,desat:2.6,sens:1.1,mac:2.0,lsp:1,obese:true,beard:true,
+  hr0:88,map0:102,rr0:14,comp:28,bmv:0.42,obstruct:0.2,desat:2.6,sens:1.1,mac:2.0,lsp:1,obese:true,beard:true,lap:true,htn:true,osa:true,
   skin:'#8a5a3c',hair:'#1d1612',longHair:false,bodyW:50,scale:1,legW:18,
   pool:['bleed','disconnect','anaphylaxis'],surgRisk:'Moderate',stars:3},
  {id:'hana',name:'Hannah',age:19,sex:'F',wt:54,ht:162,ibw:54,proc:'Emergency appendicectomy',asa:'II E',diffAirway:false,
@@ -389,7 +392,7 @@ const CASES=[
   skin:'#b77a55',hair:'#1b120d',longHair:true,bodyW:33,scale:1,legW:12.5,
   pool:['bleed','anaphylaxis','disconnect'],surgRisk:'Very high',stars:3,needRelax:true,surgDur:420},
  {id:'tadesse',name:'Thaddeus',age:71,sex:'M',wt:68,ht:170,ibw:66,proc:'Emergency laparotomy — perforated bowel, septic shock',asa:'IV E',diffAirway:false,
-  hx:['Perforated diverticulitis — faecal peritonitis','Septic shock: confused, mottled skin','Acute kidney injury on chronic kidney disease — no urine for 8 h','Type 2 diabetes, ischaemic heart disease'],meds:['Metformin','Amlodipine','Aspirin'],allergy:'No known drug allergies',
+  dm:true,cardiac:true,hx:['Perforated diverticulitis — faecal peritonitis','Septic shock: confused, mottled skin','Acute kidney injury on chronic kidney disease — no urine for 8 h','Type 2 diabetes, ischaemic heart disease'],meds:['Metformin','Amlodipine','Aspirin'],allergy:'No known drug allergies',
   npo:'⚠ Vomiting, distended abdomen — FULL STOMACH',rsi:true,mp:2,cl:2,airwayNote:'Mallampati 2, edentulous',vitTxt:'HR 118 · BP 86/48 · Temp 38.7 °C · RR 26',
   labs:{Hb:'11.2',K:'6.1',Cr:'310',Lac:'6.2',Glu:'14.8',WCC:'24.5'},flags:['K','Cr','Lac','Glu','WCC'],
   hr0:116,map0:62,rr0:20,comp:40,bmv:0.8,obstruct:0.4,desat:1.4,sens:1.7,mac:1.6,lsp:0.8,
@@ -413,7 +416,7 @@ const CASES=[
   skin:'#c9956f',hair:'#d0d0d0',longHair:false,bodyW:37,scale:1,legW:13.5,
   pool:['bleed','disconnect','anaphylaxis'],surgRisk:'Very high',stars:3,needRelax:true,surgDur:600},
  {id:'hiwot',name:'Hailey',age:30,sex:'F',wt:78,ht:160,ibw:52,proc:'Category 1 Caesarean section under general anaesthesia',asa:'III E',diffAirway:true,
-  hx:['38 weeks pregnant, severe pre-eclampsia','Fetal heart rate dropping — baby must come out NOW','Spinal not possible: platelets 62','Headache and blurred vision; on magnesium sulphate infusion'],meds:['Magnesium sulphate infusion','Labetalol'],allergy:'No known drug allergies',
+  preEcl:true,hx:['38 weeks pregnant, severe pre-eclampsia','Fetal heart rate dropping — baby must come out NOW','Spinal not possible: platelets 62','Headache and blurred vision; on magnesium sulphate infusion'],meds:['Magnesium sulphate infusion','Labetalol'],allergy:'No known drug allergies',
   npo:'⚠ Pregnant and in labour — FULL STOMACH',rsi:true,mp:3,cl:3,airwayNote:'Mallampati 3 — airway oedema from pre-eclampsia, large breasts; have a smaller tube ready',vitTxt:'HR 98 · BP 172/112 · SpO₂ 98%',
   labs:{Hb:'11.0',K:'3.9',Cr:'96',Plt:'62',ALT:'180',INR:'1.1'},flags:['Plt','ALT'],
   hr0:98,map0:130,rr0:18,comp:40,bmv:0.75,obstruct:0.35,desat:2.3,sens:0.9,mac:2.0,lsp:1,pregnant:true,preeclampsia:true,magnesium:true,
@@ -429,7 +432,7 @@ const CASES=[
   skin:'#a86b47',hair:'#1b120d',longHair:false,bodyW:26,scale:0.84,legW:11,
   pool:['laryngospasm','brady','disconnect'],surgRisk:'High',stars:3,needRelax:false,surgDur:300},
  {id:'robert',name:'Robert',age:64,sex:'M',wt:84,ht:172,ibw:68,proc:'Right hemicolectomy — obstructing colon cancer',asa:'III',diffAirway:false,
-  hx:['Heart attack 4 months ago — drug-eluting stent in the LAD artery','No chest pain since, walks 2 flights of stairs','Type 2 diabetes, hypertension','Colon cancer now partly obstructing — surgery cannot wait the usual 6–12 months after a stent'],meds:['Aspirin 75 mg (continued — taken this morning)','Clopidogrel (stopped 5 days ago after talking to cardiology)','Bisoprolol 5 mg (taken this morning)','Atorvastatin','Metformin (held today)'],allergy:'No known drug allergies',
+  dm:true,hx:['Heart attack 4 months ago — drug-eluting stent in the LAD artery','No chest pain since, walks 2 flights of stairs','Type 2 diabetes, hypertension','Colon cancer now partly obstructing — surgery cannot wait the usual 6–12 months after a stent'],meds:['Aspirin 75 mg (continued — taken this morning)','Clopidogrel (stopped 5 days ago after talking to cardiology)','Bisoprolol 5 mg (taken this morning)','Atorvastatin','Metformin (held today)'],allergy:'No known drug allergies',
   npo:'Fasted 8 h, NG tube in and aspirated, no vomiting',rsi:false,mp:2,cl:2,airwayNote:'Mallampati 2, normal neck movement',vitTxt:'HR 64 · BP 142/84',
   labs:{Hb:'11.4',K:'4.5',Cr:'104',Glu:'8.9',Trop:'< 14',Plt:'250'},flags:['Hb','Glu'],
   hr0:64,map0:100,rr0:14,comp:40,bmv:0.85,obstruct:0.45,desat:1.2,sens:1.4,mac:1.7,lsp:0.9,cardiac:true,stent:true,
@@ -446,6 +449,27 @@ const CASES=[
   pool:['disconnect','anaphylaxis','brady'],surgRisk:'High',stars:3,needRelax:false,surgDur:480}
 ];
 
+/* ---- baseline acid-base and chemistry, per patient ----
+   vq   : the part of the CO2 gradient that stays even on a ventilator (dead space, V/Q mismatch)
+   hco3 : the bicarbonate their kidneys have settled at
+   cl   : baseline chloride     alb: albumin (needed to correct the anion gap)
+   ket  : ketones               note: the pattern the player should recognise */
+const AB={
+ sara:   {vq:2,hco3:24,cl:103,alb:42},
+ daniel: {vq:6,hco3:28,cl:100,alb:40,note:'Obesity hypoventilation: he lives with a PaCO₂ in the mid-40s and his kidneys hold extra bicarbonate to match. Normalising his CO₂ is not the goal — his own baseline is.'},
+ hana:   {vq:2,hco3:27,cl:95,alb:40,ket:1.4,note:'A day of vomiting has lost her gastric acid and chloride: a hypochloraemic, hypokalaemic alkalosis, with mild ketosis from not eating.'},
+ yonas:  {vq:1.5,hco3:23,cl:104,alb:43,ket:0.8},
+ almaz:  {vq:3,hco3:22,cl:104,alb:36,note:'Chronic kidney impairment leaves her bicarbonate slightly low, with very little buffer in reserve.'},
+ michael:{vq:2,hco3:25,cl:103,alb:44},
+ meron:  {vq:4,hco3:18,cl:105,alb:34,note:'Haemorrhagic shock: a lactic acidosis she is compensating for by breathing fast. Take that drive away with a ventilator set too low and the pH falls further.'},
+ tadesse:{vq:5,hco3:12,cl:100,alb:26,ket:1.2,note:'Septic shock on top of chronic kidney disease: a severe high anion gap acidosis from lactate and retained acid, with a dangerous potassium.'},
+ abel:   {vq:4,hco3:19,cl:104,alb:38,note:'Haemorrhagic shock with rib fractures: lactic acidosis, and a lung contusion that widens the oxygen gradient.'},
+ girma:  {vq:9,hco3:30,cl:96,alb:38,note:'COPD, a long-standing CO₂ retainer: his normal PaCO₂ is in the low 50s with a bicarbonate near 30. Ventilate him down to 40 and you take away the drive he needs at the end.'},
+ hiwot:  {vq:2,hco3:19,cl:104,alb:28,note:'Pregnancy: progesterone drives her to breathe more, so a PaCO₂ near 30 with a bicarbonate near 19 is normal for her. A “normal” 40 means she is being under-ventilated.'},
+ oliver: {vq:2,hco3:21,cl:104,alb:40,ket:1.0},
+ robert: {vq:3,hco3:24,cl:103,alb:38,ket:0.6},
+ lucas:  {vq:3,hco3:21,cl:107,alb:24,note:'Five days after a major burn he is hypermetabolic and his albumin has gone; the saline he has had leaves him a little hyperchloraemic.'}
+};
 const CASE_EXTRA={meron:{},tadesse:{aki:0.12},abel:{},girma:{},hiwot:{},sara:{needRelax:false,surgDur:300},daniel:{needRelax:true,surgDur:540},hana:{needRelax:true,surgDur:420},yonas:{needRelax:false,surgDur:300},almaz:{needRelax:false,surgDur:480,cardiac:true},michael:{needRelax:false,surgDur:420}};
 CASES.forEach(c=>Object.assign(c,CASE_EXTRA[c.id]));
 
@@ -545,6 +569,7 @@ Object.assign(DRUGS,{
  miva:{n:'Mivacurium',u:'mg',cat:'Muscle relaxants',col:'#ff6b6b',conc:'2 mg/mL · SHORT-acting, ~15–20 min, histamine',rng:[0.15,0.25],pre:[0.07,0.15,0.2,0.25],step:1,k:LN2/120,ke0:0.009,nmb:true,pro:true}
 });
 DRUGS.furosemide={n:'Furosemide',u:'mg',cat:'Other',col:'#e9eef2',conc:'10 mg/mL · diuretic',rng:[0.1,0.5],pre:[0.1,0.25,0.5],step:5,k:LN2/600,ke0:0.05};
+DRUGS.bicarb={n:'Sodium bicarbonate 8.4%',u:'mmol',cat:'Emergency',col:'#cfe8ff',conc:'8.4% · 1 mmol/mL — give through a running line, never with calcium',rng:[0.5,1],pre:[0.5,1],step:10,instant:true};
 DRUGS.txa={n:'Tranexamic acid (TXA)',u:'mg',cat:'Emergency',col:'#ffc0cb',conc:'100 mg/mL · 1 g in 10 mL — give over 10 min',rng:[10,20],pre:[10,15,20],step:100,instant:true};
 const DCATS=['Hypnotics','Opioids','Muscle relaxants','Reversal','Vasopressors','Cardiovascular & obstetric','Emergency','Other'];
 
@@ -582,7 +607,7 @@ const TOOLS=[
 const PHASES=['Prep','Induction','Airway','Maintenance','Emergence','PACU'];
 
 /* ================== STATE ================== */
-let diff='student', soundOn=true, C=null, G=null, curCaseIdx=0, preopSel={asa:null,airway:null};
+let diff='student', soundOn=true, C=null, G=null, curCaseIdx=0, preopSel={asa:null,airway:null}, preopEcgSeen=false;
 try{const s=JSON.parse(localStorage.getItem('aesthesiasim_settings')||'{}');if(s.diff)diff=s.diff;if(s.sound===false)soundOn=false;}catch(e){}
 
 function loadStats(){try{return JSON.parse(localStorage.getItem('aesthesiasim_stats')||'{}')}catch(e){return {}}}
@@ -626,6 +651,7 @@ function startGame(i,caseObj){
   IB=null;
   note(`${C.name}, ${C.age}${C.sex} for ${C.proc.toLowerCase()} — attach monitoring and place an IV`,'info');
   addLog('Patient arrived in theatre','info');
+  G.flags.ecgSeen=preopEcgSeen;
   // preop assessment scoring
   const asaNum=C.asa.split(' ')[0];
   G.flags.asaOK=preopSel.asa===asaNum; G.flags.airOK=(preopSel.airway==='difficult')===C.diffAirway;
@@ -676,7 +702,7 @@ function startDrill(i){
   const b=CASES.find(c=>c.id===d.base);
   const c=Object.assign({},b,{id:d.id,base:d.base,drill:d.drill,proc:b.proc+' · '+d.t+' drill',pool:[],fixed:[],events:[],mh:false,preBleed:null,vol0:1,
     surgDur:999999,needRelax:false,clamp:false});
-  curDrill=i;preopSel={asa:'',airway:''};
+  curDrill=i;preopSel={asa:'',airway:''};preopEcgSeen=false;
   startGame(-1,c);
   setupDrill(d.drill);
 }
@@ -1221,6 +1247,11 @@ function giveDrug(k,amt){
       else if(mg<8) say(`Tranexamic acid ${fmtDose(amt,'mg')} — that is a low dose; 15 mg/kg (about 1 g) is usual`,'warn');
       else say(`Tranexamic acid ${fmtDose(amt,'mg')} — stabilises the clot that has already formed`,'good');
       break;}
+    case 'bicarb': {G.flags.bicarbT=G.t;
+      if(G.lac>4&&G.map<60) say('Bicarbonate given — it buys a little time, but the acidosis is from poor perfusion: fix the circulation','warn');
+      else if(abgValues().ph>7.32) say('Bicarbonate given with a pH above 7.3 — little to gain, and it drives the CO₂ up','warn');
+      else say('Sodium bicarbonate given — watch the CO₂ rise as it buffers; keep ventilating it off','info');
+      break;}
     case 'calcium': G.flags.calcium=true; if(G.kPeak){G.kPeak=false;} say('Calcium chloride given — membrane stabilised','info'); break;
     case 'oxytocin': G.flags.oxy=true; if(G.bleedT>0&&G.flags.atony){G.bleedT=Math.min(G.bleedT,12);say('Oxytocin — uterus contracting, bleeding slowing','good');} if(amt>5){G.oxyT=30;say('Fast oxytocin bolus — hypotension and tachycardia!','warn');} else G.oxyT=8; if(!G.delivered) say('Oxytocin before delivery?! Wait for the baby','warn'); break;
     case 'naloxone': G.d.fentanyl.a*=0.15;G.d.fentanyl.e*=0.15;say('Opioid reversed with naloxone','info');break;
@@ -1262,6 +1293,7 @@ function useTool(id){
     case 'foley':
       G.mon.foley=true;
       if(G.surgery&&G.surgP<100) addLog('Catheter placed with the drape folded back — normally it goes in before the patient is prepped','info');
+      G.flags.foleyT=G.t;
       {const res=C.aki?8:C.vol0?60:(C.age<10?40:180);G.urineBag=res;
        say(`Urinary catheter inserted (aseptic) — ${res} mL ${C.aki?'of dark, concentrated':'residual'} urine drained`,'info');}
       if(G.depth<0.3){G.stimSpike=Math.max(G.stimSpike,0.5);addLog('Very uncomfortable for an awake patient — usually placed after induction','warn');G.flags.foleyAwake=true;}
@@ -1424,18 +1456,37 @@ function abortIntub(){if(!IB)return;IB.active=false;$('#intub').classList.remove
 function txaF(){const g=G;if(!g||g.flags.txaT==null)return 1;const mg=(g.tot.txa||0)/C.wt;if(mg<5)return 1;
   return clamp(1-0.3*Math.min(1,mg/10)*clamp((g.t-g.flags.txaT)/60,0,1),0.65,1);}
 /* ================== ARTERIAL BLOOD GAS ================== */
-function abgValues(){const g=G;
-  const sat=clamp(g.spo2,12,99.4),pao2=clamp(26.8*Math.pow(sat/(100-sat),1/2.7),22,640);
+function abBase(){return (C&&AB[C.base||C.id])||{vq:2,hco3:24,cl:103,alb:40};}
+function abgValues(){const g=G,B=abBase();
+  const sat=clamp(g.spo2,12,99.4),pao2raw=clamp(26.8*Math.pow(sat/(100-sat),1/2.7),22,640);
   const fio2=(['ett','lma','fona'].includes(g.airway)&&!g.disconnected&&(g.vent.on||g.bmv))?(g.bmv?1:g.vent.fio2):(g.mask?0.9:0.21);
-  const paco2=g.paco2;
-  const be=clamp(-(g.lac-1)*1.2-g.acidX-(C.aki?3.5:0)-0.0016*(g.given.cry||0),-30,12);
-  const hco3=clamp(24+be*0.9+(paco2-40)*0.1,4,45);
+  const vented=(g.vent.on||g.bmv)&&['ett','lma','fona'].includes(g.airway)&&!g.disconnected;
+  /* --- bicarbonate: where this patient's kidneys sit, moved by what has happened today --- */
+  const lac0=+(C.labs&&C.labs.Lac)||(C.sepsis?4.2:C.vol0?2.6:0.9);
+  const hco3=clamp(B.hco3-(g.lac-lac0)*1.0-g.acidX-0.0016*(g.given.cry||0)
+    -(C.aki?Math.min(4,g.t/900):0)-(g.reperf>0.2?g.reperf*4:0)+0.0009*(g.tot.bicarb||0),4,45);
+  /* --- CO2: what the ventilator (or the patient) is doing, plus the dead space that never goes away --- */
+  let paco2=g.paco2+B.vq+(C.lap&&g.surgery&&g.surgP<100?5.5:0)+(g.reperf>0.25?g.reperf*8:0)+(g.map<55?3:0)
+    +(g.flags.bicarbT!=null&&g.t-g.flags.bicarbT<240?6*(1-(g.t-g.flags.bicarbT)/240):0);
+  if(!vented&&g.depth<0.45){ // awake and compensating: Winter's formula is what the patient aims for
+    const winter=clamp(1.5*hco3+8,16,60);paco2=paco2*0.35+winter*0.65;}
+  paco2=clamp(paco2,12,110);
   const ph=clamp(6.1+Math.log10(hco3/(0.03*paco2)),6.6,7.75);
-  const k=clamp((+(C.labs&&C.labs.K)||4.2)+(g.kPeak?1.9:0)+Math.max(0,(7.35-ph))*4+0.0012*(g.given.bld||0),2.2,8.5);
-  const na=clamp(140+0.0012*(g.given.cry||0)-0.0008*(g.given.col||0),128,152);
-  const glu=clamp((+(C.labs&&C.labs.Glu)||5.2)+(g.mhOn?3:0)+(g.tsOn?2.5:0)+(g.miOn?1.5:0)+g.resp*2,2.2,22);
-  return {ph,paco2,pao2,hco3,be,lac:g.lac,hb:g.hb!=null?g.hb:C._hb0,k,na,ica:g.ica!=null?g.ica:1.18,glu,fio2,
-    pf:pao2/Math.max(0.21,fio2),temp:g.temp,t:g.t};
+  const be=clamp(0.93*(hco3-24.4+14.8*(ph-7.4)),-30,16);
+  /* --- electrolytes --- */
+  const kBase=+(C.labs&&C.labs.K)||4.2;
+  const k=clamp(kBase+(g.kPeak?1.9:0)+Math.max(0,(7.35-ph))*4+0.0012*(g.given.bld||0)
+    +(g.reperf>0.25?g.reperf*1.1:0)+(C.aki?Math.min(0.8,g.t/2400):0)-(g.tot.calcium?0:0),2.2,8.5);
+  const na=clamp(140+0.0012*(g.given.cry||0)-0.0008*(g.given.col||0)-(C.preEcl?3:0),126,152);
+  const cl=clamp(B.cl+0.0022*(g.given.cry||0)+0.0008*(g.given.col||0),88,125);
+  const alb=clamp(B.alb-0.0012*(g.given.cry||0)-0.0015*(g.given.col||0),14,48);
+  const ag=clamp(na-cl-hco3,2,40),agc=ag+0.25*(42-alb);
+  const glu=clamp((+(C.labs&&C.labs.Glu)||5.2)+(g.mhOn?3:0)+(g.tsOn?2.5:0)+(g.miOn?1.5:0)+g.resp*2+(C.dm?g.t/1200:0),2.2,26);
+  const ket=clamp((B.ket||0.2)+(C.dm&&glu>12?(glu-12)*0.25:0)+g.t/5400,0,6);
+  /* --- oxygen: the alveolar gas equation gives the gradient that shows up a sick lung --- */
+  const pAO2=fio2*(760-47)-paco2/0.8,aa=clamp(pAO2-pao2raw,0,620);
+  return {ph,paco2,pao2:pao2raw,hco3,be,lac:g.lac,hb:g.hb!=null?g.hb:C._hb0,k,na,cl,alb,ag,agc,ket,glu,fio2,aa,ica:g.ica!=null?g.ica:1.18,
+    etco2:g.etco2,vented,pf:pao2raw/Math.max(0.21,fio2),temp:g.temp,t:g.t,note:B.note};
 }
 function abgRows(a){
   const n=(v,d)=>v.toFixed(d);
@@ -1449,12 +1500,14 @@ function abgRows(a){
    +row('Hb',n(a.hb,1),'g/dL',a.hb<8)
    +row('K\u207a',n(a.k,1),'mmol/L',a.k<3.2||a.k>5.5)
    +row('Na\u207a',n(a.na,0),'mmol/L',a.na<132||a.na>148)
+   +row('Cl\u207b',n(a.cl,0),'mmol/L',a.cl>110)
+   +row('Anion gap',n(a.ag,0),a.alb<38?`mmol/L \u00b7 ${n(a.agc,0)} corrected for an albumin of ${n(a.alb,0)} g/L`:'mmol/L',a.agc>16)
    +row('Ionised Ca\u00b2\u207a',n(a.ica,2),'mmol/L',a.ica<0.9)
    +row('Glucose',n(a.glu,1),'mmol/L',a.glu<3.5||a.glu>12)
    +row('Temperature',n(a.temp,1),'\u00b0C',a.temp<35.5||a.temp>38);
 }
 function abgNotes(a){
-  const out=[];
+  const out=[],g=G;
   const resp=a.paco2>48?'respiratory acidosis':a.paco2<32?'respiratory alkalosis':null;
   const met=a.be<-4?'metabolic acidosis':a.be>4?'metabolic alkalosis':null;
   if(a.ph<7.35) out.push(`<b>Acidaemia</b> (pH ${a.ph.toFixed(2)})${met&&a.be<-4?` \u2014 mostly ${met}`:resp?` \u2014 ${resp}`:''}.`);
@@ -1475,6 +1528,18 @@ function abgNotes(a){
   if(a.glu>12) out.push('Glucose is high \u2014 stress response; check again rather than chasing it hard.');
   if(a.glu<3.5) out.push('<b>Hypoglycaemia</b> \u2014 give glucose now.');
   if(a.temp<35.5) out.push('The patient is cold \u2014 warm them; cold blood does not clot.');
+  /* --- what is this patient's own normal, and what is the operation doing to it --- */
+  if(a.agc>16&&a.hco3<22) out.push(`Anion gap ${Math.round(a.agc)} (albumin-corrected) \u2014 a <b>high anion gap acidosis</b>: unmeasured acid${a.lac>3?', here mostly lactate':a.ket>2?', here ketones':''}.`);
+  else if(a.hco3<21&&a.agc<=16) out.push(`Normal anion gap with a low bicarbonate \u2014 a <b>hyperchloraemic acidosis</b>${(g.given.cry||0)>1500?`, from the ${Math.round(g.given.cry)} mL of saline-based fluid`:''}. Balanced crystalloid avoids it.`);
+  if(a.ket>2.5) out.push(`Ketones ${a.ket.toFixed(1)} mmol/L \u2014 ${C.dm?'this is a diabetic patient: check glucose and think about insulin and glucose together.':'starvation ketosis from the long fast; it settles with glucose-containing fluid.'}`);
+  if(a.vented&&a.etco2>5){const gap=a.paco2-a.etco2;
+    if(gap>8) out.push(`The end-tidal CO\u2082 reads ${Math.round(a.etco2)} but the arterial is ${Math.round(a.paco2)} \u2014 a gap of ${Math.round(gap)} mmHg. ${g.map<60?'A low cardiac output':C.copd||(C.base||C.id)==='girma'?'His emphysematous dead space':'Dead space'} means the capnograph under-reads: ventilate to the gas, not to the trace.`);}
+  if(a.aa>120&&a.fio2>=0.4) out.push(`Alveolar\u2013arterial gradient about ${Math.round(a.aa)} mmHg \u2014 wide. ${C.obese?'Atelectasis in a heavy patient: PEEP and a recruitment breath.':'Think shunt: collapse, aspiration, oedema or a pneumothorax.'}`);
+  if(C.lap&&g.surgery&&g.surgP<100) out.push('The <b>pneumoperitoneum</b> is adding absorbed CO\u2082 and splinting the diaphragm \u2014 expect a higher PaCO\u2082 and increase minute ventilation rather than chasing the number after the gas.');
+  if(g.clamp) out.push('The <b>aortic cross-clamp</b> is on: everything below it is making lactate that has not reached this sample yet. Expect the pH to fall when it comes off.');
+  if(g.reperf>0.25) out.push('<b>Unclamping washout</b> \u2014 acid, CO\u2082 and potassium from the ischaemic legs. Ventilate it off, support the pressure, and watch the potassium.');
+  if((g.given.bld||0)>=900) out.push(`After ${((g.given.bld||0)/300).toFixed(1)} units of stored blood, expect exactly this: citrate binding calcium, a rising potassium and an acid load. Calcium, warmth and clotting products.`);
+  if(a.note) out.push(`<b>This patient's baseline:</b> ${a.note}`);
   return out;
 }
 function showABG(a){
@@ -1483,6 +1548,7 @@ function showABG(a){
   showModal(`<h2>\ud83e\ude78 Arterial blood gas</h2><p class="muted" style="margin:2px 0 8px;font-size:13px">Sampled from the arterial line at ${fmtT(Math.round(a.t))} \u00b7 ${C.name}</p>
    ${abgRows(a)}${trend}
    <div class="gt">What it means</div><ul class="dl">${abgNotes(a).map(x=>`<li>${x}</li>`).join('')}</ul>
+   <p class="muted" style="font-size:11px;margin:6px 0 0">Taken on ${a.vented?`the ventilator at FiO\u2082 ${Math.round(a.fio2*100)}%`:'the patient\u2019s own breathing'} \u00b7 temperature ${a.temp.toFixed(1)} \u00b0C \u00b7 values are not temperature-corrected, as on a real analyser.</p>
    <div class="mbtn" style="margin-top:8px"><button onclick="hideModal();showEBL()">Blood loss</button><button class="pri" onclick="hideModal()">Close</button></div>`);
 }
 function takeABG(){
@@ -1498,6 +1564,35 @@ function takeABG(){
     showABG(a);
   },1600);
 }
+/* ================== URINE OUTPUT ================== */
+function uoLastHour(){const g=G,h=g.uoHist||[];if(!h.length)return null;
+  const cut=g.t-3600,old=h.find(p=>p[0]>=cut)||h[0],span=g.t-old[0];
+  if(span<300)return null;                       // not enough of a record to mean anything yet
+  return {ml:g.urineBag-old[1],span};}
+function showUrine(){const g=G;
+  if(!g.mon.foley){say('No urinary catheter in \u2014 put one in to measure urine output','warn');return;}
+  const rate=g.uoRate,mlh=rate*C.wt,hr=uoLastHour(),since=g.flags.foleyT!=null?g.t-g.flags.foleyT:g.t;
+  const band=rate<0.3?['Anuria / severe oliguria','#b3141c']:rate<0.5?['Oliguria','#b86e00']:['Adequate','#15803d'];
+  const row=(l,v,c)=>`<div class="eblRow"><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+  const why=[];
+  if(rate<0.5){
+    why.push('<b>Is he full enough?</b> Low circulating volume is the commonest reason \u2014 look at the blood loss, the MAP and the filling.');
+    if(g.map<65) why.push(`<b>Perfusion pressure.</b> MAP ${Math.round(g.map)} mmHg \u2014 the kidney needs roughly 65 mmHg to filter at all.`);
+    if(C.lap&&g.surgery&&g.surgP<100) why.push('<b>The pneumoperitoneum itself</b> presses on the renal veins and cuts urine output while the abdomen is inflated \u2014 it recovers on deflation.');
+    if(g.clamp) why.push('<b>The aortic cross-clamp</b> is above the renal arteries \u2014 expect no urine until it comes off.');
+    if(C.aki) why.push('<b>This patient already has an acute kidney injury</b> \u2014 protect what is left: perfusion pressure and no nephrotoxins. Do not chase the number with diuretics.');
+    why.push('<b>Mechanical.</b> A kinked or blocked catheter looks exactly like oliguria.');
+  } else why.push('Output is adequate. Keep the pressure and the volume where they are.');
+  showModal(`<h2>\ud83d\udca7 Urine output</h2>
+   ${row('In the bag',Math.round(g.urineBag)+' mL')}
+   ${row('Current rate',rate.toFixed(1)+' mL/kg/h  ('+Math.round(mlh)+' mL/h)',band[1])}
+   ${hr?row(hr.span>=3300?'Over the last hour':`Over the last ${Math.round(hr.span/60)} min`,Math.round(hr.ml)+' mL'):''}
+   ${row('Catheter in for',fmtT(Math.round(since)))}
+   ${row('Status',band[0],band[1])}
+   ${g.oligT>60?row('Oliguric for',fmtT(Math.round(g.oligT)),'#b86e00'):''}
+   <div class="gt">What it means</div><ul class="dl">${why.map(x=>`<li>${x}</li>`).join('')}</ul>
+   <p class="muted" style="font-size:11.5px;margin:6px 0 0">Aim for at least 0.5 mL/kg/h \u2014 for ${C.name} that is about ${Math.round(C.wt*0.5)} mL an hour.</p>
+   <div class="mbtn" style="margin-top:8px"><button class="pri" onclick="hideModal()">Close</button></div>`);}
 function isArrest(){return ['VF','VT','Asystole'].includes(G.rhythm);}
 function isShockable(){return G.rhythm==='VF'||G.rhythm==='VT';}
 function defib(){
@@ -1694,7 +1789,8 @@ function physTick(dt){
    if(isArrest()) uo=0;
    g.uoRate+=(uo-g.uoRate)*Math.min(1,0.02*dt);
    const ml=Math.max(0,g.uoRate)*C.wt/3600*dt*6;
-   if(g.mon.foley) g.urineBag+=ml;
+   if(g.mon.foley){g.urineBag+=ml;
+     if(!g.uoHist||g.t-(g.uoHist[g.uoHist.length-1]||[0])[0]>=30){(g.uoHist=g.uoHist||[]).push([g.t,g.urineBag]);if(g.uoHist.length>240)g.uoHist.shift();}}
    g.vol-=ml*0.00007;
    if(g.mon.foley&&g.phase>=1&&!isArrest()){
      if(g.uoRate<0.5){g.oligT+=dt;g.sc.olig=(g.sc.olig||0)+dt;if(g.oligT>120&&!g.flags.oligMsg){g.flags.oligMsg=true;say(`Urine output ${g.uoRate.toFixed(1)} mL/kg/h — OLIGURIA. Check BP and volume`,'warn');}}
@@ -1717,6 +1813,10 @@ function physTick(dt){
    if(g.hb!=null&&g.hb<7) dl+=(7-g.hb)*0.0012;
    if(g.mhOn) dl+=g.mh*0.01; if(g.tsOn) dl+=g.ts*0.004; if(g.miOn) dl+=g.mi*0.004;
    if(C.sepsis) dl+=0.0012;
+   /* everything below an aortic cross-clamp keeps making lactate, but none of it reaches
+      the arterial sample until the clamp comes off - then it arrives all at once */
+   if(g.clamp){g.clampLac=(g.clampLac||0)+0.0055*dt;dl+=0.0006;}
+   if(g.reperf>0.25&&(g.clampLac||0)>0){const rel=Math.min(g.clampLac,0.9*dt);g.clampLac-=rel;dl+=rel/dt;}
    const clear=(g.map>70&&g.spo2d>92&&!isArrest())?0.0011*(1+(g.map>80?0.5:0)):0.0002;
    g2.lac=clamp(g2.lac+(dl-clear*Math.max(0,g2.lac-0.8))*dt,0.4,22);
    g2.acidX=clamp(g2.acidX+((isArrest()?0.012:0)-(g.map>70?0.004:0))*dt,0,12);}
@@ -1942,6 +2042,10 @@ function endCase(died){
   const DR=!!C.drill;
   const add=(ok,pts,gtxt,btxt,force)=>{if(DR&&!force)return;if(ok===true){s+=pts;if(gtxt)good.push(gtxt);}else if(ok===false){s-=Math.abs(pts);if(btxt)bad.push(btxt);}};
   if(DR) drillScore(add,good,bad);
+  if(typeof ecgIndication==='function'){const ind=ecgIndication(C),e=ecgOf(C.id);
+   if(ind.need&&!C.drill){
+     add(!!g.flags.ecgSeen,25,'Looked at the pre-op 12-lead ECG',`The 12-lead ECG was there and was not opened — ${e.concl||'it changes how you anaesthetise this patient'}`);
+   }}
   add(g.flags.asaOK,30,'Correct ASA class',`ASA class: you chose ${preopSel.asa}, the answer was ${C.asa}`);
   add(g.flags.airOK,30,'Correct airway prediction',`Airway prediction was wrong (it was ${C.diffAirway?'difficult':'easy'})`);
   add(!!g.flags.monBeforeInd,50,'Full monitoring before induction','Induced without full monitoring (ECG, NIBP, SpO₂)');
@@ -2768,6 +2872,254 @@ function exDrawEcg(e){
     ctx.stroke();
   });
 }
+/* Each patient's real 12-lead, written from their own history and bloods. */
+const ECG12={
+ _normal:{rate:74,axis:60,pr:150,qrs:88,qt:380,find:['Sinus rhythm, normal axis and intervals.'],concl:'Normal ECG.'},
+ sara:{rate:72,axis:65,pr:148,qrs:86,qt:378,
+  find:['Sinus rhythm at 72.','Normal axis, intervals and ST segments.'],
+  concl:'Normal ECG.',
+  matters:'Nothing here changes the anaesthetic. A routine ECG was not needed for a fit 24-year-old having a knee arthroscopy \u2014 this one is a baseline, not a screening test.'},
+ daniel:{rate:88,axis:78,pr:172,qrs:94,qt:366,lowVolt:true,pPulm:true,
+  find:['Sinus rhythm at 88.','Small complexes throughout \u2014 voltage damped by body habitus.','Tall peaked P waves in II, III and aVF (P pulmonale) with a vertical axis.'],
+  concl:'Sinus rhythm with low voltages and right atrial enlargement.',
+  matters:'The P pulmonale fits his sleep apnoea: years of nocturnal hypoxia have loaded the right heart. He will desaturate fast, needs a head-up ramped position and PEEP, and opioids afterwards need real caution.'},
+ hana:{rate:104,axis:72,pr:142,qrs:84,qt:356,uWave:true,tflat:['V4','V5','V6'],
+  find:['Sinus tachycardia at 104.','Flattened T waves laterally with a visible U wave.'],
+  concl:'Sinus tachycardia with changes consistent with a low potassium.',
+  matters:'Her potassium is 3.6 after a day of vomiting \u2014 the U waves are that on the trace. Correct it before induction, and expect her to be dry: she needs fluid before you take her sympathetic drive away.'},
+ yonas:{rate:106,axis:86,pr:126,qrs:72,qt:330,tinv:['V1','V2','V3'],
+  find:['Sinus rhythm at 106 \u2014 normal for a six-year-old.','Right-sided axis and T inversion in V1\u2013V3: the normal juvenile pattern.'],
+  concl:'Normal paediatric ECG.',
+  matters:'Nothing abnormal \u2014 and no ECG was needed for a healthy child having tonsils out. The T inversion across the right chest leads is normal at this age; do not treat it as ischaemia.'},
+ almaz:{rate:56,axis:10,pr:224,qrs:96,qt:420,lvh:true,strain:true,q:['inf'],
+  find:['Sinus bradycardia at 56 \u2014 she takes bisoprolol.','First-degree AV block, PR 224 ms.','Voltage criteria for left ventricular hypertrophy with lateral ST depression and T inversion (strain).','Q waves in II, III and aVF \u2014 an old inferior infarct.'],
+  concl:'Sinus bradycardia with first-degree AV block, LVH with strain, and a previous inferior myocardial infarction.',
+  matters:'A stiff hypertrophied ventricle that fills slowly and depends on atrial kick and on diastolic time. She will not tolerate tachycardia or hypovolaemia, and her rate will not rise to compensate while she is beta-blocked. Keep her filled and slow, and treat hypotension with pressure, not with chronotropy.'},
+ michael:{rate:70,axis:68,pr:152,qrs:88,qt:376,earlyRepol:true,
+  find:['Sinus rhythm at 70.','Slight concave ST elevation in V2\u2013V4 with notched J points \u2014 benign early repolarisation, common in fit young men.'],
+  concl:'Normal variant ECG.',
+  matters:'Normal. The thing that matters about this young man is in the family history, not on the ECG: avoid suxamethonium and all volatile agents.'},
+ meron:{rate:128,axis:70,pr:132,qrs:84,qt:330,lowVolt:true,depr:['lat'],
+  find:['Sinus tachycardia at 128.','Low voltage complexes with minor lateral ST depression.'],
+  concl:'Sinus tachycardia with non-specific ST changes \u2014 the ECG of an empty, anaemic circulation.',
+  matters:'The tachycardia is all that is holding her blood pressure up. Any induction agent will remove it, so have blood, a pressor and the surgeon scrubbed before you give anything.'},
+ tadesse:{rate:110,axis:30,pr:232,qrs:124,qt:400,peakedT:true,pMitrale:false,q:['ant'],poorR:true,volt:0.9,
+  find:['Sinus tachycardia at 110 with a broad, flat P wave and a long PR of 232 ms.','Tall, narrow, peaked T waves in II and V2\u2013V5.','QRS widened to 124 ms.','Q waves and poor R progression anteriorly \u2014 an old anterior infarct.'],
+  concl:'Hyperkalaemia with early QRS widening, on a background of ischaemic heart disease.',
+  matters:'His potassium is 6.1 and the ECG is already changing \u2014 that is an emergency before it is an anaesthetic problem. Calcium chloride to protect the myocardium, then insulin and glucose to shift it. Suxamethonium here could stop his heart.'},
+ abel:{rate:126,axis:74,pr:134,qrs:86,qt:332,
+  find:['Sinus tachycardia at 126.','No ischaemic change, normal intervals.'],
+  concl:'Sinus tachycardia \u2014 consistent with pain and blood loss in a 32-year-old.',
+  matters:'A normal ECG in a young trauma patient tells you his heart is fine and his problem is volume. Use it as the baseline: if ST changes appear later, that is the anaemia and the hypotension, not his coronaries.'},
+ girma:{rate:60,axis:84,pr:186,qrs:112,qt:402,q:['ant'],poorR:true,tinv:['V2','V3','V4'],pPulm:true,lowVolt:true,rbbb:true,
+  find:['Sinus rhythm at 60 \u2014 beta-blocked.','Deep Q waves with poor R progression and T inversion across V1\u2013V4: an established anterior infarct.','Right bundle branch block, QRS 112 ms.','P pulmonale and low voltages \u2014 the hyperinflated chest of COPD.'],
+  concl:'Old anterior myocardial infarction with right bundle branch block, on a background of COPD.',
+  matters:'Scarred anterior wall, poor reserve and lungs that will not forgive a long operation. When the aortic clamp goes on, afterload jumps straight onto that damaged ventricle \u2014 have GTN and a vasodilator ready before the surgeon asks, and plan for a slow, controlled unclamping.'},
+ hiwot:{rate:102,axis:28,pr:150,qrs:88,qt:398,lvh:true,tflat:['I','aVL','V5','V6'],
+  find:['Sinus tachycardia at 102.','Left axis and voltage criteria for left ventricular hypertrophy.','Flattened lateral T waves.'],
+  concl:'Sinus tachycardia with LV hypertrophy \u2014 the heart of sustained hypertension in severe pre-eclampsia.',
+  matters:'Pre-eclampsia gives her a stiff ventricle, leaky capillaries and a brisk pressor response to laryngoscopy. Blunt the intubation (she is on magnesium and labetalol already) and keep the fluid tight: her lungs flood easily.'},
+ oliver:{rate:138,axis:82,pr:120,qrs:70,qt:308,tinv:['V1','V2','V3'],lowVolt:true,
+  find:['Sinus tachycardia at 138.','Juvenile T inversion in V1\u2013V3 (normal for age).','Small complexes.'],
+  concl:'Sinus tachycardia in a hypovolaemic child; no pathological change.',
+  matters:'A child compensates by heart rate alone, and keeps his blood pressure up until he suddenly cannot. A rate of 138 after swallowing blood all afternoon means he is well behind on volume \u2014 resuscitate before you induce.'},
+ robert:{rate:76,axis:18,pr:180,qrs:94,qt:388,q:['sept','ant'],poorR:true,tinv:['V2','V3','V4'],
+  find:['Sinus rhythm at 76.','Q waves in V1\u2013V3 with poor R progression and T inversion to V4 \u2014 the territory of his stented LAD.','No acute ST elevation; intervals normal.'],
+  concl:'Old anteroseptal myocardial infarction. No acute ischaemic change today.',
+  matters:'This is the baseline you will be compared against all operation. Four months after a drug-eluting stent he is still at real risk, and his aspirin is being continued for good reason. Keep the heart rate under 80, the MAP within 20% of his ward value, and the haemoglobin up \u2014 and if the ST segments shift from this picture, treat it as ischaemia.'},
+ lucas:{rate:112,axis:66,pr:146,qrs:86,qt:352,
+  find:['Sinus tachycardia at 112.','Normal complexes, no T-wave abnormality today.'],
+  concl:'Sinus tachycardia \u2014 the hypermetabolic state five days after a major burn.',
+  matters:'The ECG looks innocent, and that is the trap: from about 48 hours after a burn, suxamethonium can release enough potassium from up-regulated receptors to cause a cardiac arrest. Use rocuronium. He also loses heat and fluid fast through the burn.'}
+};
+
+/* ========================================================= 12-LEAD ECG
+   A real 12-lead is a picture of one electrical dipole seen from twelve angles,
+   so that is how this is drawn: a frontal axis projected onto the six limb leads,
+   an R/S progression across the chest leads, and findings layered on top. */
+const ECG_LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+const ECG_ANG={I:0,II:60,III:120,aVR:-150,aVL:-30,aVF:90};
+const ECG_TERR={inf:['II','III','aVF'],ant:['V2','V3','V4'],sept:['V1','V2'],lat:['I','aVL','V5','V6'],post:['V1','V2']};
+function ecgAmps(e){
+  const ax=e.axis==null?60:e.axis,mag=(e.volt==null?1:e.volt)*(e.lowVolt?0.55:1),A={};
+  const PR=[.16,.38,.80,1.50,1.70,1.15],PS=[1.10,1.60,1.05,.50,.24,.12],PP=[.05,.09,.09,.08,.07,.06];
+  ECG_LEADS.forEach(L=>{
+    let r=0,sv=0,q=0,p=0;
+    if(L in ECG_ANG){
+      const pr=Math.cos((ECG_ANG[L]-ax)*Math.PI/180);
+      r=Math.max(0,pr)*mag;sv=Math.max(0,-pr)*mag*0.95;
+      p=Math.cos((ECG_ANG[L]-(e.pAxis==null?45:e.pAxis))*Math.PI/180)*0.13*(e.pPulm?1.7:1);
+      if((L==='I'||L==='aVL')&&r>0.3&&!e.lbbb) q=0.06*mag;
+    }else{
+      const i=+L[1]-1;r=PR[i]*mag;sv=PS[i]*mag;p=PP[i]*(e.pPulm?1.7:1)*(i===0&&e.pMitrale?-1:1);
+      if((L==='V5'||L==='V6')&&!e.lbbb) q=0.07*mag;
+      if(e.lvh){if(i<2)sv*=1.75;if(i>=4)r*=1.8;}
+      if(e.rvh){if(i===0)r*=4;if(i>=4)sv*=2.4;}
+      if(e.poorR&&i<3){r*=0.18;sv*=1.1;}
+    }
+    A[L]={r,s:sv,q,p};
+  });
+  // infarct: the dead muscle no longer faces the electrode, so an Q appears where the R was
+  (e.q||[]).forEach(t=>(ECG_TERR[t]||[]).forEach(L=>{const a=A[L];if(!a)return;
+    a.q=Math.max(a.q,0.32*Math.max(0.7,a.r+a.s*0.4));a.r*=0.3;}));
+  if(e.lbbb) ECG_LEADS.forEach(L=>{const a=A[L];a.q=0;if(L==='V1'||L==='V2'||L==='V3'){a.r*=0.25;a.s*=1.3;}});
+  ECG_LEADS.forEach(L=>{const a=A[L];const tot=a.r+a.s;if(tot>3.2){const k=3.2/tot;a.r*=k;a.s*=k;a.q*=k;}
+    let t=0.26*(a.r-0.45*a.s);
+    if(L==='aVR') t=-Math.abs(t)-0.04;
+    if(e.lbbb&&(L==='I'||L==='V5'||L==='V6')) t=-0.3;
+    if(e.strain&&(L==='V5'||L==='V6'||L==='I'||L==='aVL')) t=-0.28;
+    if((e.tinv||[]).includes(L)) t=-Math.abs(t||0.22)-0.12;
+    if((e.tflat||[]).includes(L)) t*=0.2;
+    if(e.peakedT&&['II','V2','V3','V4','V5'].includes(L)) t=0.8;
+    a.t=Math.max(-0.95,Math.min(1.25,t));
+    a.st=(e.st&&e.st[L])||0;
+    (e.elev||[]).forEach(tr=>{if((ECG_TERR[tr]||[]).includes(L)) a.st+=0.28;});
+    (e.depr||[]).forEach(tr=>{if((ECG_TERR[tr]||[]).includes(L)) a.st-=0.15;});
+    if(e.strain&&(L==='V5'||L==='V6')) a.st-=0.1;
+    if(e.earlyRepol&&['V2','V3','V4'].includes(L)) a.st+=0.14;
+  });
+  return A;
+}
+function ecgBeats(e,dur){
+  const out=[],rr=60/(e.rate||75);let t=0.22,i=0,seed=7;
+  const rnd2=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  while(t<dur+0.8){
+    const pvc=(e.pvc&&i>0&&i%e.pvc===0);
+    out.push({t,noP:!!pvc||!!e.af||!!e.flutter,pvc});
+    t+=e.af?rr*(0.55+rnd2()*0.95):(pvc?rr*0.62:rr*(1+(e.sinusArr?0.08*Math.sin(i):0)));
+    i++;
+  }
+  return out;
+}
+function ecgSignal(e,A,L,t,beats){
+  const G2=(x,m,s)=>Math.exp(-((x-m)*(x-m))/(2*s*s));
+  const w=(e.qrs||90)/1000,pr=(e.pr||160)/1000,qt=(e.qt||380)/1000;
+  let v=0;
+  for(const b of beats){
+    const d=t-b.t;if(d<-0.25||d>0.78)continue;
+    const a=A[L],wide=b.pvc?w*2.2:w;
+    if(!b.noP) v+=a.p*G2(d,0,0.036);
+    const q0=b.pvc?pr*0.55:pr;
+    if(e.paced){v+=-0.55*G2(d,q0-0.006,0.0035);if(!b.noP)v+=-0.3*G2(d,-0.02,0.0035);}
+    if(b.pvc){
+      const dir=(L==='V1'||L==='V2'||L==='III'||L==='aVF')?-1:1;
+      v+=dir*1.6*G2(d,q0+0.05,wide*0.36)-dir*0.5*G2(d,q0+0.05+wide*0.7,wide*0.4);
+      v+=-dir*0.45*G2(d,q0+0.3,0.075);
+      continue;
+    }
+    v+=-a.q*G2(d,q0+0.013,wide*0.15);
+    v+=a.r*G2(d,q0+0.034,wide*0.20);
+    v+=-a.s*G2(d,q0+0.034+wide*0.52,wide*0.21);
+    if(e.rbbb){
+      if(L==='V1'||L==='V2') v+=0.5*G2(d,q0+0.034+wide*1.0,wide*0.19);
+      if(L==='I'||L==='V5'||L==='V6'||L==='aVL') v+=-0.3*G2(d,q0+0.034+wide*0.95,wide*0.22);
+    }
+    if(e.lbbb&&(L==='I'||L==='V5'||L==='V6')) v+=0.45*G2(d,q0+0.034+wide*0.82,wide*0.22);
+    const st0=q0+wide*1.15,tP=q0+qt*0.72,tW=qt*0.16*(e.peakedT?0.5:1);
+    if(a.st){const up=Math.max(0,Math.min(1,(d-st0)/0.03)),dn=Math.max(0,Math.min(1,(tP+tW*2.2-d)/0.05));v+=a.st*up*dn;}
+    v+=a.t*G2(d,tP,tW);
+    if(e.uWave) v+=0.08*G2(d,tP+qt*0.42,0.05);
+  }
+  if(e.af) v+=0.055*Math.sin(t*44.6)+0.035*Math.sin(t*61+1.3);
+  if(e.flutter) v+=0.16*(((t*5)%1)-0.5)*(L==='II'||L==='III'||L==='aVF'?-1:0.3);
+  return v;
+}
+/* draws the standard 4x3 layout with a lead II rhythm strip, on real ECG paper */
+function drawECG12(cv,e){
+  if(!cv)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=cv.width=Math.round(cv.clientWidth*dpr),H=cv.height=Math.round(cv.clientHeight*dpr);
+  const ctx=cv.getContext('2d'),mm=W/268,sec=25*mm,mv=10*mm;     // 25 mm/s, 10 mm/mV
+  ctx.fillStyle='#fffafa';ctx.fillRect(0,0,W,H);
+  ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=mm){const big=Math.round(x/mm)%5===0;ctx.strokeStyle=big?'#f0a9a9':'#fad5d5';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<=H;y+=mm){const big=Math.round(y/mm)%5===0;ctx.strokeStyle=big?'#f0a9a9':'#fad5d5';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const A=ecgAmps(e),beats=ecgBeats(e,11),rows=4,rowH=H/rows,x0=12*mm;
+  const cols=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];
+  const noise=t=>0.012*Math.sin(t*37.3)+0.008*Math.sin(t*91.7+2)+0.01*Math.sin(t*2.1);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  const trace=(lead,xa,xb,t0,base)=>{
+    ctx.strokeStyle='#101010';ctx.lineWidth=1.5*dpr;ctx.beginPath();
+    for(let x=xa;x<=xb;x+=0.7){const t=t0+(x-xa)/sec;
+      const y=base-(ecgSignal(e,A,lead,t,beats)+noise(t))*mv;
+      x===xa?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.stroke();
+    ctx.fillStyle='#111';ctx.font=`700 ${3.4*mm}px Inter, sans-serif`;ctx.fillText(lead,xa+1.5*mm,base-7.5*mm);
+  };
+  // calibration pulse: 1 mV, 10 mm tall, at the start of each row
+  const cal=(base)=>{ctx.strokeStyle='#101010';ctx.lineWidth=1.5*dpr;ctx.beginPath();
+    ctx.moveTo(2*mm,base);ctx.lineTo(4*mm,base);ctx.lineTo(4*mm,base-mv);ctx.lineTo(9*mm,base-mv);ctx.lineTo(9*mm,base);ctx.lineTo(11*mm,base);ctx.stroke();};
+  cols.forEach((row,ri)=>{
+    const base=ri*rowH+rowH*0.56;cal(base);
+    row.forEach((lead,ci)=>{
+      const xa=x0+ci*(W-x0)/4,xb=x0+(ci+1)*(W-x0)/4-1;
+      if(ci){ctx.strokeStyle='#c98b8b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xa,base-6*mm);ctx.lineTo(xa,base+6*mm);ctx.stroke();}
+      trace(lead,xa,xb,ci*2.5,base);
+    });
+  });
+  const base=3*rowH+rowH*0.56;cal(base);
+  trace('II',x0,W-1,0,base);
+  ctx.fillStyle='#8a4a4a';ctx.font=`600 ${3*mm}px Inter, sans-serif`;
+  ctx.fillText('25 mm/s \u00b7 10 mm/mV \u00b7 0.05\u2013150 Hz',2*mm,H-1.8*mm);
+}
+/* ---- is an ECG actually indicated? (NICE NG45-style reasoning) ---- */
+function ecgIndication(c){
+  const K=+(c.labs&&c.labs.K)||4.2,asa=String(c.asa||'').replace(/[^IV]/g,''),major=asa==='III'||asa==='IV'||asa==='V';
+  const r=[];
+  if(c.age>=65) r.push(`age ${c.age}`);
+  if(c.cardiac||c.stent||/heart attack|stent|coronary|ischaemic heart|angina|heart failure/i.test(c.hx.join(' '))) r.push('known heart disease');
+  if(/hypertension/i.test(c.hx.join(' '))&&c.age>=40) r.push('hypertension');
+  if(c.preEcl||/pre-eclampsia/i.test(c.hx.join(' '))) r.push('severe pre-eclampsia');
+  if(K<3.5||K>5.3) r.push(`potassium ${K}`);
+  if(c.aki||/kidney/i.test(c.hx.join(' '))) r.push('kidney disease');
+  if(c.dm&&c.age>=50) r.push('diabetes');
+  if(/burn/i.test(c.proc)) r.push('major burn \u2014 electrolyte and suxamethonium risk');
+  if(major&&(c.vol0||c.sepsis||/emergency|trauma|laparotomy|aneurysm/i.test(c.proc))) r.push('major emergency surgery');
+  return {need:r.length>0,why:r};
+}
+function ecgOf(id){return ECG12[id]||ECG12._normal;}
+function qtcOf(e){const rr=60/(e.rate||75);return Math.round((e.qt||380)/Math.sqrt(rr));}
+function ecgAxisTxt(e){const a=e.axis==null?60:e.axis;return a<-30?`${a}\u00b0 (left axis deviation)`:a>100?`${a}\u00b0 (right axis deviation)`:`${a}\u00b0 (normal)`;}
+function ecgRhythmTxt(e){
+  if(e.af) return 'Atrial fibrillation';
+  if(e.flutter) return 'Atrial flutter';
+  if(e.paced) return 'Paced rhythm';
+  const r=e.rate||75;return r<60?'Sinus bradycardia':r>100?'Sinus tachycardia':'Sinus rhythm';
+}
+function showCaseECG(caseId,name){
+  const e=ecgOf(caseId),qtc=qtcOf(e);
+  const row=(l,v,bad)=>`<div class="eblRow"><span>${l}</span><b${bad?' style="color:#b3141c"':''}>${v}</b></div>`;
+  const rep=`<div class="gt">Findings</div><ul class="dl">${(e.find||[]).map(f=>`<li>${f}</li>`).join('')}</ul>
+    ${e.concl?`<p style="font-size:12.5px;margin:6px 0 0"><b>Conclusion:</b> ${e.concl}</p>`:''}
+    ${e.matters?`<p style="font-size:12.5px;margin:6px 0 0;background:#fff6e0;border-radius:8px;padding:7px 9px"><b>Why it matters today:</b> ${e.matters}</p>`:''}`;
+  showModal(`<h2>\u{1F4C8} 12-lead ECG${name?` \u2014 ${name}`:''}</h2>
+   <div style="overflow:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #f0d5d5">
+     <canvas id="ecg12cv" style="width:1060px;height:620px;display:block"></canvas></div>
+   <p class="muted" style="font-size:11px;margin:4px 0 8px">Scroll sideways to see all twelve leads \u00b7 lead II runs along the bottom.</p>
+   ${row('Rate',`${e.rate||75} / min`,(e.rate||75)<50||(e.rate||75)>100)}
+   ${row('Rhythm',ecgRhythmTxt(e),!!(e.af||e.flutter||e.paced))}
+   ${row('Axis',ecgAxisTxt(e),(e.axis!=null&&(e.axis<-30||e.axis>100)))}
+   ${row('PR interval',e.af?'\u2014':`${e.pr||160} ms`,(e.pr||160)>200)}
+   ${row('QRS duration',`${e.qrs||90} ms`,(e.qrs||90)>120)}
+   ${row('QT / QTc',`${e.qt||380} / ${qtc} ms`,qtc>470)}
+   ${diff==='student'?rep:`<div class="mbtn" style="margin-top:8px"><button onclick="this.closest('.mbtn').outerHTML=${JSON.stringify(rep).replace(/"/g,'&quot;')}">Show the report</button></div>`}
+   <div class="mbtn" style="margin-top:8px"><button class="pri" onclick="hideModal()">Close</button></div>`);
+  setTimeout(()=>{const cv=document.getElementById('ecg12cv');if(cv)drawECG12(cv,e);},40);
+  if(typeof G!=='undefined'&&G) G.flags.ecgSeen=true;
+}
+function ecgMini(cv,e){ // the little strip on the pre-op card
+  if(!cv)return;const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=cv.width=Math.round(cv.clientWidth*dpr),H=cv.height=Math.round(cv.clientHeight*dpr);
+  const ctx=cv.getContext('2d'),mm=H/13,sec=25*mm,mv=10*mm;
+  ctx.fillStyle='#fffafa';ctx.fillRect(0,0,W,H);
+  for(let x=0;x<=W;x+=mm*5){ctx.strokeStyle='#f6c9c9';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<=H;y+=mm*5){ctx.strokeStyle='#f6c9c9';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const A=ecgAmps(e),beats=ecgBeats(e,W/sec+1),base=H*0.62;
+  ctx.strokeStyle='#101010';ctx.lineWidth=1.4*dpr;ctx.beginPath();
+  for(let x=0;x<=W;x+=0.8){const t=x/sec,y=base-ecgSignal(e,A,'II',t,beats)*mv;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.stroke();
+}
+
 function exCxrSVG(x){
   const hw=Math.round(170*x.ctr);
   return `<svg viewBox="0 0 220 200" style="width:100%;background:#0a0a0a;border-radius:8px;display:block">
@@ -3097,12 +3449,23 @@ function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,airway:null
   <div class="card"><h4>Medications</h4><ul>${c.meds.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
   <div class="card"><h4>Airway exam</h4><div class="kv"><b>Mallampati</b><span>Class ${c.mp}</span></div><p style="font-size:13px;margin:6px 0 0">${esc(c.airwayNote)}</p></div>
   <div class="card"><h4>Labs</h4><div class="labs">${Object.entries(c.labs).map(([k,v])=>`<div class="lab ${c.flags.includes(k)?'flag':''}">${LN[k]||k}<b>${esc(v)}</b></div>`).join('')}</div></div>
+  ${(()=>{const ind=ecgIndication(c),e=ecgOf(c.id);
+    return `<div class="card"><h4>12-lead ECG</h4>
+     ${ind.need
+      ? `<div style="font-size:12.5px;color:var(--muted);margin-bottom:7px">Indicated here: ${ind.why.join(' \u00b7 ')}. Recorded on admission.</div>
+         <canvas class="ecgMini" data-mini="${c.id}" style="width:100%;height:74px;border-radius:8px;display:block;border:1px solid #f0d5d5"></canvas>
+         <button class="btn primary" data-ecg="${c.id}" style="margin-top:8px;width:100%">Open the 12-lead \u2192</button>`
+      : `<div style="font-size:12.5px;color:var(--muted)">No ECG on file. A resting ECG is not indicated for ${c.age < 18 ? 'a healthy child' : `an ASA ${c.asa} patient of ${c.age}`} having this operation \u2014 guidance reserves it for age 65 and over, known heart or kidney disease, or an abnormal potassium.</div>
+         <button class="btn" data-ecg="${c.id}" style="margin-top:8px;width:100%">Request one anyway</button>`}
+    </div>`;})()}
   <div class="card"><h4>Your assessment: ASA class</h4><div class="pick" data-k="asa">${['I','II','III','IV','V'].map(a=>`<button data-v="${a}">${a}</button>`).join('')}</div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">Emergency cases get an "E" — pick the number only.</div></div>
   <div class="card"><h4>Your assessment: airway</h4><div class="pick" data-k="airway"><button data-v="easy">Expect easy</button><button data-v="difficult">Expect difficult</button></div></div>
   ${c.drill||!QB[c.id]?'':`<div class="card" id="examRow" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h4 style="margin:0">🎓 Exam mode ${examAllowed()?'':'<span style="font-size:10px;font-weight:800;background:#f5d77a;color:#4a3a00;border-radius:6px;padding:1px 5px;margin-left:4px">PRO</span>'}</h4><div style="font-size:12px;color:var(--muted);margin-top:3px">The case pauses at induction, maintenance and emergence for a question about ${esc(c.name)}. Answer to carry on.</div></div><button data-examtoggle style="min-width:64px">${examOn()?'On':'Off'}</button></div>`}`;
-  updEnter2();showScreen('sPre');q('sPre').scrollTop=0;q('preBody').scrollTop=0}
+  updEnter2();showScreen('sPre');q('sPre').scrollTop=0;q('preBody').scrollTop=0;
+  requestAnimationFrame(()=>document.querySelectorAll('canvas[data-mini]').forEach(cv=>ecgMini(cv,ecgOf(cv.getAttribute('data-mini')))));}
 q('preBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-back'))return showScreen('sHome');
   if(b.hasAttribute('data-examtoggle')){if(!examAllowed()){window.showUpgrade();return}try{localStorage.setItem('as_exam',examOn()?'0':'1')}catch(_){}b.textContent=examOn()?'On':'Off';b.classList.toggle('on',examOn());return}
+  if(b.hasAttribute('data-ecg')){const id=b.getAttribute('data-ecg'),c2=CASES.find(x=>x.id===id);preopEcgSeen=true;showCaseECG(id,c2?`${c2.name}, ${c2.age}${c2.sex}`:'');return}
   const p=b.closest('.pick');if(p){preopSel[p.dataset.k]=b.dataset.v;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updEnter2()}});
 function updEnter2(){const ok=preopSel.asa&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
 q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
@@ -3986,6 +4349,8 @@ function ui(){if(!G)return;const g=G,hp=Math.round(g.res);q('hp').style.width=hp
   set('vHR',hrOK?Math.round(g.hr):'--',hrOK&&(g.hr<45||g.hr>130||isArrest()));set('vSP',m.spo2?Math.round(g.spo2d):'--',m.spo2&&g.spo2d<90);
   q('lBP').textContent=m.art?'ART':'NIBP';set('vBP',m.art?`${Math.round(g.map+30)}/${Math.round(g.map-15)}`:g.nibp?`${g.nibp.s}/${g.nibp.d}`:(g.nibpPending?'…':'--'),m.art?g.map<60:g.nibp&&g.nibp.m<60);
   set('vCO',etVisible()?Math.round(g.etco2):'--',etVisible()&&(g.etco2>55||(g.phase>=2&&g.etco2<10)));
+  {const ub=q('uoBtn');ub.hidden=!m.foley;if(m.foley){q('uoVal').textContent=Math.round(g.urineBag);
+    ub.className=g.uoRate<0.3?'bad':g.uoRate<0.5?'low':'';}}
   if(q('mon').classList.contains('open')){const cells=[['HR',hrOK?Math.round(g.hr):'--','var(--hr)'],['SpO₂',m.spo2?Math.round(g.spo2d):'--','var(--sp)'],[m.art?'ART':'NIBP',m.art?`${Math.round(g.map+30)}/${Math.round(g.map-15)}`:g.nibp?`${g.nibp.s}/${g.nibp.d}`:'--','#ff8a8a'],['MAP',m.art?Math.round(g.map):g.nibp?g.nibp.m:'--','#ff8a8a'],
     ['RR',m.ecg||etVisible()?Math.round(curRR()):'--','#e8eef2'],['EtCO₂',etVisible()?Math.round(g.etco2):'--','var(--co2)'],['Temp',m.temp?g.temp.toFixed(1):'--','#e8eef2'],['BIS',m.bis?Math.round(98-g.depth*70):'--','var(--bis)'],
     ['TOF',m.tof?tofTxt():'--','var(--co2)'],['Et sevo',g.sevoEt>0.05?g.sevoEt.toFixed(1):'--','#9fe'],['MAC',g.sevoEt>0.05?g.mac.toFixed(2):'--','#9fe'],['Urine',m.foley?g.uoRate.toFixed(1):'--','#f2d24b']];
@@ -4061,6 +4426,7 @@ q('speedBtn').onclick=()=>cycleSpeed();q('pauseBtn').onclick=()=>{if(G){G.paused
 q('emerg').onclick=()=>{if(!G)return;G.sc.hints++;const h=computeHint();addLog('Consultant hint: '+h.replace(/<[^>]+>/g,''),'warn');
   modal(`<h2>Consultant</h2><div class="hintbox" style="margin:0 0 10px">${h}</div><p>${G.D.hintCost?`This hint cost ${G.D.hintCost} points.`:'Hints are free on Student.'}</p><button class="pri" data-x>Got it</button>`,()=>closeModal())};
 q('tag').onclick=()=>openTab('more');
+q('uoBtn').onclick=()=>showUrine();
 new ResizeObserver(()=>{layout();placeOverlays()}).observe(scene);
 let bgT=0;setInterval(()=>{if(!G||!G.running||G.ended||G.paused||(IB&&IB.active))return;const n=G.speed;for(let i=0;i<n&&!G.ended;i++)physTick(0.1);rackTick();if(++bgT%8===0)drawBg();ui();sfxTick()},100);
 renderHome();initGL();
