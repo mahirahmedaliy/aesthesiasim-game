@@ -86,6 +86,7 @@ body.ingame #app{max-width:none}
 .pick{display:flex;gap:6px;flex-wrap:wrap}.pick button{flex:1;min-width:44px;padding:10px 0;border-radius:9px;background:#e8f0f9;font-weight:700}.pick button.on{background:var(--ink);color:#fff}
 .enter{position:absolute;left:12px;right:12px;bottom:14px;padding:15px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
 .enter[disabled]{opacity:.45}
+.mpView{border-radius:12px;overflow:hidden;background:#20100e}.mpView svg{display:block;width:100%;max-height:300px}
 </style>
 <section class="screen" id="sPre"><div class="scroll pre" id="preBody"></div><button class="enter" id="enterBtn" disabled>Complete your assessment</button></section>
 
@@ -606,8 +607,69 @@ const TOOLS=[
 
 const PHASES=['Prep','Induction','Airway','Maintenance','Emergence','PACU'];
 
+/* ================== MALLAMPATI VIEW ==================
+   The player classifies the airway from the view; the class is never written on the pre-op screen. */
+const MP_SEEN={1:'soft palate, whole uvula and tonsillar pillars all visible',2:'soft palate and most of the uvula visible, pillars hidden by the tongue',3:'only the soft palate and the base of the uvula visible',4:'only the hard palate visible'};
+function airwayFindings(c){const s=c.airwayNote.replace(/^Mallampati \d\s*[,—-]\s*/,'').replace('normal airway','normal mouth opening and neck movement');return s[0].toUpperCase()+s.slice(1);}
+function mouthView(c){
+  const T={1:212,2:160,3:137,4:88}[c.mp], sh={1:26,2:4,3:4,4:16}[c.mp]; // top of the tongue, and how far its shoulders drop
+  const noUp=c.id==='almaz'||c.id==='tadesse', kid=!!c.peds, puffy=!!c.preeclampsia;
+  const tooth=(x,y,w,h)=>`<rect x="${x-w/2}" y="${y}" width="${w-1.2}" height="${h}" rx="${w*.28}" fill="url(#mvT)"/>`;
+  const W=kid?[17,15,14,14,13]:[21,17,16,15,14];
+  const upper=()=>{let o='';for(const s of [-1,1]){let x=0;W.forEach((w0,i)=>{const w=w0;x+=w/2;
+      const y=37+i*i*2.3,h=25-i*1.6;
+      const loose=c.id==='yonas'&&s===1&&i===0;
+      o+=loose?`<g transform="rotate(13 ${160+x} 40)">${tooth(160+x,y+3,w,h)}</g>`:tooth(160+s*x,y,w,h);x+=w/2;});}return o;};
+  const gum=up=>up?'<path d="M66 82Q92 34 160 32Q228 34 254 82L244 88Q220 54 160 51Q100 54 76 88Z" fill="#c9696b"/>':'<path d="M84 222Q110 262 160 265Q210 262 236 222L246 232Q216 280 160 282Q104 280 74 232Z" fill="#c4666a"/>';
+  const tonsil=c.id==='yonas'?'<ellipse cx="117" cy="177" rx="17" ry="27" fill="#cf6a68"/><ellipse cx="203" cy="177" rx="17" ry="27" fill="#cf6a68"/><g fill="#a94648" opacity=".55"><circle cx="113" cy="168" r="2.4"/><circle cx="121" cy="181" r="2.4"/><circle cx="114" cy="191" r="2"/><circle cx="207" cy="168" r="2.4"/><circle cx="199" cy="181" r="2.4"/><circle cx="206" cy="191" r="2"/></g>':'';
+  const blood=c.tonsilBleed?'<path d="M106 132Q116 128 122 142Q124 168 116 204H100Z" fill="#8d0f18" opacity=".85"/><path d="M200 134Q210 130 214 146L212 204H200Q204 168 200 134Z" fill="#8d0f18" opacity=".7"/>':'';
+  const beard=c.beard?`<g stroke="${c.hair}" stroke-width="2.2" stroke-linecap="round" opacity=".75">${Array.from({length:230},(_,i)=>{const a=(i*137.5%360)*Math.PI/180,r=1.17+(i*0.7549%1)*.45,x=160+Math.cos(a)*112*r,y=152+Math.sin(a)*128*r;return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${((i%5)-2)*1.3} 8"/>`}).join('')}</g>`:'';
+  const u=puffy?12:8, L=puffy?166:172; // uvula half-width and tip
+  return `<svg viewBox="-40 0 400 304" role="img" aria-label="View into the patient's open mouth">
+  <defs>
+   <clipPath id="mvC"><path d="M160 30C222 30 262 78 262 150C262 226 220 276 160 276C100 276 58 226 58 150C58 78 98 30 160 30Z"/></clipPath>
+   <linearGradient id="mvT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9bd"/><stop offset=".5" stop-color="#fbf6e8"/><stop offset="1" stop-color="#ddd3c0"/></linearGradient>
+   <linearGradient id="mvH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9696a"/><stop offset="1" stop-color="#eaaaa2"/></linearGradient>
+   <linearGradient id="mvS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e08f88"/><stop offset="1" stop-color="#c65f5e"/></linearGradient>
+   <radialGradient id="mvP" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#a8423f"/><stop offset="1" stop-color="#4e1517"/></radialGradient>
+   <linearGradient id="mvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9565c"/><stop offset=".35" stop-color="#dc868a"/><stop offset="1" stop-color="#d47a80"/></linearGradient>
+   <radialGradient id="mvV" cx=".5" cy=".48" r=".62"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0606" stop-opacity=".6"/></radialGradient>
+   <filter id="mvB" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+   <filter id="mvN"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .8  0 0 0 0 .78  0 0 0 1.6 -.75"/></filter>
+  </defs>
+  <rect x="-40" width="400" height="304" fill="${c.skin}"/><rect x="-40" width="400" height="304" fill="url(#mvV)" opacity=".6"/>${beard}
+  <path d="M160 14C178 8 194 14 208 22C254 42 280 92 279 152C278 236 226 294 160 294C94 294 42 236 41 152C40 92 66 42 112 22C126 14 142 8 160 14Z" fill="${c.skin}"/>
+  <path d="M160 14C178 8 194 14 208 22C254 42 280 92 279 152C278 236 226 294 160 294C94 294 42 236 41 152C40 92 66 42 112 22C126 14 142 8 160 14Z" fill="#b5444c" opacity=".55"/>
+  <g clip-path="url(#mvC)">
+   <rect x="50" y="20" width="220" height="264" fill="#5d1b1d"/>
+   <path d="M92 112H228L222 250H98Z" fill="url(#mvP)"/>
+   ${tonsil}${blood}
+   <!-- posterior then anterior pillars, running down from the soft palate -->
+   <path d="M160 126C140 112 112 122 108 156C106 180 106 200 102 224L84 224L84 110H236V224L218 224C214 200 214 180 212 156C208 122 180 112 160 126Z" fill="#a84c4c"/>
+   <path d="M160 122C136 106 104 116 98 152C95 180 95 204 88 236L40 240V70H280V240L232 236C225 204 225 180 222 152C216 116 184 106 160 122Z" fill="url(#mvS)"/>
+   <path d="M160 122C136 106 104 116 98 152C95 180 95 204 88 236M160 122C184 106 216 116 222 152C225 180 225 204 232 236" fill="none" stroke="#f0aaa2" stroke-width="2.4" opacity=".75"/>
+   <!-- uvula -->
+   <path d="M${160-u-7} 112Q${160-u} 126 ${160-u} 142Q${160-u-1} ${L} 160 ${L+3}Q${160+u+1} ${L} ${160+u} 142Q${160+u} 126 ${160+u+7} 112Z" fill="#d4736f"/>
+   <path d="M157 124Q155 146 157 160" stroke="#f6c0b8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+   <!-- hard palate with its rugae -->
+   <path d="M50 20H270V84Q216 106 160 100Q104 106 50 84Z" fill="url(#mvH)"/>
+   <path d="M160 56V98M150 66Q128 62 108 74M170 66Q192 62 212 74M150 76Q126 73 102 86M170 76Q194 73 218 86" stroke="#b56a68" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>
+   ${gum(1)}${noUp?'':upper()}
+   <!-- tongue: how high it sits is what sets the class -->
+   <path d="M70 290C64 250 70 ${T+sh+22} 92 ${T+sh+6}Q122 ${T} 160 ${T+3}Q198 ${T} 228 ${T+sh+6}C250 ${T+sh+22} 256 250 250 290Z" fill="#2a0708" opacity=".6" filter="url(#mvB)" transform="translate(0 -5)"/>
+   ${gum(0)}
+   <path id="mvTg" d="M74 300C64 250 70 ${T+sh+22} 92 ${T+sh+6}Q122 ${T} 160 ${T+3}Q198 ${T} 228 ${T+sh+6}C250 ${T+sh+22} 256 250 246 300Z" fill="url(#mvG)"/>
+   <clipPath id="mvTc"><use href="#mvTg"/></clipPath>
+   <g clip-path="url(#mvTc)"><rect x="60" y="${T}" width="200" height="${304-T}" filter="url(#mvN)" opacity=".4"/></g>
+   <path d="M160 ${T+16}Q157 ${(T+290)/2} 160 280" stroke="#a84e56" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>
+   <path d="M118 ${T+30}Q108 ${T+48} 108 ${T+66}" stroke="#fff" stroke-width="5" fill="none" opacity=".22" stroke-linecap="round" filter="url(#mvB)"/>
+   <rect x="50" y="20" width="220" height="264" fill="url(#mvV)"/>
+  </g>
+  <path d="M112 285Q160 296 208 285" stroke="#fff" stroke-width="4" opacity=".18" fill="none" stroke-linecap="round" filter="url(#mvB)"/></svg>`;
+}
+
 /* ================== STATE ================== */
-let diff='student', soundOn=true, C=null, G=null, curCaseIdx=0, preopSel={asa:null,airway:null}, preopEcgSeen=false;
+let diff='student', soundOn=true, C=null, G=null, curCaseIdx=0, preopSel={asa:null,mp:null,airway:null}, preopEcgSeen=false;
 try{const s=JSON.parse(localStorage.getItem('aesthesiasim_settings')||'{}');if(s.diff)diff=s.diff;if(s.sound===false)soundOn=false;}catch(e){}
 
 function loadStats(){try{return JSON.parse(localStorage.getItem('aesthesiasim_stats')||'{}')}catch(e){return {}}}
@@ -656,6 +718,7 @@ function startGame(i,caseObj){
   // preop assessment scoring
   const asaNum=C.asa.split(' ')[0];
   G.flags.asaOK=preopSel.asa===asaNum; G.flags.airOK=(preopSel.airway==='difficult')===C.diffAirway;
+  G.flags.mpOK=preopSel.mp?+preopSel.mp===C.mp:null;
   PW.intro=false;PW.hard=false;clearInterval(PW.poll);pwClose&&pwClose();
   G.running=true;UI.started&&UI.started();
 }
@@ -2094,6 +2157,7 @@ function endCase(died){
      add(!!g.flags.ecgSeen,25,'Looked at the pre-op 12-lead ECG',`The 12-lead ECG was there and was not opened — ${e.concl||'it changes how you anaesthetise this patient'}`);
    }}
   add(g.flags.asaOK,30,'Correct ASA class',`ASA class: you chose ${preopSel.asa}, the answer was ${C.asa}`);
+  add(g.flags.mpOK,30,`Correct Mallampati class (${C.mp})`,`Mallampati: you chose class ${preopSel.mp}, the view was class ${C.mp} — ${MP_SEEN[C.mp]}`);
   add(g.flags.airOK,30,'Correct airway prediction',`Airway prediction was wrong (it was ${C.diffAirway?'difficult':'easy'})`);
   add(!!g.flags.monBeforeInd,50,'Full monitoring before induction','Induced without full monitoring (ECG, NIBP, SpO₂)');
   add(g.flags.preoxS!=null?g.flags.preoxS>0.6:null,50,'Good preoxygenation','Poor preoxygenation before induction');
@@ -3488,14 +3552,16 @@ q('sHome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.case!=null){if(caseLocked(CASES[+b.dataset.case].id)){showUpgrade();return}openPre(+b.dataset.case);}
   if(b.dataset.drill!=null){if(caseLocked(DRILLS[+b.dataset.drill].id)){showUpgrade();return}briefDrill2(+b.dataset.drill);}
   if(b.dataset.exam!=null)startExam(+b.dataset.exam)});
-function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,airway:null};const bmi=(c.wt/((c.ht/100)**2)).toFixed(1);
+function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,mp:null,airway:null};const bmi=(c.wt/((c.ht/100)**2)).toFixed(1);
   const LN={Hb:'Hb g/dL',K:'K⁺ mmol/L',Cr:'Creat µmol/L',Glu:'Glucose',Plt:'Platelets',INR:'INR',WCC:'WCC',CRP:'CRP',CK:'CK U/L',Lac:'Lactate',ALT:'ALT'};
   q('preBody').innerHTML=`<button class="back" data-back>‹ Cases</button>
   <div class="card" style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(c.name[0])}</span><div><b style="font-size:17px">${esc(c.name)}, ${c.age} ${c.sex==='F'?'female':'male'}</b><div style="font-size:13px;color:var(--muted)">${esc(c.proc)}</div></div></div>
   <div class="card"><h4>Patient</h4><div class="kv"><b>Weight</b><span>${c.wt} kg</span><b>Height</b><span>${c.ht} cm</span><b>BMI</b><span>${bmi}</span><b>Vitals</b><span>${esc(c.vitTxt||`HR ${c.hr0} · BP ${c.map0+30}/${c.map0-15}`)}</span><b>Fasting</b><span>${esc(c.npo)}</span><b>Allergies</b><span>${esc(c.allergy)}</span></div></div>
   <div class="card"><h4>History</h4><ul>${c.hx.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
   <div class="card"><h4>Medications</h4><ul>${c.meds.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
-  <div class="card"><h4>Airway exam</h4><div class="kv"><b>Mallampati</b><span>Class ${c.mp}</span></div><p style="font-size:13px;margin:6px 0 0">${esc(c.airwayNote)}</p></div>
+  <div class="card"><h4>Airway exam</h4><p style="font-size:13px;margin:0 0 8px">${esc(airwayFindings(c))}</p>
+   <div class="mpView">${mouthView(c)}</div><div style="font-size:11.5px;color:var(--muted);margin:5px 0 10px">Sitting upright, mouth wide open, tongue out, not saying "ah". Illustration.</div>
+   <h4>Your assessment: Mallampati class</h4><div class="pick" data-k="mp">${[1,2,3,4].map(n=>`<button data-v="${n}" aria-label="Mallampati class ${n}">${n}</button>`).join('')}</div></div>
   <div class="card"><h4>Labs</h4><div class="labs">${Object.entries(c.labs).map(([k,v])=>`<div class="lab ${c.flags.includes(k)?'flag':''}">${LN[k]||k}<b>${esc(v)}</b></div>`).join('')}</div></div>
   ${(()=>{const ind=ecgIndication(c),e=ecgOf(c.id);
     return `<div class="card"><h4>12-lead ECG</h4>
@@ -3515,8 +3581,8 @@ q('preBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.hasAttribute('data-examtoggle')){if(!examAllowed()){window.showUpgrade();return}try{localStorage.setItem('as_exam',examOn()?'0':'1')}catch(_){}b.textContent=examOn()?'On':'Off';b.classList.toggle('on',examOn());return}
   if(b.hasAttribute('data-ecg')){const id=b.getAttribute('data-ecg'),c2=CASES.find(x=>x.id===id);preopEcgSeen=true;showCaseECG(id,c2?`${c2.name}, ${c2.age}${c2.sex}`:'');return}
   const p=b.closest('.pick');if(p){preopSel[p.dataset.k]=b.dataset.v;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updEnter2()}});
-function updEnter2(){const ok=preopSel.asa&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
-q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
+function updEnter2(){const ok=preopSel.asa&&preopSel.mp&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
+q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.mp&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
 function briefDrill2(i){const d=DRILLS[i];modal(`<h2>${esc(d.t)}</h2><p style="font-size:14px;line-height:1.5;color:var(--ink)">${esc(d.brief)}</p><p>The drill ends once the crisis is controlled and the patient is stable. The red <b>Consultant</b> button asks for help (costs points).</p>
   <button class="pri" data-go>Start drill</button><button class="sec" data-x>Back</button>`,b=>{if(b.hasAttribute('data-go')){goFull();closeModal();runCase(()=>startDrill(i))}if(b.hasAttribute('data-x'))closeModal()})}
 let lastStart=null;
