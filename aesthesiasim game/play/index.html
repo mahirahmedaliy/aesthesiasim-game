@@ -33,8 +33,7 @@ body.ingame #app{max-width:none}
 #app #sGame .tabs button.on{background:#132a52;color:#fff}
 #app #sGame .tabs #emerg{position:static;width:auto;height:auto;border-radius:10px;padding:10px 0;background:#c62828;color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:block}
 #app #emerg span{display:none}#app #emerg em{font-style:normal}
-#app #sGame #backWrap{padding:118px 112px 58px 12px;gap:14px}
-#app #sGame #backSvg{max-width:46%}
+#app #sGame #spPanel{bottom:46px;left:8px;width:min(330px,34%)}
 #app #sGame #poseBtns{bottom:8px;left:auto;right:118px;transform:none}
 #app #clock{right:112px;top:8px}#app #lookC{right:112px;top:40px}
 #app #tag{top:auto;bottom:8px;left:8px}#app #uoBtn{top:auto;bottom:40px;left:8px}
@@ -128,6 +127,9 @@ body.ingame #app{max-width:none}
 #flash.on{box-shadow:inset 0 0 60px 18px rgba(255,30,30,.55)}
 #scene>svg{display:none}#gl{touch-action:none}
 .zmark{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;animation:zpop .18s ease-out}
+.zmark.sp{flex-direction:row;align-items:center;gap:5px;transform:translate(-15px,-50%)}
+.zmark.sp i{width:22px;height:22px}
+.zmark.sp span{font-size:10px;padding:1px 5px}
 .zmark i{width:30px;height:30px;border-radius:50%;border:2.5px dashed #ffd84a;background:rgba(255,216,74,.18);box-shadow:0 0 0 2px rgba(0,0,0,.25);animation:zpulse 1.1s ease-in-out infinite}
 .zmark span{font:800 10.5px Inter;color:#2a1f00;background:rgba(255,216,74,.94);padding:2px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 @keyframes zpulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.18);opacity:.65}}
@@ -139,21 +141,18 @@ body.ingame #app{max-width:none}
 #poseBtns.on{display:flex}
 #poseBtns button{background:#132a52;color:#fff;font-weight:800;font-size:13px;border-radius:12px;padding:10px 16px;box-shadow:0 3px 0 #091833}
 #poseBtns button[disabled]{opacity:.4;box-shadow:none}
-#backView{position:absolute;inset:0;z-index:4;background:linear-gradient(#e8eef6,#d7e2ee);display:none;overflow:auto}
-#backView.on{display:block}
-#backWrap{display:flex;gap:10px;align-items:stretch;height:100%;padding:8px 10px 56px}
-#backSvg{flex:1;min-width:0;max-width:52%;height:100%}
-#backSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;overflow:auto}
-#backSide .bcard{background:#fff;border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.4;box-shadow:0 2px 6px rgba(20,40,70,.1)}
-#backSide .bcard b{display:block;font-size:13px;margin-bottom:3px}
-#backSide .bsteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-#backSide .bsteps span{font-size:11px;font-weight:700;background:#eef3fa;border-radius:7px;padding:3px 7px;color:#3a4f73}
-#backSide .bsteps span.done{background:#dff2e5;color:#15603a}
-#backSide .bsteps span.now{background:#132a52;color:#fff}
-#backSide .brow{display:flex;gap:6px;margin-top:6px}
-#backSide .brow button{flex:1;background:#132a52;color:#fff;font-weight:800;font-size:12.5px;border-radius:10px;padding:10px 6px}
-#backSide .brow button.sec{background:#e8eef6;color:#1b2b45}
-#backSide .brow button[disabled]{opacity:.38}
+#spPanel{position:absolute;left:10px;bottom:46px;z-index:5;width:min(340px,44%);background:rgba(255,255,255,.94);border-radius:13px;padding:10px 11px;box-shadow:0 4px 16px rgba(20,40,70,.18);display:none}
+#spPanel.on{display:block}
+#spPanel .sph{font-size:12.5px;font-weight:800;color:#1b2b45;line-height:1.35}
+#spPanel .spsteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#spPanel .spsteps span{font-size:10.5px;font-weight:700;background:#eef3fa;border-radius:6px;padding:3px 6px;color:#3a4f73}
+#spPanel .spsteps span.done{background:#dff2e5;color:#15603a}
+#spPanel .spsteps span.now{background:#132a52;color:#fff}
+#spPanel .spmsg{font-size:12px;color:#3a4f73;margin-top:7px;line-height:1.4}
+#spPanel .sprow{display:flex;gap:6px;margin-top:7px}
+#spPanel .sprow button{flex:1;background:#132a52;color:#fff;font-weight:800;font-size:12px;border-radius:9px;padding:9px 4px}
+#spPanel .sprow button.sec{background:#e8eef6;color:#1b2b45}
+#spPanel .sprow button[disabled]{opacity:.4}
 #lookC{position:absolute;right:10px;top:64px;z-index:3;background:rgba(255,255,255,.9);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;display:none}#lookC.show{display:block}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:var(--floor);font-weight:700;color:#435a7b}
 #vit{background:var(--mon);color:#fff;display:grid;grid-template-columns:.8fr .85fr 1.45fr .8fr 24px;gap:4px;align-items:end;padding:8px 10px 9px;margin:0 8px;border-radius:12px 12px 0 0;cursor:pointer}
@@ -181,7 +180,7 @@ body.ingame #app{max-width:none}
   
   <div id="hint">…</div><div id="toast"></div>
   <div id="load">Bringing in the patient… <span id="loadp" class="mono"></span></div>
-  <div id="backView"><div id="backWrap"><svg id="backSvg" viewBox="0 0 320 440" preserveAspectRatio="xMidYMid meet"></svg><div id="backSide"></div></div></div>
+  <div id="spPanel"></div>
   <div id="poseBtns"><button id="sitBtn">Sit her up</button><button id="layBtn">Lay her down</button></div>
   <div id="surgPause"></div><div id="lookHint">◀ Swipe to look around ▶<br><small style="font-weight:600;opacity:.85">Tap the monitor to see it full screen</small></div><button id="lookC">⟲ Centre</button>
 </section>
@@ -493,13 +492,13 @@ const CASES=[
   skin:'#b07a55',hair:'#2a1a12',longHair:false,bodyW:18,scale:0.44,legW:7,
   pool:['brady','disconnect'],surgRisk:'High',stars:3,needRelax:true,surgDur:420},
  {id:'nb_nec',name:'Elias',age:0,ageTxt:'12 days old \u00b7 born at 28 weeks',neonate:true,preterm:true,sex:'M',wt:1.3,ht:40,ibw:1.3,proc:'Laparotomy \u2014 necrotising enterocolitis',asa:'IV E',diffAirway:true,
-  hx:['Born at 28 weeks, now 12 days old and 1.3 kg','Abdomen distended and discoloured, bloody stools; free air on the X-ray \u2014 perforated','Already ventilated on the unit, on caffeine, with an umbilical venous line','Cold, mottled, capillary refill 5 s, not passing urine \u2014 septic shock'],
-  meds:['Ventilated \u2014 pressure control on the neonatal unit','Dopamine 10 mcg/kg/min already running','Broad-spectrum antibiotics, caffeine'],allergy:'No known drug allergies',
+  hx:['Born at 28 weeks, now 12 days old and 1.3 kg','Abdomen distended and discoloured, bloody stools; free air on the X-ray \u2014 perforated','On nasal CPAP in 30% oxygen, caffeine running, umbilical venous line in','Cold, mottled, capillary refill 5 s, not passing urine \u2014 septic shock'],
+  meds:['Nasal CPAP in 30% oxygen','Dopamine 10 mcg/kg/min already running','Broad-spectrum antibiotics, caffeine'],allergy:'No known drug allergies',
   npo:'Nil by mouth, nasogastric tube draining bile',rsi:false,mp:2,cl:2,
-  airwayNote:'Already intubated with a 2.5 mm uncuffed tube, taped at 7 cm \u2014 it sits 1 cm above the carina, so a tiny movement blocks a bronchus',
-  labs:{Hb:'9.4',K:'5.8',Na:'131',Glu:'2.9',Cr:'88',Lac:'6.8',Plt:'62',CRP:'140'},flags:['Hb','K','Glu','Lac','Plt','CRP'],vitTxt:'HR 178 \u00b7 BP 38/20 \u00b7 Temp 35.4 \u00b0C \u00b7 ventilated',
+  airwayNote:'A 1.3 kg airway: 2.5 mm uncuffed tube, straight size-00 blade. Taped at about 7 cm it sits 1 cm above the carina, so a millimetre of movement blocks a bronchus',
+  labs:{Hb:'9.4',K:'5.8',Na:'131',Glu:'2.9',Cr:'88',Lac:'6.8',Plt:'62',CRP:'140'},flags:['Hb','K','Glu','Lac','Plt','CRP'],vitTxt:'HR 178 \u00b7 BP 38/20 \u00b7 Temp 35.4 \u00b0C \u00b7 on CPAP',
   hr0:172,map0:30,rr0:50,comp:0.75,bmv:0.7,obstruct:0.35,desat:4.2,sens:1.45,mac:2.6,lsp:2.2,peds:true,
-  vol0:0.82,temp0:35.4,sepsis:true,highK:true,arrivesVentilated:true,
+  vol0:0.82,temp0:35.4,sepsis:true,highK:true,
   skin:'#c6926c',hair:'#241610',longHair:false,bodyW:14,scale:0.34,legW:6,
   pool:['brady','bleed','disconnect'],surgRisk:'Very high',stars:3,needRelax:true,surgDur:480},
  /* ================= SPINAL ANAESTHESIA ================= */
@@ -3978,7 +3977,7 @@ let lastStart=null;
 function runCase(fn){lastStart=fn;fn();}
 
 /* ========================================================= ENGINE HOOKS */
-UI.started=()=>{exLeave();clearZoneMarks();poseFlip=false;backKey='';q('backView').classList.remove('on');setEyeForCase();useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
+UI.started=()=>{exLeave();clearZoneMarks();poseNow='supine';clearSpine();spPanelKey='';setEyeForCase();useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
   q('caseLbl').textContent=C.drill?'Drill':C.name;q('tag').textContent=`${C.name}, ${ageShort(C)} · ${C.wt} kg`;
   S_PT=1;recenter();VIEW.fov=VIEW.fovT;VIEW.yaw=VIEW.yawT;VIEW.pitch=VIEW.pitchT;if(cam){cam.fov=VIEW.fov;cam.updateProjectionMatrix()}surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();UI.pose();q('speedBtn').textContent=G.speed+'×'};
 UI.note=(msg,type)=>{toast(msg,type)};
@@ -4068,7 +4067,7 @@ function foleyTube(){if(!G.mon.foley)return'';const W=q('bg').viewBox.baseVal.wi
   d=`M${sx} ${sy} C ${sx+.05} ${sy+.03}, ${bx-.04} ${by-.09}, ${bx} ${by}`;
   return `<path d="${d}" fill="none" stroke="#d9cfa6" stroke-width=".0055" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${C.aki?'#c9902e':'#f2d24b'}" stroke-width=".0025" stroke-linecap="round" opacity=".85"/><rect x="${sx-.008}" y="${sy-.006}" width=".016" height=".012" rx=".002" fill="#f4f1ea" stroke="#d0c8b8" stroke-width=".0012" opacity=".95"/>`}
 let floats=[];
-function drawFx(){if(!G)return;const g=G,L=-W/2,px=L+.075;const p=a=>{const b=P(a);return `${b[0]} ${wy(b[1])}`};let o='';
+function drawFx(){if(!G)return;if(G.sitting){if(fx.innerHTML!==''){fx.innerHTML='';fxDirty=true}return}const g=G,L=-W/2,px=L+.075;const p=a=>{const b=P(a);return `${b[0]} ${wy(b[1])}`};let o='';
   /* burns: the chest and abdomen are under gauze dressings, drawn here so they sit on the body in the room as well */
   if(C.burns){const yTop=Math.min(A.chest[1]+.055,A.neck[1]-.062),yBot=A.chest[1]-.30,
       hw=y=>{const t=(y-yBot)/(yTop-yBot);return (.088+.030*Math.sin(Math.PI*Math.min(1,Math.max(0,t))))*S_PT},yy=v=>wy(v*S_PT);
@@ -4290,7 +4289,7 @@ function buildSheet(){if(sheetMesh||!model)return;const scr=needsScreen();const 
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.push(a,b,c,b,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const m=MAT(0x3d9aa6,{side:THREE.DoubleSide,roughness:.95});addProj(m);sheetMesh=new THREE.Mesh(g,m);sheetMesh.visible=false;sceneG.add(sheetMesh)}
-function needsScreen(){if(!G||!G.surgery||G.surgP>=100||G.prone)return false;const id=C.base||C.id;const site={yonas:A.mouth,sara:A.knee,michael:A.ankle,almaz:A.hip,hana:A.rlq,daniel:A.ruq}[id]||[0,-.05];return site[1]<A.chest[1]-.05}
+function needsScreen(){if(!G||!G.surgery||G.surgP>=100||G.prone||G.sitting)return false;const id=C.base||C.id;const site={yonas:A.mouth,sara:A.knee,michael:A.ankle,almaz:A.hip,hana:A.rlq,daniel:A.ruq}[id]||[0,-.05];return site[1]<A.chest[1]-.05}
 
 const GLTF=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l};
 /* models ship as base64 inside .json (the host serves no .glb); progress counts the bytes as they arrive */
@@ -4373,11 +4372,13 @@ function hAt(x,z){const m=hitModel(x,z);let y=m?m.p.y:null;ray.set(V3(x,3,z),DOW
 /* where the arm is at world x: centre, top/bottom and half-width, found by probing the mesh */
 const armCache={};
 function armAt(xS){const k=xS.toFixed(3);if(armCache[k])return armCache[k];const x=fromSarah(xS,SA.arm)[0];let top=-1,zs=[];
-  for(let z=BODY.arm-.16;z<=BODY.arm+.16;z+=.004){const m=hitModel(x,z);if(!m||m.p.y>tableTop+.4)continue;if(m.p.y>top+.002){top=m.p.y;zs=[z]}else if(m.p.y>top-.004)zs.push(z)}
-  if(top<0)return armCache[k]={x,yc:boardTop+.04,zc:BODY.arm,ry:.035,rz:.04,top:boardTop+.075};
+  const RNG=.16*clamp((BODY.feet-BODY.top)/1.65,.25,1.2);
+  for(let z=BODY.arm-RNG;z<=BODY.arm+RNG;z+=.004){const m=hitModel(x,z);if(!m||m.p.y>tableTop+.4)continue;if(m.p.y>top+.002){top=m.p.y;zs=[z]}else if(m.p.y>top-.004)zs.push(z)}
+  if(top<0)return armCache[k]={x,yc:boardTop+.04,zc:BODY.arm,ry:.035,rz:.04,top:boardTop+.075,miss:true};
   let zc=zs.reduce((a,b)=>a+b,0)/zs.length;
   ray.set(V3(x,tableTop-.6,zc),UPV);const u=ray.intersectObject(model,true)[0];const bot=u?u.point.y:top-.07;const yc=(top+bot)/2;
   ray.set(V3(x,yc,zc-.45),V3(0,0,1));const a=ray.intersectObject(model,true)[0];ray.set(V3(x,yc,zc+.45),V3(0,0,-1));const b=ray.intersectObject(model,true)[0];
+  if(C&&C.neonate&&(top-bot)>.09) return armCache[k]={x,yc,zc,ry:.05,rz:.05,top,miss:true};   // that is not an arm
   let rz=.04;if(a&&b&&b.point.z>a.point.z){rz=(b.point.z-a.point.z)/2;zc=(a.point.z+b.point.z)/2}
   return armCache[k]={x,yc,zc,ry:(top-bot)/2,rz,top}}
 /* a point on the arm surface at angle th around it (0 = straight up, + towards the head) */
@@ -4404,10 +4405,10 @@ function electrode(g,a,col){const m=hitModel(...gw(a[0],a[1]));if(!m)return null
 function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();const S=k=>side0(k)<0?-1:1;
   /* tube, catheter mount, circuit and bag all come in sizes: 22 mm hose on a 3 kg baby looks (and is) absurd */
   const psc=C.neonate?0.4:C.peds?0.62:1, ts=0.4+0.6*psc, lr=Math.max(psc,.55);kitScale=psc;
+  if(C.neonate&&buildKitNeo(it,grp,S,psc,lr)) return grp;
   // ECG: three electrodes, leads lie on the chest, gather beside the head and drop to the monitor
   if(it==='ecg'&&g.mon.ecg)for(const [a,col] of [[A.ra,0xe53935],[A.la,0xfbc02d],[A.ll,0x43a047]]){const s=electrode(grp,a,col);if(!s)continue;const sx=s.x<0?-1:1;
     tube(grp,drapePts(s,[[sx*.1,-.62],[sx*.12,-.8],[sx*.15,-.97]],monEnd()),col,.0028*lr)}
-  // NIBP: a cuff wrapped right round the upper arm, hose along the board then off the edge
   if(it==='nibp'&&g.mon.nibp){const s=S('nibp'),xc=s*.385,w=.13,NA=40,cs=[];for(let i=0;i<7;i++)cs.push(armAt(xc-w/2+w*i/6));
     const yc=cs.reduce((t,c)=>t+c.yc,0)/7,zc=cs.reduce((t,c)=>t+c.zc,0)/7,R=[],xA=cs[0].x,xB=cs[6].x,xcM=(xA+xB)/2;
     for(let j=0;j<NA;j++){const th=j/NA*Math.PI*2,d=V3(0,Math.cos(th),-Math.sin(th));let r=0;
@@ -4449,14 +4450,82 @@ function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();con
     conn=pts[3].clone();const c=new THREE.Mesh(new THREE.CylinderGeometry(.008*psc,.008*psc,.022*ts,12),cmat(0xf3f3f3));c.rotation.x=Math.PI/2;c.position.copy(conn).add(V3(0,0,-.008*ts));grp.add(c);conn.add(V3(0,0,-.02*ts))}
   else if(g.mask){const [mx,mz]=gw(0,A.maskY-.01),c=hitModel(mx,mz),top=c?c.p.y:tableTop+.2;
     const dg=new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);const d=new THREE.Mesh(dg,new THREE.MeshPhysicalMaterial({color:0x7fd6df,transparent:true,opacity:.45,roughness:.2,side:THREE.DoubleSide}));
-    d.scale.set(.042*BODY.fr,.03*BODY.fr,.054*BODY.fr);d.position.set(mx,top-.018,mz);grp.add(d);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,28),cmat(0x2aa3b0));rim.rotation.x=Math.PI/2;rim.scale.set(.042*BODY.fr,.054*BODY.fr,.1);rim.position.set(mx,top-.017,mz);grp.add(rim);
+    const mf=clamp(BODY.fr,.35,1.25),sink=.018*mf;
+    d.scale.set(.042*mf,.03*mf,.054*mf);d.position.set(mx,top-sink,mz);grp.add(d);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,28),cmat(0x2aa3b0));rim.rotation.x=Math.PI/2;rim.scale.set(.042*mf,.054*mf,.1*mf);rim.position.set(mx,top-sink*.9,mz);grp.add(rim);
     conn=V3(mx,top+.018*ts,mz);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.011*psc,.011*psc,.03*ts,12),cmat(0xe9f6f7));cn.position.copy(conn).add(V3(0,-.01*ts,0));grp.add(cn);dir=V3(0,1,-.6).normalize()}
   if(conn){const a=g.disconnected?conn.clone().add(V3(.05,.03,-.09)):conn.clone();const hy=hAt(.08,-.95)??tableTop;
     tube(grp,[a,a.clone().addScaledVector(dir,.04*ts),V3(.05,Math.max(hy+.05*ts,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)],0x9fd3e8,.011*Math.max(psc,.38),{transparent:true,opacity:.92});
     if(g.bmv){bagMesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cmat(0x2f8f5a));const bs=C.neonate?.5:C.peds?.72:1;
       bagMesh.scale.set(.045*bs,.04*bs,.075*bs);bagMesh.position.set(.3,tableTop+.12,-1.14);grp.add(bagMesh)}}}
   return grp}
+/* A newborn is not a small adult with their arms on boards: the arms are curled up by the head, so the cuff
+   goes round a thigh, the saturation probe round a foot, and the drip into a hand or a foot \u2014 whichever
+   the ray actually finds. Everything is taped flat onto the skin rather than wrapped round a limb. */
+function firstHit(cands){for(const c of cands){const m=hitModel(...gw(c[0],c[1]));if(m)return m}return null}
+function buildKitNeo(it,grp,S,psc,lr){
+  const g=G;
+  const pad=(p,n,w,l,h,col,o)=>{const m=rbox(w,h||.004,l,Math.min(w,l)*.22,cmat(col,o||{roughness:.85}));
+    m.position.copy(p).addScaledVector(n,(h||.004)*.3);orient(m,n);grp.add(m);return m};
+  const K=clamp((BODY.feet-BODY.top)/.5,.55,1.5);
+  if(it==='nibp'){
+    if(!g.mon.nibp)return true;
+    const s=S('nibp'),m=firstHit([[s*.052,-.205],[s*.05,-.165],[s*Math.abs(A.cuff[0]),A.cuff[1]],[s*.06,-.26]]);
+    if(m){const n=m.n.y<.25?UPV:m.n,w=.028*K,l=.017*K;
+      const c=pad(m.p,n,w,l,.005,0x2c3e78);solidsBy.nibp=[c];
+      pad(m.p,n,w*.92,l*.28,.0062,0x4a5fae);
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.03),[s*.28,-.5],[s*.3,-.66]],monEnd(),.3),0x2c3e78,.0035);}
+    return true;
+  }
+  if(it==='spo2'){
+    if(!g.mon.spo2)return true;
+    const s=S('spo2'),m=firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.02],[s*.07,-.43],[s*Math.abs(A.finger[0]),A.finger[1]]]);
+    if(m){const n=m.n.y<.25?UPV:m.n,w=.02*K,l=.015*K;
+      const c=pad(m.p,n,w,l,.006,0xf2c230);solidsBy.spo2=[c];
+      addTo(grp,new THREE.SphereGeometry(.0028,8,6),new THREE.MeshBasicMaterial({color:0xff3030}),m.p.clone().addScaledVector(n,.008));
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.007),[M2(m.p.x,m.p.z-.04),[s*.22,-.3],[s*.3,-.66]],monEnd(),.3),0x555555,.0024);}
+    return true;
+  }
+  if(it==='iv'){
+    if(!g.acc.hand)return true;
+    const s=S('iv'),m=firstHit([[s*Math.abs(A.hand[0]),A.hand[1]],[s*.09,-.2],[s*.07,-.4],[s*.05,-.44]]);
+    if(m){const n=m.n.y<.25?UPV:m.n;
+      pad(m.p,n,.022*K,.016*K,.003,0xffffff,{roughness:.95});
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.0028,.0028,.014*K,10),cmat(0xec4fa0));
+      hub.position.copy(m.p).addScaledVector(n,.005);orient(hub,n);hub.rotateX(Math.PI/2);grp.add(hub);
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.04),[s*.2,-.3],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003);}
+    return true;
+  }
+  if(it==='art'){
+    if(!g.mon.art)return true;
+    const s=S('art'),m=firstHit([[s*Math.abs(A.art[0]),A.art[1]],[s*.06,-.42],[s*.08,-.2]]);
+    if(m){const n=m.n.y<.25?UPV:m.n;
+      pad(m.p,n,.018*K,.014*K,.003,0xffffff,{roughness:.95});
+      addTo(grp,new THREE.SphereGeometry(.0032,8,6),cmat(0xd33333),m.p.clone().addScaledVector(n,.005));
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.04),[s*.24,-.35],[s*.3,-.66]],monEnd(),.3),0xd33333,.0028);}
+    return true;
+  }
+  if(it==='tof'){
+    if(!g.mon.tof)return true;
+    const s=S('tof');
+    for(const [cand,col] of [[[[s*.085,-.14],[s*.06,-.3]],0x333333],[[[s*.085,-.175],[s*.06,-.34]],0xe33333]]){
+      const m=firstHit(cand);if(!m)continue;const n=m.n.y<.25?UPV:m.n;
+      pad(m.p,n,.012*K,.012*K,.003,0xf7f7f2);
+      addTo(grp,new THREE.SphereGeometry(.0026,8,6),cmat(col),m.p.clone().addScaledVector(n,.004));
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.005),[M2(m.p.x,m.p.z-.05),[s*.26,-.4],[s*.3,-.66]],monEnd(),.3),col,.0022);}
+    return true;
+  }
+  if(it==='foot'){
+    if(!g.acc.foot)return true;
+    const s=S('ivLeg'),m=firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.03],[s*.06,-.4]]);
+    if(m){const n=m.n.y<.25?UPV:m.n;
+      pad(m.p,n,.022*K,.018*K,.003,0xffffff,{roughness:.95});
+      addTo(grp,new THREE.SphereGeometry(.0032,8,6),cmat(0xe9b44c),m.p.clone().addScaledVector(n,.005));
+      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.05),[s*.215,-.6],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003);}
+    return true;
+  }
+  return false;
+}
 const KIT_IT=['nibp','spo2','ecg','art','tof','iv','foot','air'],kitParts={},kitKeys={};let solidsBy={};
 const NEOPAD=.024;let neoBed=null,padSolids=[];
 function removeNeoBed(){if(!neoBed)return;sceneG.remove(neoBed);neoBed.traverse(o=>{if(o.geometry)o.geometry.dispose()});neoBed=null;padSolids=[]}
@@ -4478,7 +4547,7 @@ function kitKeyOf(it,g){const sk=JSON.stringify([g.mon.nibp&&side('nibp'),g.mon.
     case 'foot':return g.acc.foot?'1'+side('ivLeg'):'';case 'air':return (g.airway||g.mask)?JSON.stringify([g.airway,!!g.mask,!!g.disconnected,!!g.bmv]):''}}
 function kitReset(){if(kitGrp){sceneG.remove(kitGrp);kitGrp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}kitGrp=null;for(const k in kitKeys)delete kitKeys[k];for(const k in kitParts)delete kitParts[k];solidsBy={};bagMesh=null}
 /* only the item that changed is rebuilt, so adding one thing never re-measures everything else */
-function cablesTick(){if(!G||!model){if(kitGrp)kitGrp.visible=false;return}if(!kitGrp){kitGrp=new THREE.Group();sceneG.add(kitGrp)}kitGrp.visible=true;
+function cablesTick(){if(!G||!model||G.sitting){if(kitGrp)kitGrp.visible=false;return}if(!kitGrp){kitGrp=new THREE.Group();sceneG.add(kitGrp)}kitGrp.visible=true;
   const g=G,bt=boardTop.toFixed(3);for(const it of KIT_IT){const k0=kitKeyOf(it,g),k=k0+'|'+bt;if(kitKeys[it]===k)continue;kitKeys[it]=k;
     if(kitParts[it]){kitGrp.remove(kitParts[it]);kitParts[it].traverse(o=>{if(o.geometry)o.geometry.dispose()});kitParts[it]=null}
     if(it==='nibp'||it==='spo2')delete solidsBy[it];if(it==='air')bagMesh=null;
@@ -4520,7 +4589,12 @@ function paintTower(){if(!G)return;const x=towerCtx,w=256,h=384,g=G;x.fillStyle=
   towerTex.needsUpdate=true}
 
 /* first person look-around: swipe sideways for a 180° view (both arms), up/down to tilt, pinch or wheel to zoom */
-function applyView(dt){const k=Math.min(1,dt*10);VIEW.yaw+=(VIEW.yawT-VIEW.yaw)*k;VIEW.pitch+=(VIEW.pitchT-VIEW.pitch)*k;VIEW.fov+=(VIEW.fovT-VIEW.fov)*k;
+function applyView(dt){
+  if(G&&G.sitting&&spinePts&&(spinePts['L3-4']||spinePts['L4-5'])){const p=(spinePts['L3-4']||spinePts['L4-5']).p;
+    cam.position.set(.05,p.y+.27,p.z-.82);cam.lookAt(0,p.y-.005,p.z);
+    if(Math.abs(cam.fov-42)>.01){cam.fov=42;cam.updateProjectionMatrix()}
+    q('lookC')&&q('lookC').classList.remove('show');q('lookHint')&&q('lookHint').classList.add('gone');return}
+  const k=Math.min(1,dt*10);VIEW.yaw+=(VIEW.yawT-VIEW.yaw)*k;VIEW.pitch+=(VIEW.pitchT-VIEW.pitch)*k;VIEW.fov+=(VIEW.fovT-VIEW.fov)*k;
   const cp=Math.cos(VIEW.pitch),dir=new THREE.Vector3(Math.sin(VIEW.yaw)*cp,Math.sin(VIEW.pitch),Math.cos(VIEW.yaw)*cp);
   // step a little to the side you are looking at, like leaning over the arm board
   const lean=Math.sin(VIEW.yaw)*.22;cam.position.set(EYE.x+lean,EYE.y,EYE.z+Math.abs(lean)*.6);cam.lookAt(cam.position.clone().add(dir));
@@ -4539,7 +4613,7 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
   applyView(dt);
   if(G&&model){const rr=G.V>0.06?curRR():0,tgt=rr?clamp(G.V,0.25,1.1):0;bAmp+=(tgt-bAmp)*Math.min(1,dt*1.5);bph+=dt*Math.max(rr,6)/60*(G.paused?0:1);
     const cyc=bph%1,shape=cyc<0.4?Math.sin(cyc/0.4*Math.PI/2):Math.cos((cyc-0.4)/0.6*Math.PI/2);bagPh=G.bmv?shape:0;
-    U.breath.value=bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1);
+    U.breath.value=G.sitting?0:bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1);
     const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
     asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
     if(!asleepSt&&t>nextBlink){blinkEnd=t+0.18;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
@@ -4557,100 +4631,194 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
       /* the drape would hide a site you are about to work on (the groin for a catheter): fold it back while that tool is in your hand */
       const peek=!!(G.sel&&G.sel.kind==='tool'&&TOOL_Z[G.sel.k]==='groin');
       if(sheetMesh)sheetMesh.visible=sw&&!peek}
-    applyPose();if(G.sitting)renderBack();
+    applyPose();if(G.sitting){syncSpineMarks();renderSpPanel()}
     syncZoneMarks();if(screenGrp.visible){const [sx,sz]=gw(0,SCREEN_GY);screenGrp.position.set(sx,tableTop+SCR_H,sz);screenGrp.scale.set(1,Math.max(.02,screenK),1)}}
   else if(monCtx&&monT++%10===0)paintMonitor();
   fxPump();
   renderer.render(sceneG,cam)}
 
-/* prone: the whole body is rolled over about its own long axis, about the height of its middle */
-let poseFlip=false;
-function applyPose(){
-  if(!model)return;const want=!!(G&&G.prone);if(want===poseFlip)return;
-  const [cx,cz]=gw(0,A.chest[1]);const top=(typeof hAt==='function'&&hAt(cx,cz))||tableTop+.08,floorY=tableTop+(C&&C.neonate?NEOPAD:0),yc=(floorY+top)/2;
-  model.rotation.z=want?Math.PI:0;model.position.y=want?2*yc:0;
-  poseFlip=want;surfCache={};for(const k in armCache)delete armCache[k];
+/* ======= POSES: lying on her back, rolled face down, or sitting up on the edge of the table ======= */
+let poseNow='supine';
+function sitOffset(){const zHip=BODY.top+0.52*(BODY.feet-BODY.top);return {py:tableTop+zHip,pz:-1.06-tableTop}}
+function applyPose(force){
+  if(!model)return;const want=G?(G.sitting?'sit':(G.prone?'prone':'supine')):'supine';
+  if(want===poseNow&&!force)return;poseNow=want;
+  model.rotation.set(0,0,0);model.position.set(0,0,0);
+  if(want==='prone'){
+    const [cx,cz]=gw(0,A.chest[1]);const top=(typeof hAt==='function'&&hAt(cx,cz))||tableTop+.08,floorY=tableTop+(C&&C.neonate?NEOPAD:0),yc=(floorY+top)/2;
+    model.rotation.z=Math.PI;model.position.y=2*yc;
+  } else if(want==='sit'){
+    /* stood upright about the hip and perched on the end of the table, back towards you */
+    const o=sitOffset();model.rotation.x=Math.PI/2;model.position.set(0,o.py,o.pz);
+  }
+  model.updateMatrixWorld(true);
+  surfCache={};for(const k in armCache)delete armCache[k];
   if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}
   if(sheetMesh){sceneG.remove(sheetMesh);sheetMesh.geometry.dispose();sheetMesh=null}
-  kitReset();model.updateMatrixWorld(true);drawFx();
+  clearSpine();kitReset();
+  if(want==='sit')buildSpine();
+  drawFx();
 }
-/* ===================================================== SITTING UP FOR A SPINAL (drawn, because the model lies flat) */
-let backKey='';
-UI.pose=()=>{const on=!!(G&&G.sitting);q('backView').classList.toggle('on',on);
-  q('poseBtns').classList.toggle('on',!!(C&&C.regional&&G&&!G.ended));
-  q('sitBtn').disabled=on;q('layBtn').disabled=!on;
-  q('sitBtn').textContent=G&&G.sp&&G.sp.injT!=null?'Sit her back up':'Sit her up';
-  backKey='';if(on)renderBack()};
-UI.spNeedle=()=>{backKey='';renderBack()};
-q('sitBtn').onclick=()=>{sitUp()};
-q('layBtn').onclick=()=>{layDown()};
-function spSiteY(id){return {'L1-2':216,'L2-3':240,'L3-4':264,'L4-5':288}[id]||264}
-function renderBack(){
-  if(!G||!G.sp||!G.sitting)return;
-  const g=G,sp=g.sp,sel=g.sel;
-  const key=JSON.stringify([sp.clean,sp.dry,sp.drape,sp.needle,sp.csf,sp.site,sp.injT!=null,g.pillow,sel&&sel.k,sel&&sel.amt,Math.round(sp.lvl*2)]);
-  if(key===backKey)return;backKey=key;
-  const ns=sp.needle,y0=sp.site?spSiteY(sp.site):264;
-  const paint=sp.clean?`<ellipse cx="160" cy="258" rx="${sp.clean>1?84:70}" ry="${sp.clean>1?100:86}" fill="#a9622f" opacity="${sp.clean>1?.42:.3}"/>`:'';
-  const drape=sp.drape?`<defs><mask id="dm"><rect x="26" y="132" width="268" height="286" rx="10" fill="#fff"/><ellipse cx="160" cy="262" rx="50" ry="60" fill="#000"/></mask></defs>
-     <rect x="26" y="132" width="268" height="286" rx="10" fill="#2f8f86" mask="url(#dm)" opacity=".95"/>
-     <ellipse cx="160" cy="262" rx="50" ry="60" fill="none" stroke="#1f6f67" stroke-width="3"/>`:'';
-  const spin=[...Array(10)].map((_,i)=>{const y=150+i*18;return `<path d="M154 ${y}q6 -5 12 0q-6 5 -12 0z" fill="#d9ab8a" stroke="#b98a6a" stroke-width="1"/>`}).join('');
-  const marks=['L1-2','L2-3','L3-4','L4-5'].map(id=>{const y=spSiteY(id),act=sp.drape&&!ns&&sel&&sel.kind==='tool'&&sel.k==='spneedle';
-    return `<g data-sp="${id}" style="cursor:pointer"><circle cx="160" cy="${y}" r="${act?15:11}" fill="${sp.site===id?'rgba(255,216,74,.5)':act?'rgba(255,216,74,.3)':'rgba(255,255,255,.22)'}" stroke="${act?'#ffd84a':'#8aa0b8'}" stroke-width="${act?3:1.5}" ${act?'stroke-dasharray="5 4"':''}/>
-      <text x="108" y="${y+4}" font-size="13" font-weight="800" fill="#2b3f5e" text-anchor="middle">${id.replace('-','–')}</text></g>`}).join('');
-  const nd=ns?(()=>{const L=20+ns*13,x1=160+L*.75,y1=y0-L*.75;
-    return `<line x1="${x1}" y1="${y1}" x2="160" y2="${y0}" stroke="#8a919c" stroke-width="3"/><circle cx="${x1}" cy="${y1}" r="7" fill="#7fd0c8" stroke="#2a8a84" stroke-width="2"/>
-      ${sp.csf?`<circle cx="${x1+4}" cy="${y1+9}" r="4.5" fill="#cfefff" stroke="#6ab6d8" stroke-width="1.5"/><text x="${x1+16}" y="${y1+14}" font-size="11" font-weight="800" fill="#1b6a8a">CSF</text>`:''}`})():'';
-  q('backSvg').innerHTML=`<rect width="320" height="440" fill="none"/>
-   <g>
-    <ellipse cx="160" cy="54" rx="44" ry="46" fill="#cfcfcf"/><ellipse cx="160" cy="48" rx="44" ry="40" fill="${C.hair||'#c9c9c9'}"/>
-    <path d="M136 92h48l6 26h-60z" fill="#d9ab8a"/>
-    <path d="M100 118q60 -16 120 0q16 44 12 104q-4 64 -14 108q-58 14 -116 0q-10 -44 -14 -108q-4 -60 12 -104z" fill="#e3b593"/>
-    <path d="M118 140q42 -10 84 0" stroke="#c9906d" stroke-width="2" fill="none"/>
-    <path d="M112 196q18 -26 40 -26M208 196q-18 -26 -40 -26" stroke="#c9906d" stroke-width="2.5" fill="none" opacity=".7"/>
-    ${paint}${spin}
-    <path d="M110 292q50 14 100 0" stroke="#8a5c3a" stroke-width="2" fill="none" stroke-dasharray="7 5"/>
-    <text x="160" y="312" font-size="11" font-weight="700" fill="#7a4e2e" text-anchor="middle">top of the iliac crests · Tuffier's line ≈ L4</text>
-    <path d="M104 330q56 18 112 0q10 48 2 96q-58 14 -116 0q-8 -48 2 -96z" fill="#dfae8c"/>
-    <path d="M160 352v84" stroke="#c08f6d" stroke-width="2.5"/>
-    ${drape}${marks}${nd}
-   </g>`;
-  const steps=[['sit up',true],['chlorhexidine',sp.clean>=1],['second paint',sp.clean>=2],['dry',sp.dry],['drape',sp.drape],['needle',ns>0],['two pops',sp.pops>=2],['CSF',sp.csf],['inject',sp.injT!=null],['pillow',g.pillow],['lay down',!!g.laidFlat]];
-  const nowI=steps.findIndex(x=>!x[1]);
-  const itDrugs=Object.keys(DRUGS).filter(k=>DRUGS[k].it);
-  const can=sel&&sel.kind==='drug'&&DRUGS[sel.k].it;
-  q('backSide').innerHTML=`
-   <div class="bcard"><b>${esc(C.name)} is sitting up</b>Feet on a stool, a pillow to hug, chin on her chest. Pick a tool or a drug, then tap her back.
-     <div class="bsteps">${steps.map((x,i)=>`<span class="${x[1]?'done':i===nowI?'now':''}">${x[1]?'✓ ':''}${x[0]}</span>`).join('')}</div></div>
-   ${ns?`<div class="bcard"><b>Needle in at ${esc((sp.site||'').replace('-','–'))} · ${(1.5+ns*0.8).toFixed(1)} cm</b>
-     ${sp.pops>=2?'Two pops felt, clear CSF at the hub.':sp.pops===1?'One pop — that was the ligamentum flavum. The dura is next: go a millimetre at a time.':'In the ligament — advance slowly, midline, aimed a little towards her head.'}
-     <div class="brow"><button data-sp-adv ${sp.csf?'class="sec"':''}>Advance 1 mm</button><button class="sec" data-sp-out>Withdraw</button></div>
-     ${sp.csf?`<div class="brow">${sp.injT!=null?'<button class="sec" disabled>Injected ✓</button>':can?`<button data-sp-inj>Inject ${esc(DRUGS[sel.k].n)} ${fmtDose(sel.amt,DRUGS[sel.k].u)}</button>`:'<button class="sec" disabled>Draw up a drug from the Drugs tab</button>'}</div>`:''}</div>`:''}
-   ${sp.injT!=null?`<div class="bcard"><b>Block</b>${esc(spLevelTxt(sp.lvl))} · ${sp.fixed?'fixed — position no longer changes it':'still spreading — her position decides the height for about five minutes'}
-     ${g.pillow?'<div class="bsteps"><span class="done">✓ pillow in</span></div>':'<div class="bsteps"><span class="now">pillow first</span></div>'}</div>`:
-     `<div class="bcard"><b>Intrathecal drugs</b>${itDrugs.map(k=>esc(DRUGS[k].n)).join(' · ')} — draw one up in the <b>Drugs</b> tab, then tap the needle hub.</div>`}
-   <div class="bcard" style="background:#f3f7fc"><b>Tuffier's line</b>A line across the tops of the iliac crests crosses the spine at about L4. Count <b>down</b> from it — never up — and put the needle in at L3–4 or L4–5, below the end of the cord.</div>`;
+
+/* ======= THE SPINAL, ON THE PATIENT: her own back, the gown open over the lumbar spine ======= */
+const SP_FRAC={'L1-2':.658,'L2-3':.639,'L3-4':.620,'L4-5':.601};
+let spineGrp=null,spineMesh=null,needleGrp=null,spinePts=null,spineCv=null,spineCtx=null,spineTex=null,spMarks=[],spPanelKey='';
+function clearSpine(){
+  if(spineGrp){sceneG.remove(spineGrp);spineGrp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+  spineGrp=null;spineMesh=null;needleGrp=null;spinePts=null;spineCv=null;spineCtx=null;spineTex=null;
+  spMarks.forEach(d=>d.remove());spMarks=[];
 }
-q('backSvg').addEventListener('click',e=>{
-  const gnode=e.target.closest('[data-sp]');if(!G||!G.sp)return;
-  const sel=G.sel;
+function backHit(y,x){ray.set(V3(x||0,y,-3),V3(0,0,1));const h=model&&ray.intersectObject(model,true)[0];return h?h.point.clone():null}
+function backSkin(){try{
+  const map=mesh&&mesh.material&&mesh.material.map,img=map&&map.image;if(!img)return null;
+  const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d',{willReadFrequently:true});
+  const o=sitOffset(),L=BODY.feet-BODY.top,yAt=f=>o.py-(BODY.feet-f*L);
+  const picks=[];
+  for(const [px,f] of [[.34,.82],[.40,.82],[.28,.80],[.12,.88],[-.34,.82],[-.40,.82],[.18,.46],[-.18,.46]]){
+    ray.set(V3(px*(L/1.6),yAt(f),-3),V3(0,0,1));const h=model&&ray.intersectObject(model,true)[0];
+    if(!h||!h.uv)continue;
+    x.drawImage(img,Math.floor(h.uv.x*img.width),Math.floor((map.flipY?1-h.uv.y:h.uv.y)*img.height),1,1,0,0,1,1);
+    const d=x.getImageData(0,0,1,1).data;
+    if(d[0]>95&&d[0]>d[1]&&d[1]>=d[2]&&d[0]-d[2]>16) picks.push([d[0],d[1],d[2]]);   // warm, not gown blue
+  }
+  if(!picks.length)return null;
+  const m=[0,1,2].map(i=>Math.round(picks.reduce((t,p)=>t+p[i],0)/picks.length));
+  return '#'+m.map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+let spineSkin=null;
+function buildSpine(){
+  clearSpine();if(!model)return;
+  const o=sitOffset(),L=BODY.feet-BODY.top;
+  spineGrp=new THREE.Group();sceneG.add(spineGrp);
+  spinePts={};
+  for(const k in SP_FRAC){const y=o.py-(BODY.feet-SP_FRAC[k]*L),p=backHit(y,0);if(p)spinePts[k]={p,y}}
+  const base=spinePts['L3-4']||spinePts['L4-5'];if(!base){return}
+  /* the skin that shows through the open gown: a patch moulded to her own back */
+  const sc=L/1.6,yc=base.y,y0=yc-.23*sc,y1=yc+.25*sc,xw=.17*sc,NU=28,NV=36;
+  const pos=[],uv=[],ok=[],idx=[];
+  for(let j=0;j<=NV;j++){const y=y0+(y1-y0)*j/NV;
+    for(let i=0;i<=NU;i++){const x=-xw+2*xw*i/NU,p=backHit(y,x);
+      if(p){pos.push(p.x,p.y,p.z-.0035);ok.push(1)}else{pos.push(x,y,base.p.z-.0035);ok.push(0)}
+      uv.push(i/NU,j/NV)}}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;
+    if(ok[a]&&ok[b]&&ok[c]&&ok[d])idx.push(a,c,b,b,c,d)}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  spineSkin=backSkin();
+  [spineCv,spineCtx,spineTex]=cvTex(512,640);
+  const m=new THREE.MeshStandardMaterial({map:spineTex,transparent:true,roughness:.86,metalness:0,side:THREE.DoubleSide,depthWrite:false});
+  spineMesh=new THREE.Mesh(geo,m);spineGrp.add(spineMesh);
+  paintSpine();buildNeedle3D();
+}
+function paintSpine(){
+  if(!spineCtx)return;const x=spineCtx,W=spineCv.width,H=spineCv.height,sp=(G&&G.sp)||{};
+  const skin=spineSkin||LID.skin||'#d6a990';
+  x.clearRect(0,0,W,H);
+  /* skin, fading out at the edges so it reads as an opening in the gown rather than a sticker */
+  const g1=x.createRadialGradient(W/2,H*.5,W*.13,W/2,H*.5,W*.35);
+  g1.addColorStop(0,skin);g1.addColorStop(.74,skin);g1.addColorStop(.9,skin+'d0');g1.addColorStop(1,skin+'00');
+  x.fillStyle=g1;x.beginPath();x.ellipse(W/2,H*.5,W*.34,H*.3,0,0,7);x.fill();
+  /* the groove of the spine and the two dimples over the sacrum, so the midline is findable */
+  const gr=x.createLinearGradient(W*.45,0,W*.55,0);
+  gr.addColorStop(0,'rgba(120,70,45,0)');gr.addColorStop(.5,'rgba(120,70,45,.2)');gr.addColorStop(1,'rgba(120,70,45,0)');
+  x.fillStyle=gr;x.fillRect(W*.45,H*.26,W*.1,H*.46);
+  x.fillStyle='rgba(120,70,45,.12)';
+  x.beginPath();x.ellipse(W*.41,H*.70,W*.022,H*.014,0,0,7);x.fill();
+  x.beginPath();x.ellipse(W*.59,H*.70,W*.022,H*.014,0,0,7);x.fill();
+  /* antiseptic: one coat, then a wider second coat */
+  if(sp.clean){x.save();x.globalAlpha=sp.clean>1?.5:.36;x.fillStyle='#a9622f';
+    x.beginPath();x.ellipse(W/2,H*.51,W*(sp.clean>1?.27:.21),H*(sp.clean>1?.25:.2),0,0,7);x.fill();x.restore();
+    if(sp.dry){x.save();x.globalAlpha=.1;x.fillStyle='#fff';x.beginPath();x.ellipse(W/2,H*.51,W*.19,H*.18,0,0,7);x.fill();x.restore()}}
+  /* the fenestrated drape */
+  if(sp.drape){x.save();x.fillStyle='#2f8f86';x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='destination-out';x.beginPath();x.ellipse(W/2,H*.51,W*.16,H*.15,0,0,7);x.fill();
+    x.globalCompositeOperation='source-over';x.restore();
+    x.save();x.beginPath();x.ellipse(W/2,H*.51,W*.16,H*.15,0,0,7);x.clip();
+    x.fillStyle=skin;x.fillRect(0,0,W,H);
+    x.globalAlpha=.46;x.fillStyle='#a9622f';x.fillRect(0,0,W,H);x.globalAlpha=1;
+    x.fillStyle=gr;x.fillRect(W*.45,0,W*.1,H);x.restore();
+    x.strokeStyle='#1f6f67';x.lineWidth=4;x.beginPath();x.ellipse(W/2,H*.51,W*.16,H*.15,0,0,7);x.stroke()}
+  spineTex.needsUpdate=true;
+}
+function buildNeedle3D(){
+  if(needleGrp&&spineGrp){spineGrp.remove(needleGrp);needleGrp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+  needleGrp=null;
+  const sp=G&&G.sp;if(!sp||!sp.needle||!sp.site||!spinePts||!spinePts[sp.site]||!spineGrp)return;
+  needleGrp=new THREE.Group();spineGrp.add(needleGrp);
+  const p=spinePts[sp.site].p,dir=new THREE.Vector3(0,.2,1).normalize();
+  const out=Math.max(.02,.075-.011*sp.needle);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.0011,.0011,out,8),cmat(0xb9c2cc,{metalness:.55,roughness:.3}));
+  shaft.position.copy(p).addScaledVector(dir,-out/2);shaft.quaternion.setFromUnitVectors(UPV,dir);needleGrp.add(shaft);
+  const tail=p.clone().addScaledVector(dir,-out);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.0052,.0036,.015,12),cmat(sp.csf?0x2a9d8f:0x7fd0c8));
+  hub.position.copy(tail).addScaledVector(dir,-.0075);hub.quaternion.setFromUnitVectors(UPV,dir);needleGrp.add(hub);
+  if(sp.csf){const dp=new THREE.Mesh(new THREE.SphereGeometry(.0038,10,8),new THREE.MeshPhysicalMaterial({color:0xe6f6ff,transparent:true,opacity:.9,roughness:.08}));
+    dp.position.copy(tail).addScaledVector(dir,-.017);dp.position.y-=.006;needleGrp.add(dp)}
+}
+function repaintSpine(){if(!spineGrp)return;paintSpine();buildNeedle3D();renderSpPanel(true)}
+function syncSpineMarks(){
+  const sp=G&&G.sp,show=!!(G&&G.sitting&&spinePts&&G.sel&&G.sel.kind==='tool'&&G.sel.k==='spneedle'&&!(sp&&sp.needle));
+  if(!show){if(spMarks.length){spMarks.forEach(d=>d.remove());spMarks=[]}return}
+  const keys=Object.keys(spinePts);
+  if(spMarks.length!==keys.length){spMarks.forEach(d=>d.remove());spMarks=keys.map(()=>{const d=document.createElement('div');d.className='zmark sp';d.innerHTML='<i></i><span></span>';scene.appendChild(d);return d})}
+  const R=scene.getBoundingClientRect(),r=canvas.getBoundingClientRect();
+  keys.forEach((k,i)=>{const pt=spinePts[k].p,v=new THREE.Vector3(pt.x,pt.y,pt.z-.012).project(cam),d=spMarks[i];
+    if(v.z>1){d.style.display='none';return}
+    d.style.display='flex';
+    d.style.left=(r.left-R.left+(v.x+1)/2*r.width)+'px';d.style.top=(r.top-R.top+(1-v.y)/2*r.height)+'px';
+    d.querySelector('span').textContent=k.replace('-','\u2013')})
+}
+function spinalTap(ev){
+  const g=G,sel=g.sel;
   if(!sel){toast('Pick a tool or a drug first, then tap her back');return}
+  rayFrom(ev);const h=model&&ray.intersectObject(model,true)[0];
+  if(!h){SFX.play('wrong');toast('Tap on her back');return}
   if(sel.kind==='drug'){
     if(!DRUGS[sel.k].it){toast('That one goes into the drip, not into her back','warn');return}
-    G.sel=null;giveDrug(sel.k,sel.amt);SFX.play('inject');setHint();renderSheet2();return}
+    g.sel=null;giveDrug(sel.k,sel.amt);SFX.play('inject');setHint();renderSheet2();repaintSpine();return}
   const id=sel.k;
+  if(['iodine','alcohol','dry','drape','pillow','blocktest'].includes(id)){
+    g.sel=null;regionalTool(id);SFX.play(id==='pillow'?'rubber':'sticker');setHint();renderSheet2();repaintSpine();return}
   if(id==='spneedle'){
-    if(!gnode){toast('Tap the space you want — L3–4 or L4–5','warn');return}
-    G.sel=null;spNeedle(gnode.getAttribute('data-sp'));SFX.play('snap');setHint();renderSheet2();return}
-  if(['iodine','alcohol','dry','drape','pillow','blocktest'].includes(id)){G.sel=null;regionalTool(id);SFX.play(id==='pillow'?'rubber':'sticker');setHint();renderSheet2();backKey='';renderBack();return}
-  toast('That tool is for the front of the patient — lay her down first','warn');
-});
-q('backSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!G||!G.sp)return;
+    let best=null,bd=.03;
+    for(const k in (spinePts||{})){const d=Math.abs(h.point.y-spinePts[k].y)+Math.abs(h.point.x)*.7;if(d<bd){bd=d;best=k}}
+    if(!best){SFX.play('wrong');toast('Aim for the midline, in a space below the top of her iliac crests','warn');return}
+    g.sel=null;spNeedle(best);SFX.play('snap');setHint();renderSheet2();repaintSpine();return}
+  toast('That one is for the front of the patient \u2014 lay her down first','warn');
+}
+/* the step panel beside the patient: all the words live here, never on her skin */
+function renderSpPanel(force){
+  const el=q('spPanel');if(!el)return;
+  const on=!!(C&&C.regional&&G&&!G.ended&&(G.sitting||(G.sp&&G.sp.needle)));
+  el.classList.toggle('on',on);if(!on){spPanelKey='';return}
+  const sp=G.sp||{},sel=G.sel;
+  const steps=[['sit up',!!G.sitting||sp.injT!=null],['antiseptic',sp.clean>=1],['second coat',sp.clean>=2],['dry',!!sp.dry],['drape',!!sp.drape],
+    ['needle',sp.needle>0],['2 pops',sp.pops>=2],['CSF',!!sp.csf],['inject',sp.injT!=null],['pillow',!!G.pillow],['lay down',!!G.laidFlat]];
+  const key=JSON.stringify([steps.map(x=>x[1]),sp.needle,sp.site,sel&&sel.k,sel&&sel.amt,Math.round((sp.lvl||20)*2)]);
+  if(key===spPanelKey&&!force)return;spPanelKey=key;
+  const now=steps.findIndex(x=>!x[1]);
+  const can=sel&&sel.kind==='drug'&&DRUGS[sel.k].it;
+  el.innerHTML=`<div class="sph">${esc(C.name)} is sitting up \u00b7 ${sp.needle?`needle at ${esc((sp.site||'').replace('-','\u2013'))}, ${(1.4+sp.needle*.7).toFixed(1)} cm`:'pick a tool, then tap her back'}</div>
+   <div class="spsteps">${steps.map((x,i)=>`<span class="${x[1]?'done':i===now?'now':''}">${x[1]?'\u2713 ':''}${x[0]}</span>`).join('')}</div>
+   ${sp.needle?`<div class="spmsg">${sp.pops>=2?'Two pops felt \u2014 clear CSF at the hub.':sp.pops===1?'One pop: that was the ligamentum flavum. A millimetre at a time now.':'In the ligament \u2014 midline, aimed slightly towards her head.'}</div>
+     <div class="sprow"><button data-sp-adv>Advance 1 mm</button><button class="sec" data-sp-out>Withdraw</button>
+     ${sp.csf?(sp.injT!=null?'<button class="sec" disabled>Injected \u2713</button>':can?`<button data-sp-inj>Inject ${esc(DRUGS[sel.k].n.split(' ')[0])} ${fmtDose(sel.amt,DRUGS[sel.k].u)}</button>`:'<button class="sec" disabled>Draw up a spinal drug</button>'):''}</div>`
+   :sp.injT!=null?`<div class="spmsg">Block: ${esc(spLevelTxt(sp.lvl))} \u00b7 ${sp.fixed?'fixed':'still spreading \u2014 her position sets the height for about five minutes'}</div>`:''}`;
+}
+q('spPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!G||!G.sp)return;
   if(b.hasAttribute('data-sp-adv')){spAdvance();SFX.play('click')}
   if(b.hasAttribute('data-sp-out'))spWithdraw();
   if(b.hasAttribute('data-sp-inj')){const sel=G.sel;if(sel&&sel.kind==='drug'&&DRUGS[sel.k].it){G.sel=null;giveDrug(sel.k,sel.amt);SFX.play('inject');setHint();renderSheet2()}}
-  backKey='';renderBack()});
+  repaintSpine()});
+UI.pose=()=>{
+  q('poseBtns').classList.toggle('on',!!(C&&C.regional&&G&&!G.ended));
+  q('sitBtn').disabled=!!(G&&G.sitting);q('layBtn').disabled=!(G&&G.sitting);
+  q('sitBtn').textContent=G&&G.sp&&G.sp.injT!=null?'Sit her back up':'Sit her up';
+  applyPose();renderSpPanel(true)};
+UI.spNeedle=()=>{repaintSpine()};
+q('sitBtn').onclick=()=>{sitUp()};
+q('layBtn').onclick=()=>{layDown()};
 
 /* screen → patient: what you tapped, in game units */
 function rayFrom(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);return ray}
@@ -4687,6 +4855,7 @@ function zoneScreen(z){if(!cam||!model)return null;const v=surf(z.c).clone();v.y
   const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]}
 function clearZoneMarks(){zMarks.forEach(d=>d.remove());zMarks=[];zPts=[];zMarkKey=''}
 function syncZoneMarks(){
+  if(G&&G.sitting){if(zMarks.length)clearZoneMarks();return}
   const sel=G&&G.sel,zs=sel?zonesFor(sel):null;
   const key=zs?sel.kind+':'+sel.k+':'+zs.map(z=>z.l+z.c.join(',')).join('|'):'';
   if(key!==zMarkKey){clearZoneMarks();zMarkKey=key;
@@ -5078,7 +5247,7 @@ q('debBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
 
 /* ========================================================= INPUT + LOOP */
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab)};
-function onTap(e){if(EXM){exTap(e);return}if(!G||G.ended)return;if(monGrp){rayFrom(e);if(ray.intersectObject(monGrp,true).length){tab=null;renderSheet2();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));q('mon').classList.add('open');return}}const pt=hitPoint(e);
+function onTap(e){if(EXM){exTap(e);return}if(!G||G.ended)return;if(G.sitting){spinalTap(e);return}if(monGrp){rayFrom(e);if(ray.intersectObject(monGrp,true).length){tab=null;renderSheet2();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));q('mon').classList.add('open');return}}const pt=hitPoint(e);
   if(!G.sel){if(pt)toast('Pick a tool or drug first, then tap the patient');return}
   const zs=zonesFor(G.sel),sp=screenPoint(e);
   const zNear=zs?nearZone(e,zs):null;
