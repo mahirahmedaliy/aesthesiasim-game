@@ -911,6 +911,8 @@ function subPro(){
   if(!sbUser) return;
   try{proChan=sb.channel('pro-'+sbUser.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+sbUser.id},p=>{const was=isPro();sbProfile=Object.assign(sbProfile||{},p.new||{});updAcct();if(!was&&isPro())proUnlocked();}).subscribe();}catch(e){}
 }
+/* player came from the private email offer and had to sign in first: take them back to checkout (it remembers the code) */
+function promoResume(){try{if(sessionStorage.getItem('promoGo')!=='1')return;sessionStorage.removeItem('promoGo');}catch(e){return;}setTimeout(()=>{location.href='/checkout';},400);}
 let proAsk=/[?&]pro=1/.test(location.search);
 function proAskCheck(){if(!proAsk||!sb)return;proAsk=false;history.replaceState(null,'',location.pathname);if(!isPro())setTimeout(showUpgrade,300);}
 function proOnReturn(){if(sbUser&&!isPro()&&(proPendingRecent()||location.search.includes('paid')))refreshPro(true);}
@@ -936,7 +938,7 @@ function loadSupabase(){
 function initSupabase(){
   try{
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:safeStorage}});
-    sb.auth.onAuthStateChange((ev,session)=>{setUser(session?session.user:null);if(ev==='PASSWORD_RECOVERY') openAuth('newpass');});
+    sb.auth.onAuthStateChange((ev,session)=>{setUser(session?session.user:null);if(ev==='PASSWORD_RECOVERY') openAuth('newpass');else if(ev==='SIGNED_IN'&&session) promoResume();});
     sb.auth.getSession().then(async({data})=>{await setUser(data&&data.session?data.session.user:null);proAskCheck();}).catch(()=>{});
     loadPromos();
   }catch(e){sb=null;}
