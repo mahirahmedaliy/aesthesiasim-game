@@ -692,6 +692,9 @@ const PHASES=['Prep','Induction','Airway','Maintenance','Emergence','PACU'];
 
 /* ================== MALLAMPATI VIEW ==================
    The player classifies the airway from the view; the class is never written on the pre-op screen. */
+/* Mallampati needs a patient who can sit up, open wide and put their tongue out: a baby or a toddler cannot,
+   so the class is not graded in them and the airway is planned from the age, the syndrome and the examination */
+function mpAssessable(c){return !(c.neonate||(c.age!=null&&c.age<5));}
 const MP_SEEN={1:'soft palate, whole uvula and tonsillar pillars all visible',2:'soft palate and most of the uvula visible, pillars hidden by the tongue',3:'only the soft palate and the base of the uvula visible',4:'only the hard palate visible'};
 function airwayFindings(c){const s=c.airwayNote.replace(/^Mallampati \d\s*[,—-]\s*/,'').replace('normal airway','normal mouth opening and neck movement');return s[0].toUpperCase()+s.slice(1);}
 function mouthView(c){
@@ -807,7 +810,7 @@ function startGame(i,caseObj){
   // preop assessment scoring
   const asaNum=C.asa.split(' ')[0];
   G.flags.asaOK=preopSel.asa===asaNum; G.flags.airOK=(preopSel.airway==='difficult')===C.diffAirway;
-  G.flags.mpOK=preopSel.mp?+preopSel.mp===C.mp:null;
+  G.flags.mpOK=mpAssessable(C)?(preopSel.mp?+preopSel.mp===C.mp:null):null;
   PW.intro=false;PW.hard=false;clearInterval(PW.poll);pwClose&&pwClose();
   G.running=true;UI.started&&UI.started();
 }
@@ -3943,8 +3946,11 @@ function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,mp:null,air
   <div class="card"><h4>History</h4><ul>${c.hx.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
   <div class="card"><h4>Medications</h4><ul>${c.meds.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
   <div class="card"><h4>Airway exam</h4><p style="font-size:13px;margin:0 0 8px">${esc(airwayFindings(c))}</p>
-   <div class="mpView">${mouthView(c)}</div><div style="font-size:11.5px;color:var(--muted);margin:5px 0 10px">Sitting upright, mouth wide open, tongue out, not saying "ah". Illustration.</div>
-   <h4>Your assessment: Mallampati class</h4><div class="pick" data-k="mp">${[1,2,3,4].map(n=>`<button data-v="${n}" aria-label="Mallampati class ${n}">${n}</button>`).join('')}</div></div>
+   ${mpAssessable(c)?`<div class="mpView">${mouthView(c)}</div><div style="font-size:11.5px;color:var(--muted);margin:5px 0 10px">Sitting upright, mouth wide open, tongue out, not saying "ah". Illustration.</div>
+   <h4>Your assessment: Mallampati class</h4><div class="pick" data-k="mp">${[1,2,3,4].map(n=>`<button data-v="${n}" aria-label="Mallampati class ${n}">${n}</button>`).join('')}</div>`
+   :`<div style="font-size:12.5px;color:var(--muted);line-height:1.45;background:#f3f7fc;border-radius:10px;padding:9px 11px">
+      <b style="color:var(--ink)">No Mallampati class.</b> ${esc(c.neonate?'A newborn':'A child this age')} cannot sit up, open wide and put their tongue out to order, so the score has no meaning here and you are not asked for one.
+      Plan the airway from the age and size, the examination above, and any syndrome — ${esc(c.neonate?'a big occiput, a large tongue and a floppy epiglottis are normal newborn anatomy, not a difficult airway':'look for a small jaw, a short neck and anything syndromic')}.</div>`}</div>
   <div class="card"><h4>Labs</h4><div class="labs">${Object.entries(c.labs).map(([k,v])=>`<div class="lab ${c.flags.includes(k)?'flag':''}">${LN[k]||k}<b>${esc(v)}</b></div>`).join('')}</div></div>
   ${(()=>{const ind=ecgIndication(c),e=ecgOf(c.id);
     return `<div class="card"><h4>12-lead ECG</h4>
@@ -3952,7 +3958,7 @@ function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,mp:null,air
       ? `<div style="font-size:12.5px;color:var(--muted);margin-bottom:7px">Indicated here: ${ind.why.join(' \u00b7 ')}. Recorded on admission.</div>
          <canvas class="ecgMini" data-mini="${c.id}" style="width:100%;height:74px;border-radius:8px;display:block;border:1px solid #f0d5d5"></canvas>
          <button class="btn primary" data-ecg="${c.id}" style="margin-top:8px;width:100%">Open the 12-lead \u2192</button>`
-      : `<div style="font-size:12.5px;color:var(--muted)">No ECG on file. A resting ECG is not indicated for ${c.age < 18 ? 'a healthy child' : `an ASA ${c.asa} patient of ${c.age}`} having this operation \u2014 guidance reserves it for age 65 and over, known heart or kidney disease, or an abnormal potassium.</div>
+      : `<div style="font-size:12.5px;color:var(--muted)">${c.neonate?`No ECG on file. A newborn does not have a resting 12-lead before surgery \u2014 what counts is the chemistry itself${c.labs&&(+c.labs.K<3.5||+c.labs.K>5.3)?` (K\u207a ${c.labs.K} mmol/L here)`:''}, put right before theatre rather than read off a trace.`:`No ECG on file. A resting ECG is not indicated for ${c.age < 18 ? 'a healthy child' : `an ASA ${c.asa} patient of ${c.age}`} having this operation \u2014 guidance reserves it for age 65 and over, known heart or kidney disease, or an abnormal potassium.`}</div>
          <button class="btn" data-ecg="${c.id}" style="margin-top:8px;width:100%">Request one anyway</button>`}
     </div>`;})()}
   <div class="card"><h4>Your assessment: ASA class</h4><div class="pick" data-k="asa">${['I','II','III','IV','V'].map(a=>`<button data-v="${a}">${a}</button>`).join('')}</div><div style="font-size:11.5px;color:var(--muted);margin-top:6px">Emergency cases get an "E" — pick the number only.</div></div>
@@ -3964,17 +3970,17 @@ q('preBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.hasAttribute('data-examtoggle')){if(!examAllowed()){window.showUpgrade();return}try{localStorage.setItem('as_exam',examOn()?'0':'1')}catch(_){}b.textContent=examOn()?'On':'Off';b.classList.toggle('on',examOn());return}
   if(b.hasAttribute('data-ecg')){const id=b.getAttribute('data-ecg'),c2=CASES.find(x=>x.id===id);preopEcgSeen=true;showCaseECG(id,c2?`${c2.name}, ${c2.age}${c2.sex}`:'');return}
   const p=b.closest('.pick');if(p){preopSel[p.dataset.k]=b.dataset.v;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));updEnter2()}});
-function updEnter2(){const ok=preopSel.asa&&preopSel.mp&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
-q('enterBtn').onclick=()=>{if(!(preopSel.asa&&preopSel.mp&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
+function updEnter2(){const c=CASES[curCaseIdx]||{};const ok=preopSel.asa&&(preopSel.mp||!mpAssessable(c))&&preopSel.airway;q('enterBtn').disabled=!ok;q('enterBtn').textContent=ok?'Enter theatre →':'Complete your assessment'}
+q('enterBtn').onclick=()=>{if(!(preopSel.asa&&(preopSel.mp||!mpAssessable(CASES[curCaseIdx]||{}))&&preopSel.airway))return;goFull();runCase(()=>startGame(curCaseIdx))};
 function briefDrill2(i){const d=DRILLS[i];modal(`<h2>${esc(d.t)}</h2><p style="font-size:14px;line-height:1.5;color:var(--ink)">${esc(d.brief)}</p><p>The drill ends once the crisis is controlled and the patient is stable. The red <b>Consultant</b> button asks for help (costs points).</p>
   <button class="pri" data-go>Start drill</button><button class="sec" data-x>Back</button>`,b=>{if(b.hasAttribute('data-go')){goFull();closeModal();runCase(()=>startDrill(i))}if(b.hasAttribute('data-x'))closeModal()})}
 let lastStart=null;
 function runCase(fn){lastStart=fn;fn();}
 
 /* ========================================================= ENGINE HOOKS */
-UI.started=()=>{exLeave();clearZoneMarks();poseFlip=false;backKey='';q('backView').classList.remove('on');useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
+UI.started=()=>{exLeave();clearZoneMarks();poseFlip=false;backKey='';q('backView').classList.remove('on');setEyeForCase();useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
   q('caseLbl').textContent=C.drill?'Drill':C.name;q('tag').textContent=`${C.name}, ${ageShort(C)} · ${C.wt} kg`;
-  S_PT=1;recenter();surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();UI.pose();q('speedBtn').textContent=G.speed+'×'};
+  S_PT=1;recenter();VIEW.fov=VIEW.fovT;VIEW.yaw=VIEW.yawT;VIEW.pitch=VIEW.pitchT;if(cam){cam.fov=VIEW.fov;cam.updateProjectionMatrix()}surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();UI.pose();q('speedBtn').textContent=G.speed+'×'};
 UI.note=(msg,type)=>{toast(msg,type)};
 UI.float=(t,c)=>{const sc=q('scene');if(!sc||!cam)return;const R=sc.getBoundingClientRect(),r=canvas.getBoundingClientRect();
   const p=surf(A.chest).clone();p.y+=.12;const v=p.project(cam);let X=(v.x+1)/2,Y=(1-v.y)/2;if(v.z>1||X<.06||X>.94||Y<.06||Y>.94){X=.5;Y=.42}
@@ -4136,7 +4142,7 @@ let towerDirty=true;function drawBg(){towerDirty=true}
 
 /* ========================================================= OPERATING ROOM (first person, from the head of the table) */
 let renderer,cam,sceneG,model,mesh,ray=Object.assign(new THREE.Raycaster(),{firstHitOnly:true}),tableTop=0.93,boardTop=0.96,armZ=-0.565;
-const MODELS={f:{eye:[0.0812,0.01988,1],url:'assets/or/sarah.glb.json'},m:{eye:[0.0736,0.0173,1],url:'assets/or/man.glb.json'},ob:{eye:[0.0809,0.0177,1],url:'assets/or/obese.glb.json'},of:{eye:[0.0814,0.0162,1],url:'assets/or/oldwoman.glb.json'},om:{eye:[0.0776,0.0164,1],url:'assets/or/oldman.glb.json'},rb:{eye:[0.075,0.0154,1],url:'assets/or/olderman.glb.json'},pg:{eye:[0.0794,0.0166,1],url:'assets/or/pregnant.glb.json'},kd:{eye:[0.1147,0.025,1.45],url:'assets/or/boy.glb.json'},nb:{eye:[0.1147,0.025,1.45],url:'assets/or/baby.glb.json',fallback:'assets/or/boy.glb.json'},bn:{eye:[0.0761,0.0172,1],url:'assets/or/burns.glb.json'}};const MOBJ={};let curModel='f';
+const MODELS={f:{eye:[0.0812,0.01988,1],url:'assets/or/sarah.glb.json'},m:{eye:[0.0736,0.0173,1],url:'assets/or/man.glb.json'},ob:{eye:[0.0809,0.0177,1],url:'assets/or/obese.glb.json'},of:{eye:[0.0814,0.0162,1],url:'assets/or/oldwoman.glb.json'},om:{eye:[0.0776,0.0164,1],url:'assets/or/oldman.glb.json'},rb:{eye:[0.075,0.0154,1],url:'assets/or/olderman.glb.json'},pg:{eye:[0.0794,0.0166,1],url:'assets/or/pregnant.glb.json'},kd:{eye:[0.1147,0.025,1.45],url:'assets/or/boy.glb.json'},nb:{eye:[0.203,0.040,1.0],url:'assets/or/baby.glb.json',htScale:0.92,noLids:true,fallback:'assets/or/boy.glb.json'},bn:{eye:[0.0761,0.0172,1],url:'assets/or/burns.glb.json'}};const MOBJ={};let curModel='f';
 const CAST={sara:'f',hana:'f',meron:'f',michael:'m',abel:'m',daniel:'ob',almaz:'of',tadesse:'om',girma:'om',robert:'rb',hiwot:'pg',yonas:'kd',oliver:'kd',lucas:'bn',
   nb_pylo:'nb',nb_mmc:'nb',nb_nec:'nb',sp_almaz:'of'};
 function castOf(){return [CAST[C.base||C.id]||'f','orig']}
@@ -4181,7 +4187,15 @@ function rbox(w,h,d,r,mat){const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,
   const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2,curveSegments:6});g.rotateX(Math.PI/2);g.translate(0,h/2,0);return new THREE.Mesh(g,mat)}
 function cvTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return [c,c.getContext('2d'),t]}
 
-const EYE=new THREE.Vector3(0,1.62,-1.55);
+const EYE0=new THREE.Vector3(0,1.62,-1.55),EYE=EYE0.clone();
+/* you stand over a newborn, not back from an adult table: move in and narrow the lens so they fill the view */
+function setEyeForCase(){
+  if(!EXM&&C&&C.neonate) EYE.set(0,1.52,-1.40);
+  else if(!EXM&&C&&C.peds) EYE.set(0,1.58,-1.48);
+  else EYE.copy(EYE0);
+}
+function caseFov(){return (!EXM&&C&&C.neonate)?38:(!EXM&&C&&C.peds)?52:60;}
+function casePitch(){return (!EXM&&C&&C.neonate)?-.78:(!EXM&&C&&C.peds)?-.62:-.5;}
 const VIEW={yaw:0,pitch:-.5,fov:60,yawT:0,pitchT:-.5,fovT:60};const YAW_MAX=1.55,P_MIN=-1.2,P_MAX=-.08;
 let monGrp=null,monTip=null,monCv,monCtx,monTex,towerCv,towerCtx,towerTex,bags=[],screenGrp,screenK=0,armBoards=[],cables={},projMats=[];
 function initGL(){renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -4309,18 +4323,23 @@ async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}
     if(k===curModel){sceneG.add(grp);placeModel(O);model=grp;mesh=O.mesh;q('load')&&q('load').remove();warmKit();layout()}
   }catch(e){console.error(e);if(k===curModel&&q('load'))q('load').textContent='Could not load the patient model.';delete MOBJ[k];throw e}})();return O.p}
 /* lay the patient on the table at the case's real height, then measure them */
-function placeModel(O){const grp=O.group,inner=O.inner,ht=((typeof C!=='undefined'&&C&&C.ht)||165)/100;
-  inner.scale.setScalar(1);inner.rotation.set(-Math.PI/2,0,0);inner.position.set(0,0,0);grp.updateMatrixWorld(true);
+function placeModel(O){const grp=O.group,inner=O.inner,MD0=MODELS[curModel]||{},ht=((typeof C!=='undefined'&&C&&C.ht)||165)/100*(MD0.htScale||1);
+  const MD=MODELS[curModel]||{};
+  inner.scale.setScalar(1);inner.rotation.set(-Math.PI/2,MD.yaw||0,0);inner.position.set(0,0,0);grp.updateMatrixWorld(true);
   let b=new THREE.Box3().setFromObject(grp);inner.scale.setScalar(ht/(b.max.z-b.min.z));grp.updateMatrixWorld(true);
   b=new THREE.Box3().setFromObject(grp);inner.position.x-=(b.min.x+b.max.x)/2;inner.position.z+=-.97-b.min.z;grp.updateMatrixWorld(true);
   // rest the back (not the hair bun) on the mattress
   b=new THREE.Box3().setFromObject(grp);const L=b.max.z-b.min.z;ray.set(V3(0,-2,b.min.z+.3*L),UPV);const hb=ray.intersectObject(grp,true)[0];
-  inner.position.y+=tableTop+.004-(hb?hb.point.y:b.min.y+.055);grp.updateMatrixWorld(true);
+  inner.position.y+=tableTop+.004-(hb?hb.point.y:b.min.y+.055);
+  if(!EXM&&C&&C.neonate) inner.position.y+=NEOPAD;      // lifted onto the warming mattress
+  grp.updateMatrixWorld(true);
   BODY=measureBody(grp);BODY.tr=BODY.wT/SA.wT;{const e=(MODELS[curModel]&&MODELS[curModel].eye)||[.0812,.01988,1],L=BODY.feet-BODY.top;BODY.nose=BODY.top+e[0]*L;BODY.fr=e[1]*L/.0328;BODY.lidSz=e[2];BODY.fx=faceCentre(grp,BODY.nose)}setWarpU();
   for(const k in armCache)delete armCache[k];surfCache={};if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}if(sheetMesh){sceneG.remove(sheetMesh);sheetMesh.geometry.dispose();sheetMesh=null}if(typeof kitReset==='function')kitReset();
   // arm boards: from the table edge to beyond the fingertips, under the arms, at arm height
   const fa=gw(A.zFa[0],A.zFa[1]);ray.set(V3(fa[0],3,fa[1]),DOWN);const h=ray.intersectObject(grp,true)[0];boardTop=h?Math.max(tableTop+.02,h.point.y-.07):tableTop+.03;
   const x0=Math.max(.2,BODY.wT-.04),x1=BODY.xf+.07,len=x1-x0;armBoards.forEach(g=>{const s=g.userData.side;g.position.set(s*(x0+x1)/2,boardTop,BODY.arm);g.children[0].scale.x=len/.66;g.children[1].position.x=-s*(len/2-.08)});
+  if(!EXM&&C&&C.neonate){armBoards.forEach(g=>{g.visible=false;g.position.set(g.userData.side*3,-6,0)});buildNeoBed()}
+  else {armBoards.forEach(g=>{g.visible=true});removeNeoBed()}
   armBoards.forEach(g=>g.updateMatrixWorld(true));LID.skin=skinNear(O)||LID.skin}
 function faceCentre(grp,z){let top=-9;const ys=[];for(let x=-.13;x<=.13;x+=.002){ray.set(V3(x,3,z),DOWN);const r=ray.intersectObject(grp,true)[0];const y=r?r.point.y:-9;ys.push([x,y]);top=Math.max(top,y)}
   const f=ys.filter(([,y])=>y>top-.035);return f.length?(f[0][0]+f[f.length-1][0])/2:0}
@@ -4349,7 +4368,7 @@ let kitGrp=null,bagMesh=null;const CAB_MAT={};
 const cmat=(c,o)=>CAB_MAT[c+(o?JSON.stringify(o):'')]||(CAB_MAT[c+(o?JSON.stringify(o):'')]=MAT(c,Object.assign({roughness:.45},o||{})));
 function hitModel(x,z){ray.set(V3(x,3,z),DOWN);const h=model&&ray.intersectObject(model,true)[0];if(!h)return null;return {p:h.point.clone(),n:h.face.normal.clone().transformDirection(h.object.matrixWorld)}}
 /* height of whatever is under (x,z): her body, an arm board, the mattress */
-function hAt(x,z){const m=hitModel(x,z);let y=m?m.p.y:null;ray.set(V3(x,3,z),DOWN);const b=ray.intersectObjects(armBoards.concat(Object.values(solidsBy).flat()),true)[0];if(b&&(y==null||b.point.y>y))y=b.point.y;
+function hAt(x,z){const m=hitModel(x,z);let y=m?m.p.y:null;ray.set(V3(x,3,z),DOWN);const b=ray.intersectObjects(armBoards.concat(padSolids,Object.values(solidsBy).flat()),true)[0];if(b&&(y==null||b.point.y>y))y=b.point.y;
   if(y==null&&Math.abs(x)<.235&&z>-.98&&z<1)y=tableTop;return y}
 /* where the arm is at world x: centre, top/bottom and half-width, found by probing the mesh */
 const armCache={};
@@ -4377,14 +4396,17 @@ function drapePts(p0,xz,end,sag=.22){const xs=[];let pv=[p0.x,p0.z];
   return out}
 function tube(g,pts,col,r=.003,o){if(pts.length<2)return;const c=new THREE.CatmullRomCurve3(pts,false,'centripetal');g.add(new THREE.Mesh(new THREE.TubeGeometry(c,Math.min(400,pts.length*5),r,6),cmat(col,o)))}
 const monEnd=()=>monTip.clone(),poleEnd=()=>V3(polePos.x+.02,1.5,polePos.z+.03);
-function electrode(g,a,col){const m=hitModel(...gw(a[0],a[1]));if(!m)return null;const n=m.n.y<.3?UPV:m.n;
-  addTo(g,new THREE.CylinderGeometry(.021,.021,.003,24),cmat(0xfbfbf6),m.p.clone().addScaledVector(n,.004),n);addTo(g,new THREE.CylinderGeometry(.011,.011,.0035,18),cmat(0x9aa7af),m.p.clone().addScaledVector(n,.0055),n);
-  const stud=m.p.clone().addScaledVector(n,.01);addTo(g,new THREE.SphereGeometry(.0065,10,8),cmat(col),stud);return stud}
+let kitScale=1;
+function electrode(g,a,col){const m=hitModel(...gw(a[0],a[1]));if(!m)return null;const n=m.n.y<.3?UPV:m.n;const k=kitScale;
+  addTo(g,new THREE.CylinderGeometry(.021*k,.021*k,.003,24),cmat(0xfbfbf6),m.p.clone().addScaledVector(n,.004),n);addTo(g,new THREE.CylinderGeometry(.011*k,.011*k,.0035,18),cmat(0x9aa7af),m.p.clone().addScaledVector(n,.0055),n);
+  const stud=m.p.clone().addScaledVector(n,.01*k);addTo(g,new THREE.SphereGeometry(.0065*k,10,8),cmat(col),stud);return stud}
 /* the kit itself */
 function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();const S=k=>side0(k)<0?-1:1;
+  /* tube, catheter mount, circuit and bag all come in sizes: 22 mm hose on a 3 kg baby looks (and is) absurd */
+  const psc=C.neonate?0.4:C.peds?0.62:1, ts=0.4+0.6*psc, lr=Math.max(psc,.55);kitScale=psc;
   // ECG: three electrodes, leads lie on the chest, gather beside the head and drop to the monitor
   if(it==='ecg'&&g.mon.ecg)for(const [a,col] of [[A.ra,0xe53935],[A.la,0xfbc02d],[A.ll,0x43a047]]){const s=electrode(grp,a,col);if(!s)continue;const sx=s.x<0?-1:1;
-    tube(grp,drapePts(s,[[sx*.1,-.62],[sx*.12,-.8],[sx*.15,-.97]],monEnd()),col,.0028)}
+    tube(grp,drapePts(s,[[sx*.1,-.62],[sx*.12,-.8],[sx*.15,-.97]],monEnd()),col,.0028*lr)}
   // NIBP: a cuff wrapped right round the upper arm, hose along the board then off the edge
   if(it==='nibp'&&g.mon.nibp){const s=S('nibp'),xc=s*.385,w=.13,NA=40,cs=[];for(let i=0;i<7;i++)cs.push(armAt(xc-w/2+w*i/6));
     const yc=cs.reduce((t,c)=>t+c.yc,0)/7,zc=cs.reduce((t,c)=>t+c.zc,0)/7,R=[],xA=cs[0].x,xB=cs[6].x,xcM=(xA+xB)/2;
@@ -4401,41 +4423,56 @@ function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();con
     const jh=Math.round(NA/(2*Math.PI)),rh=Rs[jh]+off+.004,st=V3(xcM,yc+Math.cos(jh/NA*Math.PI*2)*rh,zc-Math.sin(jh/NA*Math.PI*2)*rh);
     tube(grp,drapePts(st,[M2(xcM,zc-Rs[Math.round(NA/4)]-.03),[xc-s*.02,-.665],[s*.3,-.668]],monEnd(),.3),0x2c3e78,.0045)}
   // SpO2: a clip on the index finger
-  if(it==='spo2'&&g.mon.spo2){const s=S('spo2'),x=s*.735,a=armAt(x),zc=a.zc-a.rz*.45;const clip=new THREE.Mesh(new THREE.BoxGeometry(.034,a.ry*2+.016,.026),cmat(0xf2c230));clip.position.set(a.x,a.yc,zc);grp.add(clip);solidsBy.spo2=[clip];
-    addTo(grp,new THREE.SphereGeometry(.004,8,6),new THREE.MeshBasicMaterial({color:0xff3030}),V3(a.x,a.yc+a.ry+.009,zc));
-    tube(grp,drapePts(V3(a.x-s*.018,a.yc,zc-.014),[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.66,-.65],[s*.5,-.66],[s*.3,-.665]],monEnd(),.3),0x555555,.0025)}
+  if(it==='spo2'&&g.mon.spo2){const s=S('spo2'),x=s*.735,a=armAt(x),zc=a.zc-a.rz*.45;const clip=new THREE.Mesh(new THREE.BoxGeometry(.034*psc,a.ry*2+.016*psc,.026*psc),cmat(0xf2c230));clip.position.set(a.x,a.yc,zc);grp.add(clip);solidsBy.spo2=[clip];
+    addTo(grp,new THREE.SphereGeometry(.004*psc,8,6),new THREE.MeshBasicMaterial({color:0xff3030}),V3(a.x,a.yc+a.ry+.009*psc,zc));
+    tube(grp,drapePts(V3(a.x-s*.018,a.yc,zc-.014),[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.66,-.65],[s*.5,-.66],[s*.3,-.665]],monEnd(),.3),0x555555,.0025*lr)}
   // arterial line: dressing on the radial side of the wrist, red pressure line
-  if(it==='art'&&g.mon.art){const s=S('art'),x=s*.62,q=armPt(x,.5,.002);addTo(grp,new THREE.BoxGeometry(.026,.002,.03),cmat(0xffffff),q.p,q.n);
-    const hub=q.p.clone().addScaledVector(q.n,.006);addTo(grp,new THREE.SphereGeometry(.005,8,6),cmat(0xd33333),hub);{const a=armAt(x);tube(grp,drapePts(hub,[M2(a.x-s*.01,a.zc-a.rz-.025),[s*.56,-.655],[s*.35,-.662]],monEnd(),.3),0xd33333,.003)}}
+  if(it==='art'&&g.mon.art){const s=S('art'),x=s*.62,q=armPt(x,.5,.002);addTo(grp,new THREE.BoxGeometry(.026*psc,.002,.03*psc),cmat(0xffffff),q.p,q.n);
+    const hub=q.p.clone().addScaledVector(q.n,.006);addTo(grp,new THREE.SphereGeometry(.005*psc,8,6),cmat(0xd33333),hub);{const a=armAt(x);tube(grp,drapePts(hub,[M2(a.x-s*.01,a.zc-a.rz-.025),[s*.56,-.655],[s*.35,-.662]],monEnd(),.3),0xd33333,.003*lr)}}
   // train-of-four: two electrodes on the forearm skin over the ulnar nerve
-  if(it==='tof'&&g.mon.tof){const s=S('tof');for(const [x,col] of [[s*.5,0x333333],[s*.55,0xe33333]]){const q=armPt(x,-.35,.001);addTo(grp,new THREE.CylinderGeometry(.014,.014,.003,16),cmat(0xf7f7f2),q.p,q.n);
-    const st=q.p.clone().addScaledVector(q.n,.005);addTo(grp,new THREE.SphereGeometry(.0045,8,6),cmat(col),st);tube(grp,drapePts(st,[[x,-.5],[s*.42,-.49],[s*.3,-.48]],monEnd(),.3),col,.0022)}}
+  if(it==='tof'&&g.mon.tof){const s=S('tof');for(const [x,col] of [[s*.5,0x333333],[s*.55,0xe33333]]){const q=armPt(x,-.35,.001);addTo(grp,new THREE.CylinderGeometry(.014*psc,.014*psc,.003,16),cmat(0xf7f7f2),q.p,q.n);
+    const st=q.p.clone().addScaledVector(q.n,.005);addTo(grp,new THREE.SphereGeometry(.0045*psc,8,6),cmat(col),st);tube(grp,drapePts(st,[[x,-.5],[s*.42,-.49],[s*.3,-.48]],monEnd(),.3),col,.0022*lr)}}
   // IV cannula on the radial side of the forearm, giving set runs along the board and up to the drip
-  if(it==='iv'&&g.acc.hand){const s=S('iv'),x=s*.58,q=armPt(x,.6,.002);addTo(grp,new THREE.BoxGeometry(.04,.0025,.03),cmat(0xffffff,{roughness:.9}),q.p,q.n);
-    const hub=q.p.clone().addScaledVector(q.n,.007);const h=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.026,10),cmat(0xec4fa0));h.position.copy(hub);h.rotation.z=Math.PI/2;grp.add(h);
-    const tip=hub.clone().add(V3(-s*.016,0,0)),a=armAt(x);tube(grp,drapePts(tip,[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.46,-.652],[s*.3,-.662]],poleEnd(),.25),0xa8cbe6,.003)}
+  if(it==='iv'&&g.acc.hand){const s=S('iv'),x=s*.58,q=armPt(x,.6,.002);addTo(grp,new THREE.BoxGeometry(.04*psc,.0025,.03*psc),cmat(0xffffff,{roughness:.9}),q.p,q.n);
+    const hub=q.p.clone().addScaledVector(q.n,.007);const h=new THREE.Mesh(new THREE.CylinderGeometry(.0045*psc,.0045*psc,.026*psc,10),cmat(0xec4fa0));h.position.copy(hub);h.rotation.z=Math.PI/2;grp.add(h);
+    const tip=hub.clone().add(V3(-s*.016*psc,0,0)),a=armAt(x);tube(grp,drapePts(tip,[M2(a.x-s*.03,a.zc-a.rz-.025),[s*.46,-.652],[s*.3,-.662]],poleEnd(),.25),0xa8cbe6,.003*lr)}
   // IV in the foot: cannula on top of the foot, line along the edge of the table to the drip
   if(it==='foot'&&g.acc.foot){const s=S('ivLeg'),[fx,fz]=gw(s*Math.abs(A.footR[0]),A.footR[1]+.025),m=hitModel(fx,fz);if(m){const n=m.n.y<.2?UPV:m.n;
-    addTo(grp,new THREE.BoxGeometry(.03,.0025,.025),cmat(0xffffff),m.p,n);const hub=m.p.clone().addScaledVector(n,.007);addTo(grp,new THREE.SphereGeometry(.006,8,6),cmat(0xe9b44c),hub);
-    tube(grp,drapePts(hub,[M2(fx+s*.12,fz-.04),[s*.215,.2],[s*.215,-.6],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003)}}
+    addTo(grp,new THREE.BoxGeometry(.03*psc,.0025,.025*psc),cmat(0xffffff),m.p,n);const hub=m.p.clone().addScaledVector(n,.007);addTo(grp,new THREE.SphereGeometry(.006*psc,8,6),cmat(0xe9b44c),hub);
+    tube(grp,drapePts(hub,[M2(fx+s*.12,fz-.04),[s*.215,.2],[s*.215,-.6],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003*lr)}}
   // airway: mask / tube / LMA / front of neck, with the breathing circuit plugged into it
   if(it==='air'){let conn=null,dir=V3(0,0,-1);const air=g.airway,tubeOn=['ett','esoph','lma'].includes(air);
   if(tubeOn||air==='fona'){const m=surf(air==='fona'?A.neck:A.mouth),col=air==='lma'?0x9b6fd6:0xbfe6f2;
-    const pts=[m.clone().add(V3(0,-.012,.01)),m.clone().add(V3(0,.03,0)),m.clone().add(V3(0,.055,-.025)),m.clone().add(V3(0,.062,-.065))];
-    tube(grp,pts,col,air==='lma'?.006:.0048,{transparent:true,opacity:.85});
-    if(air!=='fona'){const tp=new THREE.Mesh(new THREE.BoxGeometry(.085,.002,.012),cmat(0xffffff,{roughness:.9}));tp.position.copy(m).add(V3(0,.002,.004));grp.add(tp)}
-    conn=pts[3].clone();const c=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.022,12),cmat(0xf3f3f3));c.rotation.x=Math.PI/2;c.position.copy(conn).add(V3(0,0,-.008));grp.add(c);conn.add(V3(0,0,-.02))}
+    const pts=[m.clone().add(V3(0,-.012*ts,.01*ts)),m.clone().add(V3(0,.03*ts,0)),m.clone().add(V3(0,.055*ts,-.025*ts)),m.clone().add(V3(0,.062*ts,-.065*ts))];
+    tube(grp,pts,col,(air==='lma'?.006:.0048)*psc,{transparent:true,opacity:.85});
+    if(air!=='fona'&&!g.prone){const tp=new THREE.Mesh(new THREE.BoxGeometry(.085*ts,.002,.012*ts),cmat(0xffffff,{roughness:.9}));tp.position.copy(m).add(V3(0,.002,.004));grp.add(tp)}
+    conn=pts[3].clone();const c=new THREE.Mesh(new THREE.CylinderGeometry(.008*psc,.008*psc,.022*ts,12),cmat(0xf3f3f3));c.rotation.x=Math.PI/2;c.position.copy(conn).add(V3(0,0,-.008*ts));grp.add(c);conn.add(V3(0,0,-.02*ts))}
   else if(g.mask){const [mx,mz]=gw(0,A.maskY-.01),c=hitModel(mx,mz),top=c?c.p.y:tableTop+.2;
     const dg=new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);const d=new THREE.Mesh(dg,new THREE.MeshPhysicalMaterial({color:0x7fd6df,transparent:true,opacity:.45,roughness:.2,side:THREE.DoubleSide}));
     d.scale.set(.042*BODY.fr,.03*BODY.fr,.054*BODY.fr);d.position.set(mx,top-.018,mz);grp.add(d);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,28),cmat(0x2aa3b0));rim.rotation.x=Math.PI/2;rim.scale.set(.042*BODY.fr,.054*BODY.fr,.1);rim.position.set(mx,top-.017,mz);grp.add(rim);
-    conn=V3(mx,top+.018,mz);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.03,12),cmat(0xe9f6f7));cn.position.copy(conn).add(V3(0,-.01,0));grp.add(cn);dir=V3(0,1,-.6).normalize()}
+    conn=V3(mx,top+.018*ts,mz);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.011*psc,.011*psc,.03*ts,12),cmat(0xe9f6f7));cn.position.copy(conn).add(V3(0,-.01*ts,0));grp.add(cn);dir=V3(0,1,-.6).normalize()}
   if(conn){const a=g.disconnected?conn.clone().add(V3(.05,.03,-.09)):conn.clone();const hy=hAt(.08,-.95)??tableTop;
-    tube(grp,[a,a.clone().addScaledVector(dir,.04),V3(.05,Math.max(hy+.05,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)],0x9fd3e8,.011,{transparent:true,opacity:.92});
-    if(g.bmv){bagMesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cmat(0x2f8f5a));bagMesh.scale.set(.045,.04,.075);bagMesh.position.set(.3,tableTop+.12,-1.14);grp.add(bagMesh)}}}
+    tube(grp,[a,a.clone().addScaledVector(dir,.04*ts),V3(.05,Math.max(hy+.05*ts,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)],0x9fd3e8,.011*Math.max(psc,.38),{transparent:true,opacity:.92});
+    if(g.bmv){bagMesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cmat(0x2f8f5a));const bs=C.neonate?.5:C.peds?.72:1;
+      bagMesh.scale.set(.045*bs,.04*bs,.075*bs);bagMesh.position.set(.3,tableTop+.12,-1.14);grp.add(bagMesh)}}}
   return grp}
 const KIT_IT=['nibp','spo2','ecg','art','tof','iv','foot','air'],kitParts={},kitKeys={};let solidsBy={};
-function kitKeyOf(it,g){const sk=JSON.stringify([g.mon.nibp&&side('nibp'),g.mon.spo2&&side('spo2')]);
+const NEOPAD=.024;let neoBed=null,padSolids=[];
+function removeNeoBed(){if(!neoBed)return;sceneG.remove(neoBed);neoBed.traverse(o=>{if(o.geometry)o.geometry.dispose()});neoBed=null;padSolids=[]}
+/* a newborn does not lie on the adult table pad with their arms out on boards: they lie on a small warming
+   mattress with their head in a gel ring, which is also the only headrest that is the right size for them */
+function buildNeoBed(){
+  removeNeoBed();neoBed=new THREE.Group();
+  const z0=BODY.top-.035,z1=BODY.feet+.075,zc=(z0+z1)/2,len=z1-z0,wid=Math.min(.42,Math.max(.17,BODY.wT*2+.08));
+  const pad=rbox(wid,NEOPAD,len,.03,MAT(0xf2f4f7,{roughness:.9}));addProj(pad.material);
+  pad.position.set(0,tableTop+NEOPAD/2,zc);neoBed.add(pad);
+  const sheet=rbox(wid-.012,.004,len-.012,.025,MAT(0xdfe9f2,{roughness:.95}));sheet.position.set(0,tableTop+NEOPAD+.002,zc);neoBed.add(sheet);
+  const rr=Math.max(.026,(BODY.nose-BODY.top)*.72),ring=new THREE.Mesh(new THREE.TorusGeometry(rr,rr*.38,10,26),MAT(0x8fb3d9,{roughness:.5}));
+  ring.rotation.x=Math.PI/2;ring.position.set(BODY.fx||0,tableTop+NEOPAD+rr*.42,BODY.top+rr*1.5);neoBed.add(ring);
+  sceneG.add(neoBed);padSolids=[pad,sheet];
+}
+function kitKeyOf(it,g){const sk=JSON.stringify([g.mon.nibp&&side('nibp'),g.mon.spo2&&side('spo2'),!!g.prone]);
   switch(it){case 'ecg':return g.mon.ecg?'1':'';case 'nibp':return g.mon.nibp?'1'+side('nibp'):'';case 'spo2':return g.mon.spo2?'1'+side('spo2'):'';
     case 'art':return g.mon.art?side('art')+sk:'';case 'tof':return g.mon.tof?side('tof')+sk:'';case 'iv':return g.acc.hand?side('iv')+sk:'';
     case 'foot':return g.acc.foot?'1'+side('ivLeg'):'';case 'air':return (g.airway||g.mask)?JSON.stringify([g.airway,!!g.mask,!!g.disconnected,!!g.bmv]):''}}
@@ -4490,7 +4527,7 @@ function applyView(dt){const k=Math.min(1,dt*10);VIEW.yaw+=(VIEW.yawT-VIEW.yaw)*
   if(Math.abs(cam.fov-VIEW.fov)>.01){cam.fov=VIEW.fov;cam.updateProjectionMatrix()}
   const hintEl=q('lookHint');if(hintEl&&Math.abs(VIEW.yaw)>.5)hintEl.classList.add('gone');
   q('lookC')&&q('lookC').classList.toggle('show',Math.abs(VIEW.yaw)>.15||Math.abs(VIEW.pitch+.5)>.15||Math.abs(VIEW.fov-60)>3)}
-function recenter(){VIEW.yawT=0;VIEW.pitchT=-.5;VIEW.fovT=60}
+function recenter(){VIEW.yawT=0;VIEW.pitchT=casePitch();VIEW.fovT=caseFov()}
 window.__or={proj:(a,dy=0)=>{const p=surf(a).clone();p.y+=dy;const v=p.project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},VIEW,ready:()=>!!model,body:()=>BODY,faceShot:()=>{const W=.26,c=new THREE.OrthographicCamera(-W/2,W/2,W/2,-W/2,.01,10);c.position.set(0,3,BODY.top+.12);c.up.set(0,0,-1);c.lookAt(0,0,BODY.top+.12);
   const sz=renderer.getSize(new THREE.Vector2());renderer.setSize(520,520,false);renderer.render(sceneG,c);const src=canvas.toDataURL();renderer.setSize(sz.x,sz.y,false);
   return new Promise(ok=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=520;const x=cv.getContext('2d');x.drawImage(im,0,0);x.font='11px sans-serif';
@@ -4506,7 +4543,7 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
     const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
     asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
     if(!asleepSt&&t>nextBlink){blinkEnd=t+0.18;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
-    const shut=asleepSt||t<blinkEnd||!!window.__forceShut;if(shut!==SHUT){SHUT=shut;drawFx()}
+    const shut=(asleepSt||t<blinkEnd||!!window.__forceShut)&&!(MODELS[curModel]||{}).noLids;if(shut!==SHUT){SHUT=shut;drawFx()}
     {const sp=q('surgPause'),mv=G.surgery&&G.surgP<100&&!G.ended,why=mv?(isArrest()?['Surgery stopped — cardiac arrest','Start CPR and follow the arrest algorithm.']:G.movingT>3?[`Surgery paused at ${Math.round(G.surgP)}% — ${C.name} is moving`,'Deepen the anaesthetic, give analgesia, or give a muscle relaxant.']:null):null;
       if(sp){if(why){sp.innerHTML=`${why[0]}<small>${why[1]}</small>`;sp.style.display='block'}else sp.style.display='none'}
       // the patient moves on the table while too light
@@ -4530,7 +4567,7 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
 let poseFlip=false;
 function applyPose(){
   if(!model)return;const want=!!(G&&G.prone);if(want===poseFlip)return;
-  const [cx,cz]=gw(0,A.chest[1]);const top=(typeof hAt==='function'&&hAt(cx,cz))||tableTop+.08,yc=(tableTop+top)/2;
+  const [cx,cz]=gw(0,A.chest[1]);const top=(typeof hAt==='function'&&hAt(cx,cz))||tableTop+.08,floorY=tableTop+(C&&C.neonate?NEOPAD:0),yc=(floorY+top)/2;
   model.rotation.z=want?Math.PI:0;model.position.y=want?2*yc:0;
   poseFlip=want;surfCache={};for(const k in armCache)delete armCache[k];
   if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}
@@ -4859,7 +4896,7 @@ window.show=id=>{if(id==='exam')showScreen('sExam');else if(id==='exsubmit')show
   else if(id==='home'||id==='excases'){exLeave();showScreen('sHome');renderHome()}};
 window.openExams=()=>window.show('home');
 window.exQuit=()=>{exStop();exCUclose();window.show('home')};
-function exEnter(){if(G){G.running=false;G=null}EXM=true;const h=q('exScene');[bg,canvas,fx].forEach(n=>h.insertBefore(n,q('exPosLbl')));q('mon').classList.remove('open');q('sheet').className='sheet'}
+function exEnter(){if(G){G.running=false;G=null}EXM=true;EYE.copy(EYE0);removeNeoBed();armBoards.forEach(g=>{g.visible=true});const h=q('exScene');[bg,canvas,fx].forEach(n=>h.insertBefore(n,q('exPosLbl')));q('mon').classList.remove('open');q('sheet').className='sheet'}
 function exLeave(){if(!EXM)return;EXM=false;try{exStop();exCUclose()}catch(e){}const s=q('scene');s.insertBefore(fx,s.firstChild);s.insertBefore(canvas,fx);s.insertBefore(bg,canvas);
   if(model){model.rotation.z=0;model.position.y=0;model.scale.setScalar(S_PT)}exView.z=1;exView.cx=0;exView.cy=CY;q('sheet').className='sheet';const l=q('load');if(l&&l.parentElement!==s)s.appendChild(l)}
 window.startExam=i=>{initAudio();exStop();exCUclose();
