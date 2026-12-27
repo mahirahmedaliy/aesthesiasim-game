@@ -33,6 +33,9 @@ body.ingame #app{max-width:none}
 #app #sGame .tabs button.on{background:#132a52;color:#fff}
 #app #sGame .tabs #emerg{position:static;width:auto;height:auto;border-radius:10px;padding:10px 0;background:#c62828;color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:block}
 #app #emerg span{display:none}#app #emerg em{font-style:normal}
+#app #sGame #backWrap{padding:118px 112px 58px 12px;gap:14px}
+#app #sGame #backSvg{max-width:46%}
+#app #sGame #poseBtns{bottom:8px;left:auto;right:118px;transform:none}
 #app #clock{right:112px;top:8px}#app #lookC{right:112px;top:40px}
 #app #tag{top:auto;bottom:8px;left:8px}#app #uoBtn{top:auto;bottom:40px;left:8px}
 #app #toast{left:calc(min(380px,46%) + 18px);right:112px;top:8px}
@@ -132,6 +135,25 @@ body.ingame #app{max-width:none}
 #lookHint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(15,37,71,.8);color:#fff;font-size:13px;font-weight:700;padding:9px 14px;border-radius:16px;text-align:center;pointer-events:none;z-index:3;transition:opacity .6s;white-space:nowrap}
 #lookHint.gone{opacity:0}
 #surgPause{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:4;background:#c62828;color:#fff;font-size:13px;font-weight:700;padding:9px 14px;border-radius:12px;max-width:min(420px,60%);text-align:center;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}#surgPause small{display:block;font-weight:600;opacity:.92;margin-top:2px}
+#poseBtns{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:none;gap:8px}
+#poseBtns.on{display:flex}
+#poseBtns button{background:#132a52;color:#fff;font-weight:800;font-size:13px;border-radius:12px;padding:10px 16px;box-shadow:0 3px 0 #091833}
+#poseBtns button[disabled]{opacity:.4;box-shadow:none}
+#backView{position:absolute;inset:0;z-index:4;background:linear-gradient(#e8eef6,#d7e2ee);display:none;overflow:auto}
+#backView.on{display:block}
+#backWrap{display:flex;gap:10px;align-items:stretch;height:100%;padding:8px 10px 56px}
+#backSvg{flex:1;min-width:0;max-width:52%;height:100%}
+#backSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;overflow:auto}
+#backSide .bcard{background:#fff;border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.4;box-shadow:0 2px 6px rgba(20,40,70,.1)}
+#backSide .bcard b{display:block;font-size:13px;margin-bottom:3px}
+#backSide .bsteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#backSide .bsteps span{font-size:11px;font-weight:700;background:#eef3fa;border-radius:7px;padding:3px 7px;color:#3a4f73}
+#backSide .bsteps span.done{background:#dff2e5;color:#15603a}
+#backSide .bsteps span.now{background:#132a52;color:#fff}
+#backSide .brow{display:flex;gap:6px;margin-top:6px}
+#backSide .brow button{flex:1;background:#132a52;color:#fff;font-weight:800;font-size:12.5px;border-radius:10px;padding:10px 6px}
+#backSide .brow button.sec{background:#e8eef6;color:#1b2b45}
+#backSide .brow button[disabled]{opacity:.38}
 #lookC{position:absolute;right:10px;top:64px;z-index:3;background:rgba(255,255,255,.9);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;display:none}#lookC.show{display:block}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:var(--floor);font-weight:700;color:#435a7b}
 #vit{background:var(--mon);color:#fff;display:grid;grid-template-columns:.8fr .85fr 1.45fr .8fr 24px;gap:4px;align-items:end;padding:8px 10px 9px;margin:0 8px;border-radius:12px 12px 0 0;cursor:pointer}
@@ -159,6 +181,8 @@ body.ingame #app{max-width:none}
   
   <div id="hint">…</div><div id="toast"></div>
   <div id="load">Bringing in the patient… <span id="loadp" class="mono"></span></div>
+  <div id="backView"><div id="backWrap"><svg id="backSvg" viewBox="0 0 320 440" preserveAspectRatio="xMidYMid meet"></svg><div id="backSide"></div></div></div>
+  <div id="poseBtns"><button id="sitBtn">Sit her up</button><button id="layBtn">Lay her down</button></div>
   <div id="surgPause"></div><div id="lookHint">◀ Swipe to look around ▶<br><small style="font-weight:600;opacity:.85">Tap the monitor to see it full screen</small></div><button id="lookC">⟲ Centre</button>
 </section>
 <section id="vit" aria-label="Vital signs — tap for the full monitor">
@@ -447,7 +471,47 @@ const CASES=[
   hr0:104,map0:88,rr0:18,comp:45,bmv:0.9,obstruct:0.5,desat:1.1,sens:1,mac:2.0,lsp:1,burns:true,temp0:37.9,
   fixed:[{type:'bleed',at:35}],
   skin:'#8a5a3c',hair:'#1d1612',longHair:false,bodyW:38,scale:1,legW:14,
-  pool:['disconnect','anaphylaxis','brady'],surgRisk:'High',stars:3,needRelax:false,surgDur:480}
+  pool:['disconnect','anaphylaxis','brady'],surgRisk:'High',stars:3,needRelax:false,surgDur:480},
+ /* ================= NEONATES ================= */
+ {id:'nb_pylo',name:'Amir',age:0,ageTxt:'3 weeks old',neonate:true,sex:'M',wt:3.4,ht:52,ibw:3.4,proc:'Pyloromyotomy \u2014 infantile pyloric stenosis',asa:'II E',diffAirway:false,
+  hx:['Three weeks old, born at term, well until a week ago','Forceful vomiting after every feed for six days \u2014 hungry, feeds, then vomits again','Has lost 9% of his birth weight: sunken fontanelle, dry mouth, slow skin recoil','Ultrasound: pyloric muscle 4.6 mm thick \u2014 the diagnosis is confirmed'],
+  meds:['Nil by mouth; 0.45% saline with 5% dextrose and potassium running','Nasogastric tube on free drainage'],allergy:'No known drug allergies',
+  npo:'\u26a0 Nil by mouth 4 h \u2014 but the stomach is obstructed, so treat it as a FULL STOMACH whatever the fasting time',rsi:true,mp:1,cl:1,
+  airwayNote:'Small mouth, large tongue, big occiput (a roll under the shoulders lines the airway up), obligate nose breather; size 1 straight blade, 3.0 mm tube',
+  labs:{Hb:'11.8',K:'3.1',Na:'133',Cl:'88',Glu:'3.6',Cr:'28'},flags:['K','Cl','Glu'],vitTxt:'HR 148 \u00b7 BP 78/42 \u00b7 Temp 36.4 \u00b0C \u00b7 RR 40',
+  hr0:148,map0:48,rr0:40,comp:1.7,bmv:0.8,obstruct:0.4,desat:3.2,sens:1.0,mac:3.2,lsp:2.8,peds:true,
+  skin:'#c08a63',hair:'#1b120d',longHair:false,bodyW:18,scale:0.45,legW:7,
+  pool:['brady','laryngospasm','disconnect'],surgRisk:'Moderate',stars:3,needRelax:false,surgDur:300},
+ {id:'nb_mmc',name:'Nia',age:0,ageTxt:'2 days old',neonate:true,prone:true,sex:'F',wt:3.1,ht:50,ibw:3.1,proc:'Myelomeningocele repair \u2014 prone position',asa:'III E',diffAirway:false,
+  hx:['Born two days ago with an open lumbar myelomeningocele \u2014 the sac is covered with saline gauze','Repair today to close the defect before it becomes infected','Head circumference rising: early hydrocephalus, a shunt is planned for later','Latex-free theatre \u2014 these babies become latex-allergic with repeated surgery'],
+  meds:['Nil by mouth, maintenance dextrose\u2013saline','Benzylpenicillin and gentamicin'],allergy:'No known drug allergies \u2014 latex precautions',
+  npo:'Clear fluids stopped 2 h ago, milk 4 h ago',rsi:false,mp:1,cl:1,
+  airwayNote:'Normal newborn airway, but she must be intubated with the sac protected \u2014 a doughnut of towels or the left lateral position; size 1 blade, 3.0 mm tube, taped for a face-down case',
+  labs:{Hb:'16.4',K:'4.6',Na:'139',Glu:'3.9',Cr:'44',Plt:'280'},flags:[],vitTxt:'HR 140 \u00b7 BP 70/40 \u00b7 Temp 36.6 \u00b0C \u00b7 RR 44',
+  hr0:140,map0:45,rr0:44,comp:1.6,bmv:0.85,obstruct:0.4,desat:3.0,sens:1.0,mac:3.2,lsp:2.6,peds:true,
+  fixed:[{type:'kink',at:34}],
+  skin:'#b07a55',hair:'#2a1a12',longHair:false,bodyW:18,scale:0.44,legW:7,
+  pool:['brady','disconnect'],surgRisk:'High',stars:3,needRelax:true,surgDur:420},
+ {id:'nb_nec',name:'Elias',age:0,ageTxt:'12 days old \u00b7 born at 28 weeks',neonate:true,preterm:true,sex:'M',wt:1.3,ht:40,ibw:1.3,proc:'Laparotomy \u2014 necrotising enterocolitis',asa:'IV E',diffAirway:true,
+  hx:['Born at 28 weeks, now 12 days old and 1.3 kg','Abdomen distended and discoloured, bloody stools; free air on the X-ray \u2014 perforated','Already ventilated on the unit, on caffeine, with an umbilical venous line','Cold, mottled, capillary refill 5 s, not passing urine \u2014 septic shock'],
+  meds:['Ventilated \u2014 pressure control on the neonatal unit','Dopamine 10 mcg/kg/min already running','Broad-spectrum antibiotics, caffeine'],allergy:'No known drug allergies',
+  npo:'Nil by mouth, nasogastric tube draining bile',rsi:false,mp:2,cl:2,
+  airwayNote:'Already intubated with a 2.5 mm uncuffed tube, taped at 7 cm \u2014 it sits 1 cm above the carina, so a tiny movement blocks a bronchus',
+  labs:{Hb:'9.4',K:'5.8',Na:'131',Glu:'2.9',Cr:'88',Lac:'6.8',Plt:'62',CRP:'140'},flags:['Hb','K','Glu','Lac','Plt','CRP'],vitTxt:'HR 178 \u00b7 BP 38/20 \u00b7 Temp 35.4 \u00b0C \u00b7 ventilated',
+  hr0:172,map0:30,rr0:50,comp:0.75,bmv:0.7,obstruct:0.35,desat:4.2,sens:1.45,mac:2.6,lsp:2.2,peds:true,
+  vol0:0.82,temp0:35.4,sepsis:true,highK:true,arrivesVentilated:true,
+  skin:'#c6926c',hair:'#241610',longHair:false,bodyW:14,scale:0.34,legW:6,
+  pool:['brady','bleed','disconnect'],surgRisk:'Very high',stars:3,needRelax:true,surgDur:480},
+ /* ================= SPINAL ANAESTHESIA ================= */
+ {id:'sp_almaz',name:'Alma',base:'almaz',regional:true,age:78,sex:'F',wt:60,ht:156,ibw:48,proc:'Hip fracture fixation (DHS) under spinal anaesthesia',asa:'III',diffAirway:false,
+  hx:['Fell at home \u2014 fractured neck of femur, in pain but fully alert','Hypertension; coronary artery disease, stent two years ago','Mild aortic sclerosis on the echo \u2014 no tight gradient, so a spinal is safe','Not on any anticoagulant: clopidogrel was never started, last enoxaparin was 26 h ago'],
+  meds:['Bisoprolol 5 mg','Aspirin 75 mg','Atorvastatin','Ramipril (held this morning)'],allergy:'No known drug allergies',
+  npo:'Fasted 9 h, clear fluids 3 h ago',rsi:false,mp:2,cl:2,
+  airwayNote:'Mallampati 2, upper dentures (removed), reduced neck extension \u2014 she can sit up and curl forward, and the spaces are palpable',
+  labs:{Hb:'10.4',K:'4.9',Cr:'118',Glu:'6.1',Plt:'220',INR:'1.1'},flags:['Hb','Cr'],vitTxt:'HR 60 \u00b7 BP 158/82 \u00b7 in pain on moving the leg',
+  hr0:60,map0:98,rr0:14,comp:40,bmv:0.8,obstruct:0.4,desat:1.3,sens:1.85,mac:1.55,lsp:0.8,elderly:true,
+  skin:'#c8946f',hair:'#c9c9c9',longHair:true,bodyW:32,scale:0.97,legW:12,
+  pool:[],surgRisk:'High',stars:3,needRelax:false,surgDur:480}
 ];
 
 /* ---- baseline acid-base and chemistry, per patient ----
@@ -469,9 +533,13 @@ const AB={
  hiwot:  {vq:2,hco3:19,cl:104,alb:28,note:'Pregnancy: progesterone drives her to breathe more, so a PaCO₂ near 30 with a bicarbonate near 19 is normal for her. A “normal” 40 means she is being under-ventilated.'},
  oliver: {vq:2,hco3:21,cl:104,alb:40,ket:1.0},
  robert: {vq:3,hco3:24,cl:103,alb:38,ket:0.6},
+ nb_pylo:{vq:1.2,hco3:34,cl:88,alb:38,note:'Weeks of vomiting gastric acid: a hypochloraemic, hypokalaemic metabolic alkalosis with paradoxical aciduria. This is a medical emergency, not a surgical one — the chloride and potassium are corrected with saline before he comes to theatre, because an alkalotic baby breathes shallowly and stops breathing after anaesthesia.'},
+ nb_mmc: {vq:1.2,hco3:22,cl:104,alb:34,note:'A normal two-day-old: a little lower bicarbonate than an adult, and a very small functional residual capacity, so the oxygen runs out in seconds rather than minutes.'},
+ nb_nec: {vq:3.5,hco3:11,cl:103,alb:22,lac:6.8,note:'Necrotising enterocolitis with perforation: a severe lactic acidosis from dead bowel, on top of a preterm kidney that cannot hold bicarbonate. Expect a high potassium and a low glucose too.'},
+ sp_almaz:{vq:3,hco3:22,cl:104,alb:36,note:'Chronic kidney impairment leaves her bicarbonate slightly low, with very little buffer in reserve.'},
  lucas:  {vq:3,hco3:21,cl:107,alb:24,note:'Five days after a major burn he is hypermetabolic and his albumin has gone; the saline he has had leaves him a little hyperchloraemic.'}
 };
-const CASE_EXTRA={meron:{},tadesse:{aki:0.12},abel:{},girma:{},hiwot:{},sara:{needRelax:false,surgDur:300},daniel:{needRelax:true,surgDur:540},hana:{needRelax:true,surgDur:420},yonas:{needRelax:false,surgDur:300},almaz:{needRelax:false,surgDur:480,cardiac:true},michael:{needRelax:false,surgDur:420}};
+const CASE_EXTRA={nb_pylo:{},nb_mmc:{},nb_nec:{},sp_almaz:{},meron:{},tadesse:{aki:0.12},abel:{},girma:{},hiwot:{},sara:{needRelax:false,surgDur:300},daniel:{needRelax:true,surgDur:540},hana:{needRelax:true,surgDur:420},yonas:{needRelax:false,surgDur:300},almaz:{needRelax:false,surgDur:480,cardiac:true},michael:{needRelax:false,surgDur:420}};
 CASES.forEach(c=>Object.assign(c,CASE_EXTRA[c.id]));
 
 const DRUGS={
@@ -511,6 +579,10 @@ Object.assign(DRUGS,{
  iodine:{n:"Lugol's iodine",u:'mg',cat:'Emergency',col:'#e8c66a',conc:'≈6 mg/drop · via NG, AFTER the PTU',rng:[0.5,1],pre:[0.5,0.9],step:6,instant:true,noIV:true},
  labetalol:{n:'Labetalol',u:'mg',cat:'Cardiovascular & obstetric',col:'#c39bff',conc:'5 mg/mL',rng:[0.1,0.3],pre:[0.07,0.15,0.3],step:5,k:LN2/600,ke0:0.05},
  calcium:{n:'Calcium chloride 10%',u:'mg',cat:'Cardiovascular & obstetric',col:'#e9eef2',conc:'100 mg/mL',rng:[10,20],pre:[5,10,20],step:100,instant:true},
+ bupivH:{n:'Bupivacaine 0.5% HEAVY',u:'mg',cat:'Intrathecal (spinal)',col:'#7fd0c8',conc:'5 mg/mL in 8% glucose · hyperbaric · for intrathecal use only',fixed:true,rng:[10,12.5],pre:[7.5,10,12.5,15],step:2.5,instant:true,noIV:true,only:'regional',it:true},
+ lidoP:{n:'Lidocaine 2% plain',u:'mg',cat:'Intrathecal (spinal)',col:'#9fd4ff',conc:'20 mg/mL · plain (isobaric) · short-acting',fixed:true,rng:[60,80],pre:[40,60,80,100],step:10,instant:true,noIV:true,only:'regional',it:true},
+ itFent:{n:'Fentanyl — intrathecal',u:'mcg',cat:'Intrathecal (spinal)',col:'#6db6ff',conc:'10–25 mcg added to the local anaesthetic',fixed:true,rng:[10,25],pre:[10,15,25],step:5,instant:true,noIV:true,only:'regional',it:true},
+ glucose10:{n:'Glucose 10%',u:'mL',cat:'Emergency',col:'#ffe9a8',conc:'100 mg/mL · 2 mL/kg for a hypoglycaemic baby',rng:[2,2.5],pre:[1,2,2.5],step:1,instant:true},
  oxytocin:{n:'Oxytocin',u:'IU',cat:'Cardiovascular & obstetric',col:'#ffd1f0',conc:'5 IU/mL — give slowly',fixed:true,rng:[3,5],pre:[3,5,10],step:1,instant:true}
 });
 const DEV={
@@ -532,8 +604,8 @@ const ACC={hand:'Hand IV (18G)',foot:'Foot IV (20G)',cvc:'Central line (R IJ)'};
 const ACC_SHORT={hand:'Hand IV',foot:'Foot IV',cvc:'Central'};
 const ACC_CAP={hand:5400,foot:3600,cvc:3000}; // max mL/h by gravity
 /* blood loss: expected surgical loss per case (mL), estimated blood volume, replacement maths */
-const SURG_EBL={sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600,oliver:60,robert:450,lucas:900};
-function ebvOf(c){const a=c.age||30,pk=a<1?85:a<13?80:c.sex==='F'?65:70;const w=c.obese&&c.ibw?c.ibw+0.4*(c.wt-c.ibw):c.wt;return Math.round(pk*w);}
+const SURG_EBL={nb_pylo:5,nb_mmc:25,nb_nec:40,sp_almaz:350,sara:20,daniel:100,hana:80,yonas:100,almaz:350,michael:120,meron:300,tadesse:450,abel:500,girma:900,hiwot:600,oliver:60,robert:450,lucas:900};
+function ebvOf(c){const a=(c.age==null?30:c.age),pk=c.neonate?(c.preterm?95:85):a<1?85:a<13?80:c.sex==='F'?65:70;const w=c.obese&&c.ibw?c.ibw+0.4*(c.wt-c.ibw):c.wt;return Math.round(pk*w);}
 function volPerMl(d){return (d.blood||d.colloid?1:1/3)/(C._ebv||4500);} // crystalloid replaces blood 3:1, colloid/blood 1:1
 function eblTotals(){const g=G,pre=g.eblPre||0,intra=g.ebl||0,tot=pre+intra,gv=g.given||{cry:0,col:0,bld:0},rep=gv.cry/3+gv.col+gv.bld;
   return {pre,intra,tot,rep,def:tot-rep,ebv:C._ebv,tol:Math.max(3*C.wt,0.15*tot)};}
@@ -572,7 +644,7 @@ Object.assign(DRUGS,{
 DRUGS.furosemide={n:'Furosemide',u:'mg',cat:'Other',col:'#e9eef2',conc:'10 mg/mL · diuretic',rng:[0.1,0.5],pre:[0.1,0.25,0.5],step:5,k:LN2/600,ke0:0.05};
 DRUGS.bicarb={n:'Sodium bicarbonate 8.4%',u:'mmol',cat:'Emergency',col:'#cfe8ff',conc:'8.4% · 1 mmol/mL — give through a running line, never with calcium',rng:[0.5,1],pre:[0.5,1],step:10,instant:true};
 DRUGS.txa={n:'Tranexamic acid (TXA)',u:'mg',cat:'Emergency',col:'#ffc0cb',conc:'100 mg/mL · set an infusion rate — max 100 mg/min',rng:[10,20],pre:[10,15,20],step:100,instant:true,inf:true};
-const DCATS=['Hypnotics','Opioids','Muscle relaxants','Reversal','Vasopressors','Cardiovascular & obstetric','Emergency','Other'];
+const DCATS=['Intrathecal (spinal)','Hypnotics','Opioids','Muscle relaxants','Reversal','Vasopressors','Cardiovascular & obstetric','Emergency','Other'];
 
 const TOOLS=[
  {id:'ecg',n:'ECG electrodes',i:'💓',g:'Monitoring'},
@@ -602,7 +674,18 @@ const TOOLS=[
  {id:'cpr',n:'CPR',i:'✊',g:'Circulation'},
  {id:'cool',n:'Active cooling',i:'🧊',g:'Other'},
  {id:'needle',n:'Needle decompression',i:'📍',g:'Other'},
- {id:'tilt',n:'Left uterine tilt',i:'↙️',g:'Other'}
+ {id:'tilt',n:'Left uterine tilt',i:'↙️',g:'Other'},
+ {id:'tubeck',n:'Check the tube',i:'📏',g:'Airway'},
+ {id:'eye',n:'Eye protection',i:'😶',g:'Other'},
+ {id:'warm',n:'Warming: blanket, hat, warm fluids',i:'♨️',g:'Other'},
+ {id:'prone',n:'Turn prone / back to supine',i:'🔄',g:'Other',only:'prone'},
+ {id:'iodine',n:'Chlorhexidine in alcohol',i:'🟤',g:'Regional',only:'regional'},
+ {id:'alcohol',n:'Second paint · alcohol',i:'💧',g:'Regional',only:'regional'},
+ {id:'dry',n:'Let it dry · sterile gauze',i:'🧻',g:'Regional',only:'regional'},
+ {id:'drape',n:'Sterile drape',i:'🟩',g:'Regional',only:'regional'},
+ {id:'spneedle',n:'Spinal needle 25G pencil-point',i:'📍',g:'Regional',only:'regional'},
+ {id:'blocktest',n:'Test the block · cold',i:'🧊',g:'Regional',only:'regional'},
+ {id:'pillow',n:'Pillow under the head',i:'🛏️',g:'Regional',only:'regional'}
 ];
 
 const PHASES=['Prep','Induction','Airway','Maintenance','Emergence','PACU'];
@@ -688,6 +771,7 @@ function startGame(i,caseObj){
     rhythm:'Sinus',arrestT:0,lowSatT:0,lowMapT:0,vfT:0,
     res:100,pumps:[],sel:null,acc:{hand:false,foot:false,cvc:false},devSeq:0,cvcUntil:0,devOpen:null,
     nibp:null,nibpNext:0,
+    prone:false,kink:0,warm:false,eyes:false,sp:null,sitting:false,pillow:false,
     pneumo:0,clamp:0,reperf:0,ischT:0,delivered:false,tilt:false,fetalBad:0,kArrestAt:0,atonyAt:0,oxyT:0,urineBag:0,uoRate:0.9*(C.aki||1),oligT:0,
     lac:+(C.labs&&C.labs.Lac)||(C.sepsis?4.2:C.vol0?2.6:0.9),acidX:0,mi:0,miOn:false,miPain:0,abgs:[],abgN:0,_eblLast:0,_bldLast:0,_cryLast:0,bldUnits:0,
     txa:null,txaHypo:0,
@@ -709,7 +793,12 @@ function startGame(i,caseObj){
   G.vol=C.vol0||1; G.temp=C.temp0||36.6;
   C._ebv=ebvOf(C);G.ebl=0;G.eblPre=Math.round((1-(C.vol0||1))*C._ebv);G.given={cry:0,col:0,bld:0};G._lastSurgP=0;
   C._hb0=+(C.labs&&C.labs.Hb)||13;G.rbc=C._hb0*C._ebv*(C.vol0||1);G._eblLast=0;
+  if(C.regional) G.sp={lvl:20,peak:20,drug:null,mg:0,injT:null,fixed:false,step:0,site:null,needle:0,csf:false,clean:0,drape:false,dry:false};
+  if(C.arrivesVentilated){const g=G;['ecg','nibp','spo2','temp'].forEach(m=>g.mon[m]=true);
+    g.iv=true;g.acc.hand=true;g.airway='ett';g.capno=true;g.vent.on=true;g.vent.mode='PCV';g.vent.pip=18;g.vent.peep=5;g.vent.rr=C.rr0;g.vent.fio2=0.4;
+    g.flags.monBeforeInd=true;g.flags.induced=true;g.flags.capConfirmed=true;g.flags.arrived=true;g.d.fentanyl.a+=1.5;g.warm=true;g.flags.warm=true;}
   for(let i=0;i<200;i++) physTick(0.1);
+  if(C.arrivesVentilated){G.flags.preoxS=null;G.inductedAt=null;}
   G.t=0;G.series=[];G.lastSeries=0;G.nibpNext=0;
   IB=null;
   note(`${C.name}, ${C.age}${C.sex} for ${C.proc.toLowerCase()} — attach monitoring and place an IV`,'info');
@@ -944,7 +1033,7 @@ function adj(k,dir){
   const v=G.vent;
   if(k==='pip') v.pip=clamp(v.pip+dir,v.peep+4,40);
   if(k==='peep') {v.peep=clamp(v.peep+dir,0,15); v.pip=Math.max(v.pip,v.peep+4);}
-  if(k==='rr') v.rr=clamp(v.rr+dir*(C.peds?2:1),6,40);
+  if(k==='rr') v.rr=clamp(v.rr+dir*(C.peds?2:1),6,C.neonate?70:40);
   if(k==='fio2') v.fio2=clamp(Math.round((v.fio2+dir*0.1)*10)/10,0.21,1);
   if(k==='ps') v.ps=clamp(v.ps+dir,0,25);
   if(k==='sevo') {const was=G.sevoDial;G.sevoDial=clamp(G.sevoDial+dir*0.5,0,8); if(was===0&&G.sevoDial>0) addLog('Sevoflurane on','info'); if(G.sevoDial===0&&was>0) addLog('Sevoflurane off','info');}
@@ -1007,7 +1096,7 @@ function addDevice(k){
   if(!G) return;
   if(G.pumps.length>=MAX_DEV){say('The rack is full — remove a device first','warn');return;}
   const d=DEV[k];G.devSeq=(G.devSeq||0)+1;
-  const p={id:G.devSeq,k,rate:d.rate,on:true,line:null,vol:d.vol||0,press:false};
+  const p={id:G.devSeq,k,rate:(C.neonate&&d.kind==='bag')?Math.max(5,Math.round(C.wt*4)):d.rate,on:true,line:null,vol:d.vol||0,press:false};
   G.pumps.push(p);
   if(k==='norInf') G.flags.norUsed=true; if(k==='propInf') G.flags.tiva=true;
   const acc=accessList();
@@ -1052,7 +1141,7 @@ function updRack(){
     if(ln) ln.innerHTML=t;
   }
 }
-function devAdj(id,dir){const p=G.pumps.find(x=>x.id===id);if(!p)return;const d=DEV[p.k];p.rate=clamp(Math.round((p.rate+dir*d.step)*100)/100,0,d.max);p.press=false;updRack();}
+function devAdj(id,dir){const p=G.pumps.find(x=>x.id===id);if(!p)return;const d=Object.assign({},DEV[p.k]);if(C.neonate&&d.kind==='bag')d.step=5;p.rate=clamp(Math.round((p.rate+dir*d.step)*100)/100,0,d.max);p.press=false;updRack();}
 function devSet(id,v){const p=G.pumps.find(x=>x.id===id);if(!p)return;p.rate=v;p.press=false;addLog(`${DEV[p.k].n} rate → ${v} ${DEV[p.k].u}`,'info');renderDevModal();updRack();}
 function devPress(id){const p=G.pumps.find(x=>x.id===id);p.press=!p.press;say(p.press?`${DEV[p.k].n}: pressure bag on — running fast`:`${DEV[p.k].n}: pressure bag off`,'info');renderDevModal();updRack();}
 function devRefill(id){const p=G.pumps.find(x=>x.id===id),d=DEV[p.k];p.vol=d.vol;p.emptyMsg=false;say(`New ${d.n} ${d.sub.split('·')[0].trim()} hung`,'info');renderDevModal();updRack();}
@@ -1190,6 +1279,21 @@ function computeHint(){
   if(G.flags.isch&&G.ischT>20) return `<b>Myocardial ischaemia</b>: fix the cause. Keep MAP 65–100 and HR < 90 — vasopressor for low BP, more opioid/depth for high BP or tachycardia.`;
   if(isShockable()) return `<b>VF/VT arrest!</b> Start <b>CPR</b>, <b>defibrillate</b>, and give <b>adrenaline 1 mg</b> (14 mcg/kg) after the 2nd shock. Fix the cause (oxygen!).`;
   if(G.rhythm==='Asystole') return `<b>Asystole.</b> CPR now and adrenaline 1 mg. Look for reversible causes: hypoxia, hypovolaemia, tension pneumothorax.`;
+  if(G.kink>0.15) return `High airway pressure, falling tidal volume and <b>no air entry on either side</b> — that is the tube, not the lungs. Bronchospasm wheezes, a pneumothorax is one-sided. In a face-down baby the tube kinks where it leaves the mouth: <b>Tools → Check the tube</b>.`;
+  if(C.regional&&G.sp){const sp=G.sp;
+    if(G.flags.highSpinal&&sp.lvl<=3) return `<b>High / total spinal.</b> The hyperbaric solution has run up towards her head. Oxygen and <b>bag her</b> (intubate if she is unresponsive), <b>head up</b>, <b>fluid wide open</b>, <b>ephedrine or adrenaline</b> and <b>atropine</b> for the bradycardia. It wears off — your job is to keep her oxygenated and perfused until it does.`;
+    if(sp.injT!=null&&G.map<65) return `Sympathetic block hypotension: <b>fluid</b> plus a vasopressor. ${G.hr<55?'With a slow heart use <b>ephedrine 0.1 mg/kg</b> (or atropine/glycopyrrolate) — phenylephrine will slow her further.':'<b>Phenylephrine 1 mcg/kg</b> boluses, repeated, or a low-dose infusion.'} Keep the MAP within 20% of her 98 — she has a stented coronary.`;
+    if(sp.injT!=null&&!G.pillow&&!G.laidFlat) return `Before she lies back: put the <b>pillow</b> under her head so the table is a touch head-up. Hyperbaric bupivacaine follows gravity for the first five minutes.`;
+    if(sp.injT!=null&&sp.lvl>10.6) return `The block is still ${spLevelTxt(sp.lvl)}. Give it time, <b>test it with cold</b>, and keep her flat-ish but never head-down. If it stops climbing well below T10 it has not worked — plan a general anaesthetic.`;
+    if(sp.injT!=null) return `Block at ${spLevelTxt(sp.lvl)} — high enough. <b>Call the surgeon</b>, keep oxygen on, talk to her, and watch the pressure every minute or two.`;
+    if(!G.mon.ecg||!G.mon.nibp||!G.mon.spo2||!G.iv) return `Before any block: <b>full monitoring and a working drip</b>. A spinal can drop the pressure within a minute and you cannot fix that without a line.`;
+    if(!G.sitting) return `<b>Sit her up</b>, feet supported, pillow to hug, chin on chest. Then: <b>chlorhexidine in alcohol → second paint → let it dry → drape → 25G needle at L3–4 or L4–5 → two pops → clear CSF → inject → pillow → lay her down</b>.`;
+    const left=spStepsLeft();if(left.length) return `Next step: <b>${left[0]}</b>. The order matters — ${left.join(' → ')}.`;}
+  if(C.prone&&!G.prone&&G.phase>=2&&!G.surgery) return `She is intubated and stable — now get her ready to turn: <b>tape the eyes</b> (the commonest prone injury is a corneal abrasion), check the tube is taped hard, warming on, then <b>Tools → Turn prone</b>. Expect the blood pressure to dip as she goes over.`;
+  if(C.neonate&&G.temp<36&&G.phase>=1) return `${C.name} is ${G.temp.toFixed(1)} °C. A cold newborn stops breathing, bleeds, and will not wake up: <b>forced-air blanket, hat, warmed fluids, theatre at 26 °C</b> (Tools → Warming). Cold is the complication you can see coming.`;
+  if(C.neonate&&G.spo2d<90&&G.hr<110) return `A newborn that goes blue goes <b>slow</b> — this bradycardia is hypoxia until proven otherwise. <b>100% oxygen, ventilate</b>, check the tube and the chest. Atropine treats the number, oxygen treats the baby.`;
+  if(C.id==='nb_pylo'&&G.phase===0) return `Pyloric stenosis is a <b>medical</b> emergency: the vomiting has cost him chloride, potassium and acid (Cl 88, K 3.1, bicarbonate 34). Replace it with <b>0.9% saline</b> first — an alkalotic baby under-breathes and stops breathing afterwards. Then <b>empty the stomach through the NG tube</b> and do a <b>rapid sequence induction</b>: atropine ready, propofol or thiopental, rocuronium 1 mg/kg (or suxamethonium 2 mg/kg), uncuffed 3.0 tube.`;
+  if(C.id==='nb_nec'&&G.phase<3&&!G.mon.art) return `A 1.3 kg septic baby: <b>arterial line</b>, big-bore access, <b>noradrenaline</b> or adrenaline infusion before you deepen anything, a fentanyl-based anaesthetic with just enough sevoflurane (about 1.2–1.5%) to keep him asleep — more than that and his pressure goes, glucose running, and keep him warm. Check the glucose — 2.9 mmol/L needs <b>2 mL/kg of 10% glucose</b>.`;
   if(G.airway==='esoph') return `No EtCO₂ after intubation and the stomach is inflating — <b>the tube is in the oesophagus</b>. Remove it (Tools → ✕ on ETT), bag-mask ventilate, and try again (video laryngoscope?).`;
   if(G.disconnected) return `Low airway pressure and no capnography trace — <b>check the circuit</b>. It may have come disconnected.`;
   if(G.lsp>0.3) return `<b>Laryngospasm!</b> 100% O₂ with <b>jaw thrust + CPAP</b>, deepen with <b>propofol ~0.5–1 mg/kg</b>. If it persists and SpO₂ keeps falling: <b>suxamethonium</b> (0.5–1 mg/kg).`;
@@ -1208,7 +1312,7 @@ function computeHint(){
     if(G.vent.on&&curVT()<C.ibw*5) return `Tidal volume is low (${Math.round(curVT())} mL). Increase <b>inspiratory pressure</b>${C.obese?' and PEEP (obese patients need more)':''}. Raise FiO₂.`;
     return `Increase <b>FiO₂ to 100%</b> and check the airway with the stethoscope.`;
   }
-  if(G.map<60){
+  if(G.map<TH(60)){
     if(G.bleedRate>0||G.vol<0.9) return `Hypotension from <b>blood loss</b>. Put <b>fluid bags / blood</b> on the rack and run them fast (pressure bag) — and get bigger access if needed. Vasopressors can bridge.`;
     return `MAP ${Math.round(G.map)}. Reduce the anaesthetic if deep, and give a vasopressor: <b>phenylephrine 1 mcg/kg</b> (if HR is fine) or <b>ephedrine 0.1 mg/kg</b> (if HR is low). Consider a noradrenaline infusion.`;
   }
@@ -1268,6 +1372,7 @@ function tapPatient(ev){
 }
 function giveDrug(k,amt){
   const d=DRUGS[k];
+  if(d.it){itInject(k,amt);renderSheet();return;}
   if(!d.noIV&&!G.iv){say('No IV access! Place a peripheral IV first.','warn');return;}
   if(k==='salbutamol'&&!['ett','lma','fona'].includes(G.airway)&&!G.mask){/* inhaler awake */}
   G.tot[k]=(G.tot[k]||0)+amt;
@@ -1361,7 +1466,7 @@ function useTool(id){
       G.flags.foleyT=G.t;
       {const res=C.aki?8:C.vol0?60:(C.age<10?40:180);G.urineBag=res;
        say(`Urinary catheter inserted (aseptic) — ${res} mL ${C.aki?'of dark, concentrated':'residual'} urine drained`,'info');}
-      if(G.depth<0.3){G.stimSpike=Math.max(G.stimSpike,0.5);addLog('Very uncomfortable for an awake patient — usually placed after induction','warn');G.flags.foleyAwake=true;}
+      if(G.depth<0.3&&!C.arrivesVentilated&&!(C.regional&&G.sp&&G.sp.lvl<=11.5)){G.stimSpike=Math.max(G.stimSpike,0.5);addLog('Very uncomfortable for an awake patient — usually placed after induction','warn');G.flags.foleyAwake=true;}
       if(!G.flags.foleyT) G.flags.foleyT=G.t;
       break;
     case 'abg': takeABG();break;
@@ -1408,6 +1513,13 @@ function useTool(id){
     case 'tilt':
       if(!C.pregnant){say('Uterine tilt is only for pregnant patients','info');break;}
       G.tilt=!G.tilt;if(G.tilt){G.flags.tilt=true;say('Table tilted left — uterus off the vena cava','info');}else say('Tilt removed');break;
+    case 'eye': G.eyes=true;G.flags.eyes=true;G.flags.eyesT=G.flags.eyesT??G.t;say('Eyelids closed, taped and padded — they cannot be rubbed or dried out now','good');break;
+    case 'warm': G.warm=!G.warm;G.flags.warm=true;G.flags.warmT=G.flags.warmT??G.t;
+      say(G.warm?(C.neonate?'Forced-air blanket on, hat on, fluid warmer running, theatre turned up to 26 °C':'Forced-air warming blanket on, fluids through the warmer'):'Warming stopped',G.warm?'good':'info');break;
+    case 'prone': proneTurn();break;
+    case 'tubeck': tubeCheck();break;
+    case 'iodine': case 'alcohol': case 'dry': case 'drape': case 'spneedle': case 'blocktest': case 'pillow':
+      regionalTool(id);break;
     case 'cool': G.cooling=!G.cooling;say(G.cooling?'Active cooling: ice packs, cold fluids':'Cooling stopped');break;
   }
   renderSheet();
@@ -1417,6 +1529,7 @@ function auscultate(){
   if(isArrest()) m='No heart sounds. No breath sounds.';
   else if(G.airway==='esoph') m='🚨 Gurgling over the stomach. NO breath sounds over the chest!';
   else if(G.pneumo>0.2) m='🚨 NO breath sounds on the LEFT, hyper-resonant, trachea shifted right!';
+  else if(G.kink>0.3) m='🚨 Almost no air entry on EITHER side, and the bag is hard to squeeze — the tube itself is blocked';
   else if(G.lsp>0.3) m='High-pitched stridor… then silence. Airway closing!';
   else if(G.bronchEff>0.3) m='Widespread wheeze, very little air movement';
   else if(G.aspir>0) m='Crackles on the right side';
@@ -1735,8 +1848,12 @@ function callSurgeon(ev){
   if(G.phase<1){
     say('Surgeon: '+pick(SURG_LINES.early),'crit');G.flags.surgEarly=true;G.stimSpike=1;G.painBurst=8;return;
   }
+  if(C.prone&&!G.prone){say('Surgeon: "I can\'t repair her back while she is lying on it — turn her prone first."','warn');return;}
+  if(C.regional){const L=G.sp?G.sp.lvl:20;
+    if(L>10.6){say(L>17?'Surgeon: "There is no block yet — I am not cutting into an awake hip."':'Surgeon: "She can still feel cold up at her navel — the block is too low for a hip. Give it time, or it has not worked."','warn');G.flags.earlyKnife=true;return;}
+    G.flags.blockAtKnife=L;}
   G.surgery=true;G.surgP=0;G.flags.surgStart=G.t;
-  if(G.depth<0.5){say('Surgeon: '+pick(SURG_LINES.early),'crit');G.flags.surgEarly=true;}
+  if(G.depth<0.5&&!C.regional){say('Surgeon: '+pick(SURG_LINES.early),'crit');G.flags.surgEarly=true;}
   else say('Surgeon: "Knife to skin!" — surgery started','info');
   if(!G.tot.cefazolin) G.flags.noAbx=true;
 }
@@ -1751,6 +1868,9 @@ function fireEvent(e){
       say(`Baby delivered! Apgar ${apg}/10 ${apg>=7?'— crying loudly ✓':'— floppy, paediatrician resuscitating'}. Give oxytocin now.`,apg>=7?'good':'warn');}
       G.atonyAt=G.t+60;break;
     case 'bleed': G.bleedRate=C.elderly?0.0013:0.001;G.bleedT=90;say('Surgeon: '+pick(SURG_LINES.bleed),'warn');break;
+    case 'kink': if(['ett','esoph'].includes(G.airway)){G.kink=0.35;G.flags.kinkHad=true;G.flags.kinkT=G.t;
+        addLog('(The tube has kinked where it leaves the mouth — the head is face-down on the headrest)','bad');
+        note('Ventilator: HIGH AIRWAY PRESSURE — tidal volume falling','crit');} break;
     case 'brady': G.vagal=1;G.vagalT=40;say('Surgeon: '+pick(SURG_LINES.brady)+' — heart rate dropping','warn');break;
     case 'disconnect': if(['ett','lma','fona'].includes(G.airway)){G.disconnected=true;addLog('(Circuit disconnected at Y-piece)','bad');note('Ventilator: LOW AIRWAY PRESSURE','crit');} break;
     case 'anaphylaxis': G.anaphOn=true;addLog('(Anaphylaxis to the antibiotic/rocuronium began)','bad');note('Rash appearing on the chest…','warn');break;
@@ -1759,19 +1879,205 @@ function fireEvent(e){
 }
 function triggerMH(src){G.mhOn=true;G.flags.mhTriggered=src;addLog(`(MH triggered by ${src==='sux'?'suxamethonium':'sevoflurane'})`,'bad');if(src==='sux') setTimeout(()=>{if(G&&!G.ended)say('Jaw is rigid — masseter spasm!','warn')},2500);}
 
+/* ================== PRONE POSITION ================== */
+function proneTurn(){
+  const g=G;
+  if(g.prone){
+    if(g.surgery&&g.surgP<100){say('The surgeon is operating on her back \u2014 she cannot be turned over now','warn');return;}
+    g.prone=false;say('Turned back supine \u2014 tube and lines checked again','info');UI.fx&&UI.fx();return;
+  }
+  if(!['ett','esoph'].includes(g.airway)){say('Nobody is turned face-down without a secured, taped tracheal tube','warn');return;}
+  if(g.depth<0.55){say('She is too light to be turned \u2014 she will cough and the tube will come out','warn');return;}
+  if(!g.eyes){g.flags.proneNoEyes=true;say('Turned prone with the eyes uncovered \u2014 the face is now resting on the headrest','warn');}
+  else g.flags.eyesBeforeProne=true;
+  g.prone=true;g.flags.prone=true;g.flags.proneT=g.flags.proneT??g.t;
+  say('Turned prone onto chest rolls, head on the headrest, abdomen hanging free \u2014 the rolls keep the belly off the table so the lungs can fill','info');
+  if(g.vol<0.95) say('The pressure is dipping with the turn \u2014 a face-down patient with an empty tank drops their blood pressure','warn');
+  UI.fx&&UI.fx();
+}
+function tubeCheck(){
+  const g=G;
+  if(!['ett','esoph','fona'].includes(g.airway)){say('There is no tracheal tube to check','warn');return;}
+  if(g.kink>0.1){
+    g.kink=0;g.flags.kinkFixT=g.t;
+    say('The tube was kinked where it curls out of the mouth \u2014 straightened, re-taped and supported. The pressure falls and the chest moves again \u2704','good');
+    return;
+  }
+  if(g.disconnected){say('The tube is fine, but it is not connected to anything \u2014 check the circuit','warn');return;}
+  const depth=C.neonate?(6+C.wt).toFixed(0)+' cm at the lip':'22 cm at the teeth';
+  say(`Tube checked: ${depth}, tape secure, equal air entry, no kink${g.prone?' \u2014 and it is well supported for the prone position':''}`,'info');
+}
+/* ================== SPINAL ANAESTHESIA ================== */
+const SP_SITES={'L1-2':{l:'L1\u20132',risk:'cord'},'L2-3':{l:'L2\u20133',risk:'high'},'L3-4':{l:'L3\u20134',risk:null},'L4-5':{l:'L4\u20135',risk:null}};
+function spLevelTxt(L){
+  if(L>=18) return 'no block yet';
+  if(L>14) return 'sacral only (S1\u2013S2) \u2014 the feet';
+  if(L>12.5) return 'L1 \u2014 the groin';
+  if(L>10.6) return `T${Math.round(L)} \u2014 just below the navel`;
+  if(L>8.5) return `T${Math.round(L)} \u2014 the navel`;
+  if(L>5.5) return `T${Math.round(L)} \u2014 the lower ribs`;
+  if(L>3.5) return `T${Math.round(L)} \u2014 the nipples`;
+  if(L>2.2) return 'T2\u20133 \u2014 the collarbones';
+  if(L>1.2) return 'C8 \u2014 the little fingers are numb';
+  return 'cervical \u2014 a total spinal';
+}
+function spinalTick(dt){
+  const g=G,sp=g.sp;if(!sp||sp.injT==null)return;
+  const el=g.t-sp.injT;
+  if(!sp.fixed&&el>330){sp.fixed=true;addLog('The block has fixed \u2014 posture no longer changes its height','info');}
+  /* hyperbaric bupivacaine is heavier than CSF: lay the patient flat and it runs downhill towards the head */
+  if(!sp.fixed&&sp.heavy&&g.laidFlat&&!g.pillow){
+    sp.peak=Math.max(0,sp.peak-dt/5.5);
+    if(sp.peak<6&&!g.flags.highWarn){g.flags.highWarn=true;g.flags.highSpinal=true;
+      say('She says her chest feels tight and her hands are tingling \u2014 the block is climbing. Sit her head up and treat the pressure NOW','crit');}
+  }
+  const was=sp.lvl;
+  sp.lvl+=(sp.peak-sp.lvl)*(1-Math.exp(-dt/85));
+  if(was>10.6&&sp.lvl<=10.6&&!g.flags.blockReady){g.flags.blockReady=g.t;
+    say('She cannot feel the cold swab at her navel any more \u2014 the block is high enough for a hip','good');}
+  if(sp.lvl<=2.5){g.sc.highSpinal=(g.sc.highSpinal||0)+dt;g.flags.highSpinal=true;
+    if(!g.flags.totalMsg&&sp.lvl<=1.2){g.flags.totalMsg=true;
+      say('TOTAL SPINAL \u2014 she has stopped breathing and is unresponsive. Bag her with 100% oxygen, secure the airway, vasopressor and fluid','crit');}}
+  if(sp.lvl<=4&&!g.flags.spBradyMsg){g.flags.spBradyMsg=true;say('The block is up at the nipples \u2014 the nerves that speed the heart are blocked too. Expect bradycardia with the hypotension','warn');}
+}
+function spStepsLeft(){
+  const sp=G.sp;if(!sp)return [];
+  const out=[];
+  if(!G.sitting&&!sp.csf&&sp.injT==null) out.push('sit her up');
+  if(sp.clean<1) out.push('chlorhexidine');
+  if(sp.clean<2) out.push('second paint');
+  if(!sp.dry) out.push('let it dry');
+  if(!sp.drape) out.push('drape');
+  if(!sp.csf) out.push('needle \u2192 CSF');
+  if(sp.injT==null) out.push('inject');
+  else if(!G.pillow) out.push('pillow');
+  if(sp.injT!=null&&!G.laidFlat) out.push('lay her down');
+  return out;
+}
+function regionalTool(id){
+  const g=G,sp=g.sp;
+  if(!sp){say('This is not a regional case','warn');return;}
+  if(id==='pillow'){
+    g.pillow=true;g.flags.pillow=true;
+    say(g.laidFlat?'Pillow under her head \u2014 the head end is up, so a heavy block stops climbing':'Pillow ready under her head before she lies back \u2014 head up keeps a hyperbaric block where you put it','good');
+    return;
+  }
+  if(id==='blocktest'){
+    const L=sp.lvl;g.flags.tested=(g.flags.tested||0)+1;
+    say(`Cold swab from the feet upwards: ${spLevelTxt(L)}${L<=10.6?' \u2014 high enough for a hip':L<18?' \u2014 still too low to cut':''}`,L<=10.6?'good':'info');
+    return;
+  }
+  if(!g.sitting){say('Her back is against the table \u2014 sit her up first','warn');return;}
+  switch(id){
+    case 'iodine':
+      if(sp.clean>=1){say('Already painted \u2014 the second paint is the alcohol swab','info');break;}
+      sp.clean=1;sp.dry=false;say('Chlorhexidine 0.5% in alcohol painted from the top of the crests outwards \u2014 start in the middle and work out, never back again','good');break;
+    case 'alcohol':
+      if(sp.clean<1){sp.wrongOrder=true;say('Alcohol onto unprepared skin \u2014 paint with the antiseptic first','warn');break;}
+      if(sp.clean>=2){say('The back is painted twice already','info');break;}
+      sp.clean=2;say('Second coat on, a wider field than you think you need','good');break;
+    case 'dry':
+      if(sp.clean<2){sp.wrongOrder=true;say('Nothing to dry yet \u2014 paint the back first','warn');break;}
+      sp.dry=true;say('Left to dry and the excess blotted with sterile gauze \u2014 chlorhexidine must never be carried into the CSF on the needle','good');break;
+    case 'drape':
+      if(!sp.dry){sp.wrongOrder=true;say('Draping a wet back drags the antiseptic around \u2014 let it dry first','warn');break;}
+      sp.drape=true;say('Fenestrated drape on, the window over the lumbar spine','good');break;
+    case 'spneedle':
+      if(!sp.drape){sp.wrongOrder=true;say('The needle does not go in before the skin is prepped and draped \u2014 this is a one-shot sterile procedure','warn');g.flags.sterileBreak=true;break;}
+      g.spNeedleReady=true;say('25G pencil-point needle and introducer in your hand \u2014 tap the space you want between the crests','info');break;
+  }
+}
+/* the needle: through the ligaments, a pop, the dura, a second pop, then clear CSF */
+function spNeedle(site){
+  const g=G,sp=g.sp;if(!sp)return;
+  if(!sp.drape){say('Prep and drape the back first','warn');g.flags.sterileBreak=true;return;}
+  sp.site=site;
+  const r=SP_SITES[site]||{l:site};
+  if(r.risk==='cord'){g.flags.tooHigh=true;
+    say(`Needle at ${r.l} \u2014 that is above the end of the cord in some adults. Tuffier's line (the top of the iliac crests) is L4: count DOWN from it, never up`,'crit');}
+  else if(r.risk==='high') say(`Needle at ${r.l} \u2014 it will usually work, but L3\u20134 or L4\u20135 is safer`,'warn');
+  else say(`Needle at ${r.l}, midline, slightly towards the head \u2014 advancing through the ligaments`,'info');
+  sp.needle=1;sp.pops=0;sp.csf=false;sp.bloody=false;
+  UI.spNeedle&&UI.spNeedle();
+}
+function spAdvance(){
+  const g=G,sp=g.sp;if(!sp||!sp.needle)return;
+  sp.needle++;
+  if(sp.needle===2){SFX_play('click');say('Through the skin and into the interspinous ligament \u2014 it grips the needle','info');}
+  else if(sp.needle===3){sp.pops=1;say('\ud83c\udf99 POP \u2014 that is the ligamentum flavum giving way. Go gently from here','info');}
+  else if(sp.needle===4){sp.pops=2;sp.csf=true;sp.csfT=g.t;
+    say('\ud83c\udf99 POP \u2014 the dura. Stylet out: clear cerebrospinal fluid drips back. You are in','good');}
+  else if(sp.needle>4&&!sp.injT){sp.bloody=true;sp.csf=false;
+    say('Pushed on past the sac \u2014 blood at the hub from the venous plexus in front. Withdraw, flush, and start again one space lower','warn');
+    g.flags.pastDura=true;sp.needle=0;}
+  UI.spNeedle&&UI.spNeedle();
+}
+function spWithdraw(){
+  const sp=G.sp;if(!sp)return;sp.needle=0;sp.csf=false;UI.spNeedle&&UI.spNeedle();
+  say(sp.injT!=null?'Needle out, small dressing on \u2014 the block is in':'Needle out','info');
+}
+function SFX_play(k){try{window.SFX&&SFX.play(k)}catch(e){}}
+/* the injection itself */
+function itInject(k,amt){
+  const g=G,sp=g.sp,d=DRUGS[k];
+  if(!sp){say(`${d.n} is for intrathecal use only \u2014 this patient has no spinal`,'warn');return;}
+  if(!sp.csf){say(`No cerebrospinal fluid is dripping back \u2014 ${d.n} is NOT injected until you have seen clear CSF`,'warn');g.flags.blindInject=true;return;}
+  g.tot[k]=(g.tot[k]||0)+amt;g.firstT=g.firstT||{};if(g.firstT[k]==null)g.firstT[k]=g.t;
+  addLog(`${d.n} ${fmtDose(amt,d.u)} intrathecally at ${sp.site||'L3\u20134'}`,'info');
+  if(k==='itFent'){g.d.fentanyl.a+=0.15;sp.fent=(sp.fent||0)+amt;
+    say(`Fentanyl ${amt} mcg added to the local anaesthetic \u2014 better block, no extra height, but watch for itching and late breathing problems`,'good');
+    UI.spNeedle&&UI.spNeedle();return;}
+  const heavy=k==='bupivH';
+  const mg=amt;
+  let peak = heavy ? 10-(mg-10)*0.8 : 11-(mg-60)*0.05;
+  peak=clamp(peak,1.5,18);
+  if(sp.fent) peak-=0.4;
+  sp.drug=k;sp.mg=mg;sp.heavy=heavy;sp.injT=g.t;sp.peak=peak;sp.fixed=false;sp.lvl=17.5;
+  g.flags.monBeforeInd=g.flags.monBeforeInd??(g.mon.ecg&&g.mon.nibp&&g.mon.spo2);
+  g.flags.ivBeforeBlock=g.flags.ivBeforeBlock??!!(g.iv&&g.mon.ecg&&g.mon.nibp&&g.mon.spo2);
+  g.flags.itDose=mg;g.flags.itDrug=k;
+  say(`${d.n} ${fmtDose(mg,d.u)} injected slowly, with a little CSF drawn back to confirm. ${heavy?'It is hyperbaric: from here the position of her head decides how high it goes':'Plain solution \u2014 less affected by position, but it will not last as long as a hip needs'}`,'good');
+  if(heavy&&mg>13.5){g.flags.bigDose=true;say(`${mg} mg of heavy bupivacaine in a 78-year-old is a big dose \u2014 10\u201312.5 mg is plenty for a hip`,'warn');}
+  if(!heavy) g.flags.shortActing=true;
+  UI.spNeedle&&UI.spNeedle();
+}
+function sitUp(){
+  const g=G;
+  if(!C.regional){say('Not for this case','warn');return;}
+  if(g.surgery&&g.surgP<100){say('She is draped and the surgeon is operating \u2014 she stays where she is','warn');return;}
+  if(g.sp&&g.sp.needle){say('Not with a needle in her back','warn');return;}
+  g.sitting=true;g.laidFlat=false;
+  g.flags.satUp=true;
+  say('Sitting on the edge of the table, feet on a stool, a pillow hugged to her chest, chin on her chest \u2014 the nurse holds her steady and the spaces open up','info');
+  UI.pose&&UI.pose();
+}
+function layDown(){
+  const g=G,sp=g.sp;
+  if(sp&&sp.needle){say('Take the needle out of her back first','warn');return;}
+  g.sitting=false;g.laidFlat=true;
+  if(sp&&sp.injT!=null&&!g.pillow){g.flags.flatNoPillow=true;
+    say('Laid down flat with no pillow, straight after a hyperbaric spinal \u2014 the heavy solution is now running towards her head','crit');}
+  else if(sp&&sp.injT!=null) say('Laid back with the pillow under her head and the table a touch head-up \u2014 the block stays where you put it','good');
+  else say('Laid back down on the table','info');
+  UI.pose&&UI.pose();
+}
 /* ================== PHYSIOLOGY ================== */
 function E(k){return G.d[k].e;}
 function curVT(){
   const lmaLeak=G.airway==='lma'&&G.vent.pip>22?0.7:1;
-  return Math.max(0,(G.vent.pip-G.vent.peep)*C.comp*(1-G.bronchEff*0.7)*lmaLeak*(1-G.mh*0.2)*(1-0.55*G.pneumo)*(1-lspEff()*0.9*(G.airway==='lma'?1:0)));
+  return Math.max(0,(G.vent.pip-G.vent.peep)*C.comp*(1-G.bronchEff*0.7)*lmaLeak*(1-0.28*(G.prone?1:0))*(1-0.88*(G.kink||0))*(1-G.mh*0.2)*(1-0.55*G.pneumo)*(1-lspEff()*0.9*(G.airway==='lma'?1:0)));
 }
 function psvVT(){return Math.max(0,spontVT()+G.vent.ps*C.comp*0.85*(1-G.bronchEff*0.7));}
-function spontVT(){return C.ibw*7*clamp((1-G.par)*(1-G.depth*0.4),0,1.1)*(G.rrS>0?1:0);}
+function spontVT(){return C.ibw*7*clamp((1-G.par)*(1-G.depth*0.4),0,1.1)*(G.rrS>0?1:0)*(1-0.2*(G.prone?1:0))*(1-0.88*(G.kink||0))*spIcFrac();}
+/* a spinal that climbs above T6 takes the intercostal muscles away: the diaphragm is left on its own */
+function spIcFrac(){const g=G;if(!C.regional||!g.sp||g.sp.lvl>=8)return 1;return clamp(0.35+0.65*(g.sp.lvl-2)/6,0.28,1);}
 function curRR(){if(isArrest())return 0;if(G.vent.on&&['ett','lma','fona'].includes(G.airway)&&!G.disconnected)return G.vent.mode==='PSV'&&!G.backup?G.rrS:G.vent.rr;if(G.bmv)return C.peds?20:12;return G.rrS;}
 function etVisible(){return !!G.capno;}
 function curResponse(){return G.resp||0;}
 function tsBB(){return clamp(E('esmolol')/0.3+E('propranolol')/0.012+E('labetalol')/0.15,0,1);}
 function lspEff(){return G.lsp*(G.jaw?0.7:1);}
+/* every pressure threshold in the engine was written for an adult: a newborn lives at a MAP in the high 30s */
+function TH(v){return C&&C.neonate?v*0.55:v;}
 
 function physTick(dt){
   const g=G;
@@ -1821,7 +2127,8 @@ function physTick(dt){
   const nd=(E('roc')/0.3+E('vec')/0.05+E('atra')/0.25+E('cis')/0.075+E('panc')/0.05+E('miva')/0.08)*(C.magnesium?1.35:1);
   g.parND=clamp(nd,0,1.6);
   g.par=clamp(E('sux')/0.7+Math.max(0,Math.min(nd,1.6)-0.65*neoN),0,1);
-  const analg=clamp(g.op/(g.op+0.55)+g.mac*0.25,0,0.97);
+  let analg=clamp(g.op/(g.op+0.55)+g.mac*0.25,0,0.97);
+  if(C.regional&&g.sp&&g.sp.lvl<=10.6) analg=0.97;   // the operation is inside the block
   // stimulation
   let stim=0;
   if(g.surgery&&g.surgP<100){stim=g.surgP<6?1:(g.surgP<88?0.6:0.4);}
@@ -1875,11 +2182,11 @@ function physTick(dt){
   if(g.reperf>0) g.reperf=Math.max(0,g.reperf-0.011*dt);
   if(g.oxyT>0) g.oxyT-=dt;
   if(C.cardiac&&g.phase>0&&!isArrest()){
-    const bad=g.map<58||g.hr>112||(g.map>140&&g.hr>95);
+    const bad=g.map<TH(58)||g.hr>112||(g.map>TH(140)&&g.hr>95);
     g.ischT=bad?g.ischT+dt:Math.max(0,g.ischT-dt*0.6);
     if(g.ischT>45&&!g.flags.isch){g.flags.isch=true;say('ECG: ST depression — MYOCARDIAL ISCHAEMIA! Fix BP and heart rate','crit');}
   }
-  if(g.map>140&&!isArrest()){g.sc.severeHtn+=dt;if(C.preeclampsia&&g.sc.severeHtn>12&&!g.flags.htnWarn){g.flags.htnWarn=true;say('BP '+Math.round(g.map+30)+' systolic — risk of brain haemorrhage!','crit');}}
+  if(g.map>TH(140)&&!isArrest()){g.sc.severeHtn+=dt;if(C.preeclampsia&&g.sc.severeHtn>12&&!g.flags.htnWarn){g.flags.htnWarn=true;say('BP '+Math.round(g.map+30)+' systolic — risk of brain haemorrhage!','crit');}}
   if(C.pregnant&&!g.delivered&&(g.spo2d<94||g.map<70||g.depth<0)) g.fetalBad+=dt;
   if(g.atonyAt&&g.t>=g.atonyAt){g.atonyAt=0;
     if(!g.flags.oxy||g.mac>1.0){g.bleedRate=0.0013;g.bleedT=100;g.flags.atony=true;say('Surgeon: "The uterus is floppy — massive bleeding!" '+(g.mac>1.0?'(high sevo relaxes the uterus)':'(no oxytocin)'),'crit');}
@@ -1891,7 +2198,7 @@ function physTick(dt){
   if(g.vol>1.12&&!g.flags.overload){g.flags.overload=true;say('FLUID OVERLOAD — crackles, falling SpO₂. Slow your infusions!','warn');}
   if(g.histT>0) g.histT-=dt;
   // ----- kidneys / urine output (true mL/kg/h; bag fills on compressed game time) -----
-  {const mapF=clamp((g.map-45)/25,0,1.4),volF2=clamp((g.vol-0.72)/0.28,0,1.3);
+  {const mapF=clamp((g.map-TH(45))/25,0,1.4),volF2=clamp((g.vol-0.72)/0.28,0,1.3);
    const diur=E('furosemide')>0.04?1+2.5*Math.min(1,mapF*volF2):1;
    let uo=1.0*mapF*volF2*(g.surgery&&g.surgP<100?0.8:1)*(C.aki||1)*(g.clamp?0.65:1)*diur*(g.vol>1.08?1.4:1);
    if(isArrest()) uo=0;
@@ -1906,17 +2213,17 @@ function physTick(dt){
    }}
   // ----- red cells: what is lost leaves at the current Hb, what is given comes back as packed cells -----
   {const lost=Math.max(0,g.ebl-(g._eblLast||0));g._eblLast=g.ebl;
-   const volMl=Math.max(500,g.vol*C._ebv);
+   const volMl=Math.max(C.neonate?40:500,g.vol*C._ebv);
    if(lost>0) g.rbc=Math.max(0,g.rbc-g.rbc/volMl*lost);
    const bld=Math.max(0,(g.given.bld||0)-(g._bldLast||0));g._bldLast=g.given.bld||0;
    if(bld>0){g.rbc+=20*bld;g.bldUnits=(g.given.bld||0)/300;}
-   g.hb=clamp(g.rbc/Math.max(500,g.vol*C._ebv),2,22);
+   g.hb=clamp(g.rbc/Math.max(C.neonate?40:500,g.vol*C._ebv),2,22);
    // citrate in stored blood binds calcium; calcium chloride puts it back
    g.ica=clamp(1.18-0.00052*(g.given.bld||0)+0.22*Math.min(1,(g.tot.calcium||0)/(10*C.wt)),0.55,1.35);}
   // ----- lactate: the marker of how well the tissues are actually perfused -----
   {const g2=g;let dl=0;
    if(isArrest()) dl+=g.cpr?0.016:0.03;
-   if(g.map<62) dl+=(62-g.map)*0.00055;
+   if(g.map<TH(62)) dl+=(TH(62)-g.map)*0.00055;
    if(g.spo2d<88) dl+=(88-g.spo2d)*0.0004;
    if(g.hb!=null&&g.hb<7) dl+=(7-g.hb)*0.0012;
    if(g.mhOn) dl+=g.mh*0.01; if(g.tsOn) dl+=g.ts*0.004; if(g.miOn) dl+=g.mi*0.004;
@@ -1925,7 +2232,7 @@ function physTick(dt){
       the arterial sample until the clamp comes off - then it arrives all at once */
    if(g.clamp){g.clampLac=(g.clampLac||0)+0.0055*dt;dl+=0.0006;}
    if(g.reperf>0.25&&(g.clampLac||0)>0){const rel=Math.min(g.clampLac,0.9*dt);g.clampLac-=rel;dl+=rel/dt;}
-   const clear=(g.map>70&&g.spo2d>92&&!isArrest())?0.0011*(1+(g.map>80?0.5:0)):0.0002;
+   const clear=(g.map>TH(70)&&g.spo2d>92&&!isArrest())?0.0011*(1+(g.map>TH(80)?0.5:0)):0.0002;
    g2.lac=clamp(g2.lac+(dl-clear*Math.max(0,g2.lac-0.8))*dt,0.4,22);
    g2.acidX=clamp(g2.acidX+((isArrest()?0.012:0)-(g.map>70?0.004:0))*dt,0,12);}
   // ----- myocardial ischaemia / infarction -----
@@ -1942,9 +2249,12 @@ function physTick(dt){
     if(g.mi>0.8&&rnd()<0.02*dt){g.rhythm='VF';g.vfT=0;g.sc.arrest=true;g.flags.miArrest=true;say('CARDIAC ARREST — VF from the infarct!','crit');}
   }
   txaTick(dt);
+  if(C.regional) spinalTick(dt);
+  /* a tube kinked by the head being turned face-down goes on tightening until somebody looks at it */
+  if(g.kink>0&&g.kink<1&&!g.flags.kinkFixT) g.kink=Math.min(1,g.kink+0.012*dt);
   if(g.vagalT>0){g.vagalT-=dt;if(g.vagalT<=0) g.vagal=0;}
   // ---------- ventilation ----------
-  const apnea=g.par>0.6||g.depth>0.7||g.op>1.7||(g.depth>0.5&&g.op>1.1)||isArrest();
+  const apnea=g.par>0.6||g.depth>0.7||g.op>1.7||(g.depth>0.5&&g.op>1.1)||isArrest()||!!(C.regional&&g.sp&&g.sp.lvl<=1.2);
   g.rrS=(apnea||g.paco2<29)?0:clamp(C.rr0*(1-g.depth*0.5)/(1+g.op*0.6)*(1+(g.paco2-40)*0.03),0,45);
   const tv=clamp((1-g.par)*(1-g.depth*0.4),0,1);
   const drive=!(g.depth>0.7||g.op>1.7||(g.depth>0.5&&g.op>1.1)||isArrest())&&g.par<0.55&&g.paco2>=29;
@@ -1983,7 +2293,7 @@ function physTick(dt){
   if(g.cpr) V=Math.max(V,0.05);
   g.V=Math.max(0,V);g.capno=capno;
   // ---------- oxygen ----------
-  const shunt=clamp((g.vol>1.12?(g.vol-1.12)*2.5:0)+g.pneumo*0.45+g.bronchEff*0.25+g.anaph*0.15+g.aspir+(C.obese&&g.depth>0.5&&g.vent.peep<8?0.14:0)+(C.obese&&g.depth>0.5&&!g.vent.on?0.08:0),0,0.8);
+  const shunt=clamp(-(g.prone?0.05:0)+(g.vol>1.12?(g.vol-1.12)*2.5:0)+g.pneumo*0.45+g.bronchEff*0.25+g.anaph*0.15+g.aspir+(C.obese&&g.depth>0.5&&g.vent.peep<8?0.14:0)+(C.obese&&g.depth>0.5&&!g.vent.on?0.08:0),0,0.8);
   const up=0.035*Math.min(g.V,1.3);
   const drain=0.0032*C.desat*g.D.desat*(1+g.mh*1.5)*(isArrest()?0.6:1);
   g.S+=(up*(fio2-g.S)-drain*Math.max(0,1-g.V*1.4))*dt;
@@ -2000,7 +2310,7 @@ function physTick(dt){
   else g.paco2+=0.11*prod*dt*(g.paco2<50?1.6:1);
   g.paco2=clamp(g.paco2,15,160);
   let et=0;
-  if(capno&&g.V>0.06&&dev!=='esoph'){et=g.paco2-3-g.bronchEff*7;if(g.map<45) et*=clamp(g.map/45,0.15,1);
+  if(capno&&g.V>0.06&&dev!=='esoph'){et=g.paco2-3-g.bronchEff*7;if(g.map<TH(45)) et*=clamp(g.map/TH(45),0.15,1);
     if(dev!=='ett'&&dev!=='fona'&&lspF<0.85) et*=clamp((lspF-0.15)/0.7,0,1);}
   if(isArrest()) et=g.cpr&&capno?12:(capno?3:0);
   g.etco2+=(Math.max(0,et)-g.etco2)*Math.min(1,0.5*dt);
@@ -2016,11 +2326,19 @@ function physTick(dt){
     -(C.pregnant&&!g.delivered&&!g.tilt&&g.depth>0.4?14:0)+(C.magnesium?-4:0);
   if(g.miOn){mapT-=g.mi*20;if(g.miDrive>0)mapT+=g.miDrive*14;}
   if(g.txaHypo>0) mapT-=g.txaHypo*38;
+  if(C.neonate){const base=C.map0*volF;mapT=base+(mapT-base)*0.5;}
   let hrT=C.hr0+g.resp*32-g.op*5+E('ketamine')*12+E('ephedrine')*150-E('phenylephrine')*12+E('atropine')*3000+E('adrenaline')*28
     +g.anaph*38+g.mh*55+E('panc')*150-E('dexInf')*9+E('thiopental')/2.0*12+E('methohex')/0.75*14-E('dexmed')*18+(g.histT>0?10*g.histT/50:0)+Math.max(0,1-g.vol)*190+g.pneumo*22-E('labetalol')*80-E('esmolol')*23-E('propranolol')*900+(g.ts||0)*85*(1-0.6*tsBB())+(g.oxyT>0?15*g.oxyT/30:0)+(g.paco2>55?(g.paco2-55)*0.4:0)+anx*10-g.depth*6;
   if(g.miOn&&g.miDrive>0) hrT+=g.miDrive*55;
+  /* prone: the abdomen and chest are compressed, venous return falls — worse if the baby is already dry */
+  if(g.prone){mapT-=TH(10)+TH(20)*Math.max(0,1-g.vol);}
+  /* spinal: a sympathetic block from the level upwards, and above T4 the cardiac accelerators go too */
+  if(C.regional&&g.sp&&g.sp.lvl<18){const sb=clamp((12-g.sp.lvl)/9,0,1.2);
+    mapT-=38*sb*(C.elderly?1.15:1);
+    if(g.sp.lvl<=5) hrT-=30*clamp((5-g.sp.lvl)/4,0,1.3);}
   hrT-=g.vagal*48*(1-clamp(E('atropine')*120,0,1));
-  if(g.spo2d<86&&g.spo2d>=65) hrT+=(86-g.spo2d)*1.1;
+  if(C.neonate&&g.spo2d<90) hrT-=(90-g.spo2d)*2.4*(1-clamp(E('atropine')*120,0,1));
+  else if(g.spo2d<86&&g.spo2d>=65) hrT+=(86-g.spo2d)*1.1;
   if(g.spo2d<65) hrT-=(65-g.spo2d)*2.6;
   if(g.spo2d<70) mapT-=(70-g.spo2d)*0.9;
   if(C.elderly) hrT=C.hr0+(hrT-C.hr0)*0.7; // beta-blocked
@@ -2033,10 +2351,17 @@ function physTick(dt){
   // temperature
   g.temp+=(g.mh*0.022+(g.ts||0)*0.016-(g.cooling?0.012:0)-(g.flags.para&&g.temp>37.5?0.002:0)-(g.depth>0.5?0.0004:0))*dt;
   if(!g.mhOn&&!g.tsOn&&g.cooling&&g.temp<37){g.cooling=false;addLog('Cooling stopped — temperature normal','info');}
+  /* a newborn has a huge surface area for its mass and cannot shiver: it cools in minutes on an open table */
+  if(C.neonate&&!g.mhOn){const open=g.surgery&&g.surgP<100;
+    if(g.warm) g.temp+=(36.9-g.temp)*0.0022*dt*(open?0.75:1);
+    else g.temp-=(C.preterm?0.0032:0.0021)*(open?1.7:1)*dt;
+    if(g.phase>=1&&g.temp<36){g.sc.cold=(g.sc.cold||0)+dt;
+      if(!g.flags.coldMsg&&g.temp<35.7){g.flags.coldMsg=true;say(`${C.name} is down to ${g.temp.toFixed(1)} °C — cold. Forced-air blanket, a hat, warm fluids, and turn the theatre up`,'warn');}}
+    if(g.temp>=36.3) g.flags.coldMsg=false;}
   g.temp=clamp(g.temp,33,43.5);
   // ---------- rhythm ----------
   g.lowSatT=g.spo2d<42?g.lowSatT+dt:0;
-  g.lowMapT=g.map<30&&!isArrest()?g.lowMapT+dt:0;
+  g.lowMapT=g.map<TH(30)&&!isArrest()?g.lowMapT+dt:0;
   if(!isArrest()){
     let arrest=false;
     if(g.lowSatT>22||g.lowMapT>28) arrest=true;
@@ -2054,9 +2379,9 @@ function physTick(dt){
   // ---------- resilience ----------
   let drainR=0;const why=[];
   if(g.spo2d<90){drainR+=(90-g.spo2d)*0.035;why.push('Hypoxaemia');g.sc.hypox+=dt;}
-  if(g.map<60) g.sc.hypot+=dt;
-  if(g.map<55&&!isArrest()){drainR+=(55-g.map)*0.04;why.push('Hypotension');}
-  if(g.map>150){drainR+=(g.map-150)*0.03;why.push('Hypertension');g.sc.hypertens+=dt;}
+  if(g.map<TH(60)) g.sc.hypot+=dt;
+  if(g.map<TH(55)&&!isArrest()){drainR+=(TH(55)-g.map)*0.04*(C.neonate?0.5:1);why.push('Hypotension');}
+  if(g.map>TH(150)){drainR+=(g.map-TH(150))*0.03;why.push('Hypertension');g.sc.hypertens+=dt;}
   if(isArrest()){drainR+=g.cpr?0.4:1.3;why.push('Cardiac arrest');}
   const aware=g.par>0.5&&g.depth<0.45;
   if(aware){drainR+=0.7;why.push('AWAKE & PARALYSED');g.sc.aware+=dt;if(!g.flags.awareMsg){g.flags.awareMsg=true;say('The patient is awake but paralysed — AWARENESS!','crit');}}
@@ -2068,7 +2393,7 @@ function physTick(dt){
   g.why=why;
   // moving under surgery
   const coughing=g.fight>0.3;
-  if(g.surgery&&g.surgP<100&&((g.resp>0.3&&g.depth<0.62&&g.par<0.4)||coughing)){
+  if(g.surgery&&g.surgP<100&&!(C.regional&&g.sp&&g.sp.lvl<=10.6)&&((g.resp>0.3&&g.depth<0.62&&g.par<0.4)||coughing)){
     g.movingT=(g.movingT||0)+dt;
     if(g.movingT>3&&g.t>g.movingMsgT){g.movingMsgT=g.t+25;g.sc.moving++;say('Surgeon: '+pick(coughing?SURG_LINES.cough:SURG_LINES.move),'warn');}
   } else g.movingT=0;
@@ -2089,7 +2414,7 @@ function physTick(dt){
     else if(!g.nibpPending&&g.t>g.nibpNext&&g.nibpNext>0) measureNibp(false);
   }
   // induction marker
-  if(g.inductedAt==null&&g.depth>0.5){g.inductedAt=g.t;g.flags.preoxS=g.S;g.flags.artAtInd=!!g.mon.art;g.flags.mapPreInd=g.map;g.flags.indProp=(g.tot.propofol||0)/C.wt;g.flags.indKet=!!g.tot.ketamine;g.flags.indEto=!!g.tot.etomidate;g.flags.indBarb=!!(g.tot.thiopental||g.tot.methohex);g.flags.norAtInd=pumpRunning('norInf');}
+  if(g.inductedAt==null&&g.depth>0.5){g.inductedAt=g.t;g.flags.preoxS=C.arrivesVentilated?null:g.S;g.flags.artAtInd=!!g.mon.art;g.flags.mapPreInd=g.map;g.flags.indProp=(g.tot.propofol||0)/C.wt;g.flags.indKet=!!g.tot.ketamine;g.flags.indEto=!!g.tot.etomidate;g.flags.indBarb=!!(g.tot.thiopental||g.tot.methohex);g.flags.norAtInd=pumpRunning('norInf');}
   try{paywallTick(g);}catch(_){}
   // series
   if(!g.lastSeries||g.t-g.lastSeries>=2){g.lastSeries=g.t;g.series.push([g.t,g.spo2d,g.map,g.hr,g.etco2]);}
@@ -2103,7 +2428,7 @@ function updatePhase(){
   const g=G,secured=['ett','lma','fona'].includes(g.airway);
   let p=g.phase;
   // phases follow what has happened, even if a step was never "registered" (e.g. induction never got deep)
-  const induced=g.depth>0.5||g.par>0.5||g.airway!=='none'&&g.airway!=='mask'||g.surgery||g.flags.induced;
+  const induced=g.depth>0.5||g.par>0.5||g.airway!=='none'&&g.airway!=='mask'||g.surgery||g.flags.induced||!!(C.regional&&g.sp&&g.sp.injT!=null);
   if(p===0&&induced){p=1;g.flags.induced=true;}
   if(p===1&&(g.airway!=='none'&&g.airway!=='mask'||g.surgery)) p=2;
   if(p===2&&(secured&&g.capno&&g.etco2>15||g.surgery)){p=3;if(secured&&g.capno&&g.etco2>15&&!g.flags.capConfirmed){g.flags.capConfirmed=true;addLog('Tube position confirmed — EtCO₂ trace ✓','good');}}
@@ -2116,6 +2441,11 @@ function objectiveText(){
   const g=G;
   const ck=(ok,t)=>`${ok?'✓':'○'} ${t}`;
   if(g.drill){const d=DRILLS[curDrill];return `<b>Crisis drill · ${d.t}:</b> ${drillResolved()?'✓ controlled — keep the patient stable':'recognise it and manage it'}`;}
+  if(C.regional&&g.sp){const sp=g.sp,left=spStepsLeft();
+    if(g.surgery&&g.surgP<100) return `<b>Surgery under spinal:</b> block ${spLevelTxt(sp.lvl)} · keep MAP > 65 · she is awake — talk to her`;
+    if(sp.injT!=null&&g.phase>=4) return `<b>Recovery:</b> the block wears off from the top down — hand over the level, the drug and the time it went in`;
+    return `<b>Spinal:</b> ${ck(g.mon.ecg&&g.mon.nibp&&g.mon.spo2,'Monitors')} · ${ck(g.iv,'IV')} · ${left.length?'next: '+left[0]:'block in — watch the level and the pressure'}`;}
+  if(C.prone&&!g.prone&&g.phase>=2&&g.phase<4) return `<b>Prone:</b> ${ck(g.eyes,'Eyes taped')} · ${ck(['ett','esoph'].includes(g.airway),'Tube taped')} · ${ck(g.warm,'Warming')} · then turn her prone`;
   switch(g.phase){
     case 0: return `<b>Prep:</b> ${ck(g.mon.ecg&&g.mon.nibp&&g.mon.spo2,'Monitors')} · ${ck(g.iv,'IV')} · ${ck(g.mask,'Preoxygenate')} · then induce`;
     case 1: return `<b>Induction:</b> keep oxygenating · ${ck(g.par>0.8,'Paralysed')} · secure the airway`;
@@ -2138,6 +2468,10 @@ function stateText(){
   if(g.par>0.5&&g.depth<0.45) mods.push('AWARE');
   if(g.resp>0.3&&g.depth<0.5) mods.push('in pain');
   if(g.fight>0.2) mods.push('fighting ventilator');
+  if(g.kink>0.25) mods.push('airway obstructed');
+  if(g.prone) mods.push('prone');
+  if(C.neonate&&g.temp<36) mods.push('cold '+g.temp.toFixed(1)+'°C');
+  if(C.regional&&g.sp&&g.sp.lvl<18) mods.push('block '+spLevelTxt(g.sp.lvl).split(' — ')[0]);
   return [s+(mods.length?' · '+mods.join(' · '):''),g.spo2d<90||(g.par>0.5&&g.depth<0.45)];
 }
 function handover(){
@@ -2208,12 +2542,56 @@ function endCase(died){
    if(g.flags.abgLowHb&&!g.flags.blood) add(false,40,null,'The gas showed Hb below 7 g/dL and no blood was given');
    if(g.flags.abgLowCa&&!g.tot.calcium) add(false,25,null,'The gas showed ionised calcium below 0.9 mmol/L and no calcium was given');
    if(g.lac!=null&&g.lac>4&&!C.sepsis) add(false,Math.min(60,Math.round(g.lac*8)),null,`Lactate ${g.lac.toFixed(1)} mmol/L at the end — the tissues stayed underperfused`);}
+  /* ---------- newborns ---------- */
+  if(C.neonate){
+    add(g.temp>=36,50,`Kept warm — ${g.temp.toFixed(1)} °C at the end`,`${C.name} ended the case at ${g.temp.toFixed(1)} °C — a cold newborn bleeds, stays asleep and stops breathing. Warming goes on before the first swab, not after`);
+    if((g.sc.cold||0)>60) add(false,Math.min(80,Math.round((g.sc.cold||0)*0.35)),null,`${fmtT(g.sc.cold)} below 36 °C`);
+    add(!!g.flags.warm,30,'Active warming used from the start','No active warming (blanket, hat, warm fluids) in a newborn');
+    add(!!g.flags.eyes,15,'Eyes protected',null);
+    if(C.id==='nb_pylo') add((g.given.cry||0)>=25,40,'Saline given to replace the chloride and potassium the vomiting has cost him','Little or no chloride-rich fluid — the alkalosis is what makes this baby stop breathing afterwards');
+    if(C.labs&&+C.labs.Glu<3.4) add(!!g.tot.glucose10,35,'Glucose given to a hypoglycaemic newborn','Glucose was 2.9 mmol/L and no glucose was given — a small baby has almost no glycogen');
+    if(g.sc.hypox>20) good.push('Note: a newborn desaturates in seconds, not minutes — preoxygenate and keep attempts short');
+  }
+  /* ---------- prone ---------- */
+  if(C.prone){
+    add(!!g.flags.prone,40,'Turned prone for the repair','The patient was never turned prone — the repair could not be done properly');
+    if(g.flags.prone) add(!g.flags.proneNoEyes,60,'Eyes taped and padded before turning face-down','Turned prone with the eyes uncovered — corneal abrasion is the commonest injury of the prone position');
+    if(g.flags.kinkHad){
+      const dt2=g.flags.kinkFixT!=null?g.flags.kinkFixT-g.flags.kinkT:null;
+      add(dt2!=null&&dt2<70,80,`Found the kinked tube in ${fmtT(dt2)} — high pressure with no air entry on either side is the tube itself`,
+        dt2!=null?`The kinked tube took ${fmtT(dt2)} to find — in a 3 kg baby that is a long time without a tidal volume`:'The kinked tube was never found — high airway pressure with silent lungs on both sides is the tube, not bronchospasm');
+    }
+  }
+  /* ---------- spinal anaesthesia ---------- */
+  if(C.regional){
+    const sp=g.sp||{};
+    add(!!g.flags.ivBeforeBlock,40,'Drip and full monitoring in before the block','The block went in without a working drip and full monitoring');
+    add(!sp.wrongOrder&&!g.flags.sterileBreak,50,'Clean, ordered aseptic technique: paint, paint again, dry, drape, needle','The aseptic sequence was broken — paint, second paint, let it dry, drape, and only then the needle');
+    add(!g.flags.tooHigh,60,"Needle at L3–4 or L4–5, below the end of the cord","The needle went in at L1–2 — above the cord in some adults. Tuffier's line is L4: count down");
+    add(!g.flags.blindInject,70,'Nothing injected until clear CSF appeared','Local anaesthetic was pushed without seeing cerebrospinal fluid');
+    if(g.flags.pastDura) add(false,25,null,'The needle went through the far side of the sac (blood at the hub) — advance millimetre by millimetre after the first pop');
+    if(sp.injT!=null){
+      const mg=g.flags.itDose||0,heavy=g.flags.itDrug==='bupivH';
+      add(heavy,40,`Hyperbaric bupivacaine ${mg} mg — the right drug for a hip that will take two hours`,`Plain lidocaine for a hip fixation — it is short-acting and the operation will outlast the block`);
+      if(heavy) add(mg<=13,25,`Dose ${mg} mg — sensible for a 78-year-old`,`${mg} mg of heavy bupivacaine in a 78-year-old is more than a hip needs (10–12.5 mg)`);
+      add(!!g.flags.pillow,50,'Pillow under her head before she lay back — a hyperbaric block stays where you put it','No pillow: she was laid flat after a hyperbaric spinal, and the heavy solution ran towards her head');
+      add(!g.flags.flatNoPillow,60,'She was never laid flat with a fresh heavy block','Laid flat with no pillow straight after a hyperbaric spinal');
+      add(!g.flags.highSpinal,90,'No high block: the level stayed where it was put',`High spinal — the block climbed to ${spLevelTxt(sp.lvl)}${(g.sc.highSpinal||0)>0?` and stayed above T3 for ${fmtT(g.sc.highSpinal)}`:''}`);
+      add((g.flags.tested||0)>0,30,`Block tested with cold ${g.flags.tested}× before and during the operation`,'The block was never tested — the only way to know its height is to test it');
+      if(g.flags.blockAtKnife!=null) add(g.flags.blockAtKnife<=10.6,40,`Knife to skin with the block at ${spLevelTxt(g.flags.blockAtKnife)}`,null);
+      if(g.flags.earlyKnife) add(false,30,null,'The surgeon was called before the block was high enough for a hip');
+      add(!!(g.tot.phenylephrine||g.tot.ephedrine||pumpRunning('pheInf')||pumpRunning('norInf'))||g.sc.hypot<20,40,'Hypotension from the block treated with a vasopressor','Sympathetic-block hypotension was left untreated — fluid alone rarely fixes it');
+      good.push(`Spinal: ${(DRUGS[g.flags.itDrug]||{}).n||'local anaesthetic'} ${mg} mg at ${sp.site||'L3–4'}, peak ${spLevelTxt(sp.peak)}`);
+    } else add(false,120,null,'No spinal was ever performed');
+  }
   if(g.flags.pressorCvc) add(true,30,'Vasopressor infusion through a central line');
   if((g.sc.periph||0)>300) add(false,30,null,`Vasopressor infusion ran peripherally for ${fmtT(g.sc.periph)} — use a central line`);
   if(g.flags.overload) add(false,40,null,'Fluid overload — watch your infusion rates');
-  if(C.vol0){add((g.flags.indKet||g.flags.indEto||(g.flags.indProp!=null&&g.flags.indProp<=1.2))&&!g.flags.indBarb,50,'Gentle induction for a shocked patient (ketamine / etomidate / reduced propofol)',g.flags.indBarb?'Barbiturate induction in haemorrhagic shock — vasodilation and myocardial depression':'Full-dose propofol induction in haemorrhagic shock');
-    add(!!g.flags.blood,40,'Transfused blood for major haemorrhage','No blood given despite major haemorrhage');}
-  if(C.highK) add(!g.flags.suxK,120,'Avoided suxamethonium with K⁺ 6.1','Suxamethonium with K⁺ 6.1 — causes hyperkalaemic cardiac arrest');
+  if(C.vol0){const shockTxt=C.sepsis?'septic shock':'haemorrhagic shock';
+    if(!g.flags.arrived) add((g.flags.indKet||g.flags.indEto||(g.flags.indProp!=null&&g.flags.indProp<=1.2))&&!g.flags.indBarb,50,'Gentle induction for a shocked patient (ketamine / etomidate / reduced propofol)',g.flags.indBarb?`Barbiturate induction in ${shockTxt} — vasodilation and myocardial depression`:`Full-dose propofol induction in ${shockTxt}`);
+    if(!C.sepsis) add(!!g.flags.blood,40,'Transfused blood for major haemorrhage','No blood given despite major haemorrhage');
+    else add(!!g.flags.blood||(g.given.cry||0)+(g.given.col||0)>=10*C.wt,40,'Volume replaced in septic shock','Almost no volume given in septic shock — 10–20 mL/kg at a time, then a vasopressor');}
+  if(C.highK){const kk=(C.labs&&C.labs.K)||'6.1';add(!g.flags.suxK,120,`Avoided suxamethonium with K⁺ ${kk}`,`Suxamethonium with K⁺ ${kk} — causes hyperkalaemic cardiac arrest`);}
   if(C.burns) add(!g.flags.suxK,120,'Avoided suxamethonium in a burns patient (> 24 h after the burn)','Suxamethonium in a burns patient — the extra muscle receptors release a huge K⁺ surge → cardiac arrest');
   if(C.stent) add(!g.flags.isch,60,'Protected the heart: no ischaemia in a patient with a recent stent','Ischaemia in a patient with a 4-month-old stent — keep HR 55–80 and the BP near baseline');
   if(C.tonsilBleed) add(!g.aspir&&!!g.flags.rsiRoc,60,'Secured the airway of the bleeding tonsil without aspiration','Bleeding tonsil: the airway was not secured with a clean RSI');
@@ -2236,9 +2614,9 @@ function endCase(died){
   if(!C.needRelax&&g.sc.psvT>30) add(true,20,'Used pressure support for a spontaneously breathing patient');
   if(g.phase===5&&g.painScore!=null) add(g.painScore<=3,40,'Pain controlled in PACU',`Patient in pain at handover (${g.painScore}/10)`);
   if(g.sc.failed) add(false,20*g.sc.failed,null,`${g.sc.failed} failed intubation attempt(s)`);
-  const hp=Math.round(g.sc.hypox*2),ht=Math.round(g.sc.hypot*0.8),aw=Math.round(g.sc.aware*10),pn=Math.round(g.sc.pain*1.5),mv=g.sc.moving*30;
+  const hp=Math.round(g.sc.hypox*2),ht=Math.round(g.sc.hypot*(C.neonate?0.4:0.8)),aw=Math.round(g.sc.aware*10),pn=Math.round(g.sc.pain*1.5),mv=g.sc.moving*30;
   if(hp) {s-=hp;bad.push(`${fmtT(g.sc.hypox)} with SpO₂ < 90% (−${hp})`);}
-  if(ht) {s-=ht;bad.push(`${fmtT(g.sc.hypot)} with MAP < 60 (−${ht})`);}
+  if(ht) {s-=ht;bad.push(`${fmtT(g.sc.hypot)} with MAP < ${Math.round(TH(60))} (−${ht})`);}
   if(aw) {s-=aw;bad.push(`${fmtT(g.sc.aware)} of AWARENESS under paralysis (−${aw})`);}
   if(pn) {s-=pn;bad.push(`${fmtT(g.sc.pain)} of untreated pain (−${pn})`);}
   const fg=Math.round(g.sc.fight*1.5),rp=Math.round(g.sc.relaxPoor*0.8);
@@ -2324,7 +2702,9 @@ function passTube(){
 }
 function abortIntub(){if(!IB)return;IB.active=false;UI.intub&&UI.intub(false);G.speed=G.prevSpeed||1;UI.speed&&UI.speed();G.sc.failed++;if(G.sc.failed>=2)G.flags.failedMany=true;say('Laryngoscopy aborted — re-oxygenate','warn');IB=null;}
 function askExtubate(){if(!['ett','esoph','lma'].includes(G.airway))return;UI.confirm&&UI.confirm(G.airway==='lma'?'Remove the LMA?':'Extubate?',G.airway==='lma'?'Remove LMA':'Extubate',()=>{extubate();UI.fx&&UI.fx();});}
-function painNow(){const analgesia=G.op+(G.flags.para?0.5:0)+E('ketamine');return clamp(Math.round(8-analgesia*7),0,10);}
+function painNow(){const analgesia=G.op+(G.flags.para?0.5:0)+E('ketamine');
+  if(C.regional&&G.sp&&G.sp.lvl<=11.5) return clamp(Math.round(3-(12-G.sp.lvl)*0.6-analgesia*7),0,10);
+  return clamp(Math.round(8-analgesia*7),0,10);}
 
 </script>
 <script>
@@ -3176,6 +3556,7 @@ function drawECG12(cv,e){
 }
 /* ---- is an ECG actually indicated? (NICE NG45-style reasoning) ---- */
 function ecgIndication(c){
+  if(c.neonate) return {need:false,why:[]};
   const K=+(c.labs&&c.labs.K)||4.2,asa=String(c.asa||'').replace(/[^IV]/g,''),major=asa==='III'||asa==='IV'||asa==='V';
   const r=[];
   if(c.age>=65) r.push(`age ${c.age}`);
@@ -3189,7 +3570,7 @@ function ecgIndication(c){
   if(major&&(c.vol0||c.sepsis||/emergency|trauma|laparotomy|aneurysm/i.test(c.proc))) r.push('major emergency surgery');
   return {need:r.length>0,why:r};
 }
-function ecgOf(id){return ECG12[id]||ECG12._normal;}
+function ecgOf(id){if(ECG12[id])return ECG12[id];const c=CASES.find(x=>x.id===id);return (c&&ECG12[c.base])||ECG12._normal;}
 function qtcOf(e){const rr=60/(e.rate||75);return Math.round((e.qt||380)/Math.sqrt(rr));}
 function ecgAxisTxt(e){const a=e.axis==null?60:e.axis;return a<-30?`${a}\u00b0 (left axis deviation)`:a>100?`${a}\u00b0 (right axis deviation)`:`${a}\u00b0 (normal)`;}
 function ecgRhythmTxt(e){
@@ -3535,6 +3916,8 @@ const q=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AVC=['#c0563f','#3f7cc0','#7a4fc0','#2e8a6a','#c08a2e','#a83f78','#4a5a6a','#9a3f3f','#3f6a9a','#6a7a2e','#b0563f'];
 const PHN=PHASES;
+const ageOf=c=>c.ageTxt?c.ageTxt:`${c.age}${c.sex}`;
+const ageShort=c=>c.neonate?(c.ageTxt||'newborn').replace(' old','').replace(' \u00b7 born at 28 weeks',''):`${c.age}${c.sex}`;
 
 /* ========================================================= SCREENS */
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.body.classList.toggle('ingame',id==='sGame');if(id!=='sGame'){try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{});screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}if(id==='sGame')requestAnimationFrame(()=>{layout();placeOverlays()})}
@@ -3543,7 +3926,7 @@ function renderHome(){
   q('diffSeg').innerHTML=Object.entries(DIFF).map(([k,d])=>`<button data-diff="${k}" class="${k===diff?'on':''}">${d.name}</button>`).join('');
   q('diffInfo').textContent=DIFF[diff].info;
   q('caseList').innerHTML=CASES.map((c,i)=>{const b=bestOf(c.id),rk=c.surgRisk==='Very high'?'vh':c.surgRisk==='High'?'h':'';
-    return `<button class="case" data-case="${i}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(c.name[0])}</span><div style="flex:1"><h3>${esc(c.name)}, ${c.age}${c.sex}${caseLocked(c.id)?proBadge():''}</h3><div class="sub">${esc(c.proc)}</div>
+    return `<button class="case" data-case="${i}"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(c.name[0])}</span><div style="flex:1"><h3>${esc(c.name)}, ${esc(ageShort(c))}${caseLocked(c.id)?proBadge():''}</h3><div class="sub">${esc(c.proc)}</div>
       <div class="meta"><span class="risk ${rk}">Risk: ${esc(c.surgRisk)}</span><span>${c.wt} kg · ASA ?</span><span>${'●'.repeat(c.stars||1)}${'○'.repeat(3-(c.stars||1))}</span>${b?`<span class="best">Best ${b}</span>`:''}</div></div></button>`}).join('');
   renderExamList();
   q('drillList').innerHTML=DRILLS.map((d,i)=>`<button class="case drill" data-drill="${i}"><div style="flex:1"><h3>${esc(d.t)}${caseLocked(d.id)?proBadge():''}</h3><div class="sub">${esc(d.sub)}</div></div></button>`).join('');}
@@ -3555,7 +3938,7 @@ q('sHome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function openPre(i){const c=CASES[i];curCaseIdx=i;preopSel={asa:null,mp:null,airway:null};const bmi=(c.wt/((c.ht/100)**2)).toFixed(1);
   const LN={Hb:'Hb g/dL',K:'K⁺ mmol/L',Cr:'Creat µmol/L',Glu:'Glucose',Plt:'Platelets',INR:'INR',WCC:'WCC',CRP:'CRP',CK:'CK U/L',Lac:'Lactate',ALT:'ALT'};
   q('preBody').innerHTML=`<button class="back" data-back>‹ Cases</button>
-  <div class="card" style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(c.name[0])}</span><div><b style="font-size:17px">${esc(c.name)}, ${c.age} ${c.sex==='F'?'female':'male'}</b><div style="font-size:13px;color:var(--muted)">${esc(c.proc)}</div></div></div>
+  <div class="card" style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${AVC[i%AVC.length]}">${esc(c.name[0])}</span><div><b style="font-size:17px">${esc(c.name)}, ${c.ageTxt?esc(c.ageTxt)+' '+(c.sex==='F'?'girl':'boy'):c.age+' '+(c.sex==='F'?'female':'male')}</b><div style="font-size:13px;color:var(--muted)">${esc(c.proc)}</div></div></div>
   <div class="card"><h4>Patient</h4><div class="kv"><b>Weight</b><span>${c.wt} kg</span><b>Height</b><span>${c.ht} cm</span><b>BMI</b><span>${bmi}</span><b>Vitals</b><span>${esc(c.vitTxt||`HR ${c.hr0} · BP ${c.map0+30}/${c.map0-15}`)}</span><b>Fasting</b><span>${esc(c.npo)}</span><b>Allergies</b><span>${esc(c.allergy)}</span></div></div>
   <div class="card"><h4>History</h4><ul>${c.hx.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
   <div class="card"><h4>Medications</h4><ul>${c.meds.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>
@@ -3589,9 +3972,9 @@ let lastStart=null;
 function runCase(fn){lastStart=fn;fn();}
 
 /* ========================================================= ENGINE HOOKS */
-UI.started=()=>{exLeave();clearZoneMarks();useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
-  q('caseLbl').textContent=C.drill?'Drill':C.name;q('tag').textContent=`${C.name}, ${C.age}${C.sex} · ${C.wt} kg`;
-  S_PT=1;recenter();surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();q('speedBtn').textContent=G.speed+'×'};
+UI.started=()=>{exLeave();clearZoneMarks();poseFlip=false;backKey='';q('backView').classList.remove('on');useModel(caseModel());showScreen('sGame');tab=null;q('mon').classList.remove('open');closeModal();
+  q('caseLbl').textContent=C.drill?'Drill':C.name;q('tag').textContent=`${C.name}, ${ageShort(C)} · ${C.wt} kg`;
+  S_PT=1;recenter();surfCache={};kitReset();floats=[];q('toast').innerHTML='';renderSheet2();drawBg();drawFx();ui();UI.pose();q('speedBtn').textContent=G.speed+'×'};
 UI.note=(msg,type)=>{toast(msg,type)};
 UI.float=(t,c)=>{const sc=q('scene');if(!sc||!cam)return;const R=sc.getBoundingClientRect(),r=canvas.getBoundingClientRect();
   const p=surf(A.chest).clone();p.y+=.12;const v=p.project(cam);let X=(v.x+1)/2,Y=(1-v.y)/2;if(v.z>1||X<.06||X>.94||Y<.06||Y>.94){X=.5;Y=.42}
@@ -3723,8 +4106,14 @@ function drawFx(){if(!G)return;const g=G,L=-W/2,px=L+.075;const p=a=>{const b=P(
 const LID={x:.017,y:.3275,rx:.0088,ry:.0042,skin:'#d6a990',lash:'#4a2e25'};
 function eyelidsFx(){const L=Object.assign({},LID),sl=(BODY.nose-BODY.top)/(SA.nose-SA.top);L.rx=LID.rx*BODY.lidSz/BODY.fr;L.ry=LID.ry*BODY.lidSz/sl;return [-1,1].map(s=>{const cx=s*L.x,cy=wy(L.y);return `<ellipse cx="${cx}" cy="${cy}" rx="${L.rx}" ry="${L.ry}" fill="${L.skin}"/><path d="M${cx-L.rx*.95} ${cy-L.ry*.1} Q ${cx} ${cy+L.ry*1.2} ${cx+L.rx*.95} ${cy-L.ry*.1}" stroke="${L.lash}" stroke-width="${(.0011*BODY.lidSz).toFixed(4)}" fill="none" stroke-linecap="round"/>`}).join('')}
 function surgeryFx(){const Y=a=>wy(P(a)[1]);const g=G;if(!g.surgery||g.surgP>=100||g.drill&&!g.surgery)return'';const id=C.base||C.id;let site=null,kind='port';
-  const sites={sara:[A.knee,'scope'],michael:[A.ankle,'open'],almaz:[A.hip,'open'],daniel:[A.ruq,'lap'],hana:[A.rlq,'open'],meron:[[0,-.04],'mid'],tadesse:[[0,-.04],'mid'],abel:[[0,-.03],'mid'],girma:[[0,-.02],'midlong'],hiwot:[[0,-.15],'pfann'],yonas:[A.mouth,'head']};
+  const sites={nb_mmc:[[0,-.14],'back'],nb_pylo:[A.ruq,'open'],nb_nec:[[0,-.04],'mid'],sp_almaz:[A.hip,'open'],sara:[A.knee,'scope'],michael:[A.ankle,'open'],almaz:[A.hip,'open'],daniel:[A.ruq,'lap'],hana:[A.rlq,'open'],meron:[[0,-.04],'mid'],tadesse:[[0,-.04],'mid'],abel:[[0,-.03],'mid'],girma:[[0,-.02],'midlong'],hiwot:[[0,-.15],'pfann'],yonas:[A.mouth,'head']};
   [site,kind]=sites[id]||[[0,-.05],'mid'];const s=P(site);let o='';
+  if(kind==='back'){const w=.1*S_PT,hh=.075*S_PT;
+    o+=`<path d="M${-.17*S_PT} ${wy(.05*S_PT)}H${.17*S_PT}V${wy(-.52*S_PT)}H${-.17*S_PT}Z" fill="#2f8f86" opacity=".93"/>`;
+    o+=`<ellipse cx="${s[0]}" cy="${wy(s[1])}" rx="${w}" ry="${hh}" fill="#e9b89a"/>`;
+    o+=`<ellipse cx="${s[0]}" cy="${wy(s[1])}" rx="${w*.5}" ry="${hh*.62}" fill="#b3545c" stroke="#8a1d1d" stroke-width=".003"/>`;
+    o+=`<g transform="translate(${W/2-.09},${wy(-.42)})"><ellipse cy=".04" rx=".1" ry=".065" fill="#2f8f86"/><circle r=".05" fill="#3db3a8" stroke="#2a8c83" stroke-width=".006"/></g>`;
+    return o}
   if(kind==='head'){o+=`<path d="M-.15 ${wy(.2*S_PT)}H.15V${wy(-.56)}H-.15Z" fill="#2f8f86" opacity=".9"/><g transform="translate(0,${wy(.56)})"><ellipse cy="-.03" rx=".1" ry=".06" fill="#2f8f86"/><circle r=".05" fill="#3db3a8"/></g><rect x="-.02" y="${Y(site)-.01}" width=".04" height=".02" fill="#bbb"/>`;return o}
   const top=(kind==='scope'||(kind==='open'&&site[1]<-0.2))?-0.2:0.12;
   o+=`<path d="M-.15 ${wy(top*S_PT)}H.15V${wy(-.56)}H-.15Z" fill="#2f8f86" opacity=".93"/>`;
@@ -3747,8 +4136,9 @@ let towerDirty=true;function drawBg(){towerDirty=true}
 
 /* ========================================================= OPERATING ROOM (first person, from the head of the table) */
 let renderer,cam,sceneG,model,mesh,ray=Object.assign(new THREE.Raycaster(),{firstHitOnly:true}),tableTop=0.93,boardTop=0.96,armZ=-0.565;
-const MODELS={f:{eye:[0.0812,0.01988,1],url:'assets/or/sarah.glb.json'},m:{eye:[0.0736,0.0173,1],url:'assets/or/man.glb.json'},ob:{eye:[0.0809,0.0177,1],url:'assets/or/obese.glb.json'},of:{eye:[0.0814,0.0162,1],url:'assets/or/oldwoman.glb.json'},om:{eye:[0.0776,0.0164,1],url:'assets/or/oldman.glb.json'},rb:{eye:[0.075,0.0154,1],url:'assets/or/olderman.glb.json'},pg:{eye:[0.0794,0.0166,1],url:'assets/or/pregnant.glb.json'},kd:{eye:[0.1147,0.025,1.45],url:'assets/or/boy.glb.json'},bn:{eye:[0.0761,0.0172,1],url:'assets/or/burns.glb.json'}};const MOBJ={};let curModel='f';
-const CAST={sara:'f',hana:'f',meron:'f',michael:'m',abel:'m',daniel:'ob',almaz:'of',tadesse:'om',girma:'om',robert:'rb',hiwot:'pg',yonas:'kd',oliver:'kd',lucas:'bn'};
+const MODELS={f:{eye:[0.0812,0.01988,1],url:'assets/or/sarah.glb.json'},m:{eye:[0.0736,0.0173,1],url:'assets/or/man.glb.json'},ob:{eye:[0.0809,0.0177,1],url:'assets/or/obese.glb.json'},of:{eye:[0.0814,0.0162,1],url:'assets/or/oldwoman.glb.json'},om:{eye:[0.0776,0.0164,1],url:'assets/or/oldman.glb.json'},rb:{eye:[0.075,0.0154,1],url:'assets/or/olderman.glb.json'},pg:{eye:[0.0794,0.0166,1],url:'assets/or/pregnant.glb.json'},kd:{eye:[0.1147,0.025,1.45],url:'assets/or/boy.glb.json'},nb:{eye:[0.1147,0.025,1.45],url:'assets/or/baby.glb.json',fallback:'assets/or/boy.glb.json'},bn:{eye:[0.0761,0.0172,1],url:'assets/or/burns.glb.json'}};const MOBJ={};let curModel='f';
+const CAST={sara:'f',hana:'f',meron:'f',michael:'m',abel:'m',daniel:'ob',almaz:'of',tadesse:'om',girma:'om',robert:'rb',hiwot:'pg',yonas:'kd',oliver:'kd',lucas:'bn',
+  nb_pylo:'nb',nb_mmc:'nb',nb_nec:'nb',sp_almaz:'of'};
 function castOf(){return [CAST[C.base||C.id]||'f','orig']}
 const caseLook=()=>'orig',caseModel=()=>CAST[C.base||C.id]||'f';
 const LOOKS={},FACES=['awake','pain','asleep','asleep_pain'];let curLook='orig';
@@ -3886,7 +4276,7 @@ function buildSheet(){if(sheetMesh||!model)return;const scr=needsScreen();const 
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.push(a,b,c,b,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const m=MAT(0x3d9aa6,{side:THREE.DoubleSide,roughness:.95});addProj(m);sheetMesh=new THREE.Mesh(g,m);sheetMesh.visible=false;sceneG.add(sheetMesh)}
-function needsScreen(){if(!G||!G.surgery||G.surgP>=100)return false;const id=C.base||C.id;const site={yonas:A.mouth,sara:A.knee,michael:A.ankle,almaz:A.hip,hana:A.rlq,daniel:A.ruq}[id]||[0,-.05];return site[1]<A.chest[1]-.05}
+function needsScreen(){if(!G||!G.surgery||G.surgP>=100||G.prone)return false;const id=C.base||C.id;const site={yonas:A.mouth,sara:A.knee,michael:A.ankle,almaz:A.hip,hana:A.rlq,daniel:A.ruq}[id]||[0,-.05];return site[1]<A.chest[1]-.05}
 
 const GLTF=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l};
 /* models ship as base64 inside .json (the host serves no .glb); progress counts the bytes as they arrive */
@@ -3911,7 +4301,8 @@ function useModel(k){if(!MODELS[k])k='f';curModel=k;for(const key in GEO_F)delet
   model=null;mesh=null;if(!q('load')){const l=document.createElement('div');l.id='load';l.innerHTML='Bringing in the patient… <span id="loadp"></span>';canvas.parentElement.appendChild(l)}loadModel(k)}
 async function loadModel(k){if(MOBJ[k])return MOBJ[k].p;const O=MOBJ[k]={orig:{}};
   O.p=(async()=>{try{await tableReady;
-    const g=await loadGLB(MODELS[k].url,(n,t)=>{if(q('loadp'))q('loadp').textContent=t?Math.round(n/t*100)+'%':(n/1e6).toFixed(1)+' MB'});
+    const prog=(n,t)=>{if(q('loadp'))q('loadp').textContent=t?Math.round(n/t*100)+'%':(n/1e6).toFixed(1)+' MB'};
+    const g=await loadGLB(MODELS[k].url,prog).catch(e=>{if(!MODELS[k].fallback)throw e;console.warn('model fallback',k,e);return loadGLB(MODELS[k].fallback,prog)});
     const inner=g.scene,grp=new THREE.Group();grp.add(inner);O.inner=inner;
     inner.traverse(o=>{if(o.isMesh){o.geometry.computeBoundsTree();O.mesh=o;o.material.roughness=.8;o.material.metalness=0;addProj(o.material,true)}});
     O.group=grp;
@@ -4129,10 +4520,100 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
       /* the drape would hide a site you are about to work on (the groin for a catheter): fold it back while that tool is in your hand */
       const peek=!!(G.sel&&G.sel.kind==='tool'&&TOOL_Z[G.sel.k]==='groin');
       if(sheetMesh)sheetMesh.visible=sw&&!peek}
+    applyPose();if(G.sitting)renderBack();
     syncZoneMarks();if(screenGrp.visible){const [sx,sz]=gw(0,SCREEN_GY);screenGrp.position.set(sx,tableTop+SCR_H,sz);screenGrp.scale.set(1,Math.max(.02,screenK),1)}}
   else if(monCtx&&monT++%10===0)paintMonitor();
   fxPump();
   renderer.render(sceneG,cam)}
+
+/* prone: the whole body is rolled over about its own long axis, about the height of its middle */
+let poseFlip=false;
+function applyPose(){
+  if(!model)return;const want=!!(G&&G.prone);if(want===poseFlip)return;
+  const [cx,cz]=gw(0,A.chest[1]);const top=(typeof hAt==='function'&&hAt(cx,cz))||tableTop+.08,yc=(tableTop+top)/2;
+  model.rotation.z=want?Math.PI:0;model.position.y=want?2*yc:0;
+  poseFlip=want;surfCache={};for(const k in armCache)delete armCache[k];
+  if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}
+  if(sheetMesh){sceneG.remove(sheetMesh);sheetMesh.geometry.dispose();sheetMesh=null}
+  kitReset();model.updateMatrixWorld(true);drawFx();
+}
+/* ===================================================== SITTING UP FOR A SPINAL (drawn, because the model lies flat) */
+let backKey='';
+UI.pose=()=>{const on=!!(G&&G.sitting);q('backView').classList.toggle('on',on);
+  q('poseBtns').classList.toggle('on',!!(C&&C.regional&&G&&!G.ended));
+  q('sitBtn').disabled=on;q('layBtn').disabled=!on;
+  q('sitBtn').textContent=G&&G.sp&&G.sp.injT!=null?'Sit her back up':'Sit her up';
+  backKey='';if(on)renderBack()};
+UI.spNeedle=()=>{backKey='';renderBack()};
+q('sitBtn').onclick=()=>{sitUp()};
+q('layBtn').onclick=()=>{layDown()};
+function spSiteY(id){return {'L1-2':216,'L2-3':240,'L3-4':264,'L4-5':288}[id]||264}
+function renderBack(){
+  if(!G||!G.sp||!G.sitting)return;
+  const g=G,sp=g.sp,sel=g.sel;
+  const key=JSON.stringify([sp.clean,sp.dry,sp.drape,sp.needle,sp.csf,sp.site,sp.injT!=null,g.pillow,sel&&sel.k,sel&&sel.amt,Math.round(sp.lvl*2)]);
+  if(key===backKey)return;backKey=key;
+  const ns=sp.needle,y0=sp.site?spSiteY(sp.site):264;
+  const paint=sp.clean?`<ellipse cx="160" cy="258" rx="${sp.clean>1?84:70}" ry="${sp.clean>1?100:86}" fill="#a9622f" opacity="${sp.clean>1?.42:.3}"/>`:'';
+  const drape=sp.drape?`<defs><mask id="dm"><rect x="26" y="132" width="268" height="286" rx="10" fill="#fff"/><ellipse cx="160" cy="262" rx="50" ry="60" fill="#000"/></mask></defs>
+     <rect x="26" y="132" width="268" height="286" rx="10" fill="#2f8f86" mask="url(#dm)" opacity=".95"/>
+     <ellipse cx="160" cy="262" rx="50" ry="60" fill="none" stroke="#1f6f67" stroke-width="3"/>`:'';
+  const spin=[...Array(10)].map((_,i)=>{const y=150+i*18;return `<path d="M154 ${y}q6 -5 12 0q-6 5 -12 0z" fill="#d9ab8a" stroke="#b98a6a" stroke-width="1"/>`}).join('');
+  const marks=['L1-2','L2-3','L3-4','L4-5'].map(id=>{const y=spSiteY(id),act=sp.drape&&!ns&&sel&&sel.kind==='tool'&&sel.k==='spneedle';
+    return `<g data-sp="${id}" style="cursor:pointer"><circle cx="160" cy="${y}" r="${act?15:11}" fill="${sp.site===id?'rgba(255,216,74,.5)':act?'rgba(255,216,74,.3)':'rgba(255,255,255,.22)'}" stroke="${act?'#ffd84a':'#8aa0b8'}" stroke-width="${act?3:1.5}" ${act?'stroke-dasharray="5 4"':''}/>
+      <text x="108" y="${y+4}" font-size="13" font-weight="800" fill="#2b3f5e" text-anchor="middle">${id.replace('-','–')}</text></g>`}).join('');
+  const nd=ns?(()=>{const L=20+ns*13,x1=160+L*.75,y1=y0-L*.75;
+    return `<line x1="${x1}" y1="${y1}" x2="160" y2="${y0}" stroke="#8a919c" stroke-width="3"/><circle cx="${x1}" cy="${y1}" r="7" fill="#7fd0c8" stroke="#2a8a84" stroke-width="2"/>
+      ${sp.csf?`<circle cx="${x1+4}" cy="${y1+9}" r="4.5" fill="#cfefff" stroke="#6ab6d8" stroke-width="1.5"/><text x="${x1+16}" y="${y1+14}" font-size="11" font-weight="800" fill="#1b6a8a">CSF</text>`:''}`})():'';
+  q('backSvg').innerHTML=`<rect width="320" height="440" fill="none"/>
+   <g>
+    <ellipse cx="160" cy="54" rx="44" ry="46" fill="#cfcfcf"/><ellipse cx="160" cy="48" rx="44" ry="40" fill="${C.hair||'#c9c9c9'}"/>
+    <path d="M136 92h48l6 26h-60z" fill="#d9ab8a"/>
+    <path d="M100 118q60 -16 120 0q16 44 12 104q-4 64 -14 108q-58 14 -116 0q-10 -44 -14 -108q-4 -60 12 -104z" fill="#e3b593"/>
+    <path d="M118 140q42 -10 84 0" stroke="#c9906d" stroke-width="2" fill="none"/>
+    <path d="M112 196q18 -26 40 -26M208 196q-18 -26 -40 -26" stroke="#c9906d" stroke-width="2.5" fill="none" opacity=".7"/>
+    ${paint}${spin}
+    <path d="M110 292q50 14 100 0" stroke="#8a5c3a" stroke-width="2" fill="none" stroke-dasharray="7 5"/>
+    <text x="160" y="312" font-size="11" font-weight="700" fill="#7a4e2e" text-anchor="middle">top of the iliac crests · Tuffier's line ≈ L4</text>
+    <path d="M104 330q56 18 112 0q10 48 2 96q-58 14 -116 0q-8 -48 2 -96z" fill="#dfae8c"/>
+    <path d="M160 352v84" stroke="#c08f6d" stroke-width="2.5"/>
+    ${drape}${marks}${nd}
+   </g>`;
+  const steps=[['sit up',true],['chlorhexidine',sp.clean>=1],['second paint',sp.clean>=2],['dry',sp.dry],['drape',sp.drape],['needle',ns>0],['two pops',sp.pops>=2],['CSF',sp.csf],['inject',sp.injT!=null],['pillow',g.pillow],['lay down',!!g.laidFlat]];
+  const nowI=steps.findIndex(x=>!x[1]);
+  const itDrugs=Object.keys(DRUGS).filter(k=>DRUGS[k].it);
+  const can=sel&&sel.kind==='drug'&&DRUGS[sel.k].it;
+  q('backSide').innerHTML=`
+   <div class="bcard"><b>${esc(C.name)} is sitting up</b>Feet on a stool, a pillow to hug, chin on her chest. Pick a tool or a drug, then tap her back.
+     <div class="bsteps">${steps.map((x,i)=>`<span class="${x[1]?'done':i===nowI?'now':''}">${x[1]?'✓ ':''}${x[0]}</span>`).join('')}</div></div>
+   ${ns?`<div class="bcard"><b>Needle in at ${esc((sp.site||'').replace('-','–'))} · ${(1.5+ns*0.8).toFixed(1)} cm</b>
+     ${sp.pops>=2?'Two pops felt, clear CSF at the hub.':sp.pops===1?'One pop — that was the ligamentum flavum. The dura is next: go a millimetre at a time.':'In the ligament — advance slowly, midline, aimed a little towards her head.'}
+     <div class="brow"><button data-sp-adv ${sp.csf?'class="sec"':''}>Advance 1 mm</button><button class="sec" data-sp-out>Withdraw</button></div>
+     ${sp.csf?`<div class="brow">${sp.injT!=null?'<button class="sec" disabled>Injected ✓</button>':can?`<button data-sp-inj>Inject ${esc(DRUGS[sel.k].n)} ${fmtDose(sel.amt,DRUGS[sel.k].u)}</button>`:'<button class="sec" disabled>Draw up a drug from the Drugs tab</button>'}</div>`:''}</div>`:''}
+   ${sp.injT!=null?`<div class="bcard"><b>Block</b>${esc(spLevelTxt(sp.lvl))} · ${sp.fixed?'fixed — position no longer changes it':'still spreading — her position decides the height for about five minutes'}
+     ${g.pillow?'<div class="bsteps"><span class="done">✓ pillow in</span></div>':'<div class="bsteps"><span class="now">pillow first</span></div>'}</div>`:
+     `<div class="bcard"><b>Intrathecal drugs</b>${itDrugs.map(k=>esc(DRUGS[k].n)).join(' · ')} — draw one up in the <b>Drugs</b> tab, then tap the needle hub.</div>`}
+   <div class="bcard" style="background:#f3f7fc"><b>Tuffier's line</b>A line across the tops of the iliac crests crosses the spine at about L4. Count <b>down</b> from it — never up — and put the needle in at L3–4 or L4–5, below the end of the cord.</div>`;
+}
+q('backSvg').addEventListener('click',e=>{
+  const gnode=e.target.closest('[data-sp]');if(!G||!G.sp)return;
+  const sel=G.sel;
+  if(!sel){toast('Pick a tool or a drug first, then tap her back');return}
+  if(sel.kind==='drug'){
+    if(!DRUGS[sel.k].it){toast('That one goes into the drip, not into her back','warn');return}
+    G.sel=null;giveDrug(sel.k,sel.amt);SFX.play('inject');setHint();renderSheet2();return}
+  const id=sel.k;
+  if(id==='spneedle'){
+    if(!gnode){toast('Tap the space you want — L3–4 or L4–5','warn');return}
+    G.sel=null;spNeedle(gnode.getAttribute('data-sp'));SFX.play('snap');setHint();renderSheet2();return}
+  if(['iodine','alcohol','dry','drape','pillow','blocktest'].includes(id)){G.sel=null;regionalTool(id);SFX.play(id==='pillow'?'rubber':'sticker');setHint();renderSheet2();backKey='';renderBack();return}
+  toast('That tool is for the front of the patient — lay her down first','warn');
+});
+q('backSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!G||!G.sp)return;
+  if(b.hasAttribute('data-sp-adv')){spAdvance();SFX.play('click')}
+  if(b.hasAttribute('data-sp-out'))spWithdraw();
+  if(b.hasAttribute('data-sp-inj')){const sel=G.sel;if(sel&&sel.kind==='drug'&&DRUGS[sel.k].it){G.sel=null;giveDrug(sel.k,sel.amt);SFX.play('inject');setHint();renderSheet2()}}
+  backKey='';renderBack()});
 
 /* screen → patient: what you tapped, in game units */
 function rayFrom(ev){const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);return ray}
@@ -4152,13 +4633,13 @@ let Z;function buildZ(){Z={chest:[{c:[0,.12],r:[.12,.11],l:'the chest'}],face:[{
   {const ob=typeof C!=='undefined'&&C&&(C.obese||C.pregnant),w=Math.max(1,(BODY.wT||SA.wT)/SA.wT);
    Z.groin[0].c=[0,A.groin[1]-(ob?.025:0)];Z.groin[0].r=[Math.min(.13,.085*w),.085]}}
 buildZ();
-const TOOL_Z={ecg:'chest',steth:'chest',cpr:'chest',defib:'chest',needle:'chest',nibp:'arm',spo2:'finger',art:'wrist',abg:'wrist',tof:'forearm',iv:'hand',ivLeg:'foot',
+const TOOL_Z={eye:'face',warm:'chest',prone:'chest',tubeck:'face',ecg:'chest',steth:'chest',cpr:'chest',defib:'chest',needle:'chest',nibp:'arm',spo2:'finger',art:'wrist',abg:'wrist',tof:'forearm',iv:'hand',ivLeg:'foot',
   cvc:'neck',fona:'neck',temp:'face',bis:'fore',foley:'groin',mask:'face',bmv:'face',jaw:'face',lma:'face',ett:'face',vl:'face'};
 const SIDE0={nibp:-1,iv:-1,spo2:1,art:1,tof:1,ivLeg:-1};
 const side=k=>(G.side&&G.side[k])||SIDE0[k]||-1;
 function accessZones(){const z=[];if(G.acc.hand)z.push({c:[side('iv')<0?A.zHL:A.zHR,A.zHY+.008],r:[.05,.05],l:'the hand cannula'});if(G.acc.foot)z.push({c:[side('ivLeg')*A.zFoot[0],A.zFoot[1]],r:[.05,.05],l:'the foot cannula'});
   if(G.acc.cvc)z.push({c:A.neckR.slice(),r:[.045,.035],l:'the central line'});return z}
-function zonesFor(sel){if(!sel)return null;if(sel.kind==='drug'){if(DRUGS[sel.k].noIV)return Z.face;const z=accessZones();return z.length?z:null}
+function zonesFor(sel){if(!sel)return null;if(sel.kind==='drug'){if(DRUGS[sel.k].it)return null;if(DRUGS[sel.k].noIV)return Z.face;const z=accessZones();return z.length?z:null}
   const k=TOOL_Z[sel.k];return k?Z[k]:null}
 const inZ=(p,z)=>((p[0]-z.c[0])/z.r[0])**2+((p[1]-z.c[1])/z.r[1])**2<=1;
 /* ---- where to tap, shown on screen ----
@@ -4207,22 +4688,36 @@ const ICON={ecg:'<path d="M2 13h5l2-6 3 12 3-9 2 3h5" fill="none" stroke="#1d3b6
   fluid:'<path d="M7 3h10v12a5 5 0 0 1-10 0z" fill="#d9f0ff" stroke="#3a7cb0" stroke-width="1.6"/>',blood:'<path d="M7 3h10v12a5 5 0 0 1-10 0z" fill="#d64545" stroke="#8a1d1d" stroke-width="1.6"/>',
   defib:'<path d="M13 2L5 14h6l-2 8 9-13h-6z" fill="#f2c230" stroke="#a88a1a" stroke-width="1.2"/>',cpr:'<path d="M5 14c3-4 11-4 14 0v4H5z" fill="#e8b996"/><path d="M12 3v7" stroke="#b3141c" stroke-width="2.5"/>',
   cool:'<path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#4a9bd6" stroke-width="2"/>',needle:'<path d="M4 20L16 8m0 0l3-3" stroke="#555" stroke-width="2"/><circle cx="17" cy="7" r="2" fill="#b3141c"/>',
-  tilt:'<path d="M3 18L21 10" stroke="#555" stroke-width="3"/><path d="M5 20h14" stroke="#999" stroke-width="2"/>'};
+  tilt:'<path d="M3 18L21 10" stroke="#555" stroke-width="3"/><path d="M5 20h14" stroke="#999" stroke-width="2"/>',
+  tubeck:'<path d="M5 3h4v11H5z" fill="#8a919c"/><path d="M7 14c0 4 5 6 13 5" stroke="#5b616b" stroke-width="3" fill="none"/><path d="M15 3h6v4h-6z" fill="#fff" stroke="#555" stroke-width="1.4"/>',
+  eye:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" fill="#fff" stroke="#555" stroke-width="1.6"/><path d="M4 12h16" stroke="#e0a11b" stroke-width="3.5"/>',
+  warm:'<path d="M12 3c3 4-2 5 0 9 2-1 3-3 3-3 2 4 1 9-3 9s-6-4-4-8c1-3 4-4 4-7z" fill="#f08a3c"/><path d="M3 20h18" stroke="#c45c12" stroke-width="2"/>',
+  prone:'<path d="M4 9a8 8 0 0 1 14-3" stroke="#1d3b6e" stroke-width="2.2" fill="none"/><path d="M18 3v4h-4" stroke="#1d3b6e" stroke-width="2.2" fill="none"/><ellipse cx="12" cy="17" rx="8" ry="3.5" fill="#e8b996"/>',
+  iodine:'<path d="M9 2h6v6l3 8a4 4 0 0 1-4 6h-4a4 4 0 0 1-4-6l3-8z" fill="#b5651d" stroke="#7a4512" stroke-width="1.4"/>',
+  alcohol:'<rect x="6" y="4" width="12" height="16" rx="3" fill="#dff1ff" stroke="#4a8cc0" stroke-width="1.5"/><path d="M9 9h6M9 13h6" stroke="#4a8cc0" stroke-width="1.6"/>',
+  dry:'<rect x="4" y="6" width="16" height="12" rx="2" fill="#fff" stroke="#9aa7b5" stroke-width="1.5"/><path d="M7 10h10M7 14h10" stroke="#cfd8e2" stroke-width="2"/>',
+  drape:'<rect x="2" y="5" width="20" height="14" rx="2" fill="#2f8f86"/><ellipse cx="12" cy="12" rx="4.5" ry="3.5" fill="#e9b89a"/>',
+  spneedle:'<path d="M20 3l-9 9" stroke="#8a919c" stroke-width="2.4"/><circle cx="20" cy="3" r="2" fill="#7fd0c8"/><path d="M11 12l-7 8" stroke="#555" stroke-width="1.6"/>',
+  blocktest:'<path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#4a9bd6" stroke-width="2"/>',
+  pillow:'<rect x="2" y="7" width="20" height="10" rx="5" fill="#fff" stroke="#9aa7b5" stroke-width="1.6"/><path d="M6 12h12" stroke="#dde5ee" stroke-width="2"/>'};
+const toolShown=t=>!t.only||!!(C&&C[t.only]);
 function renderSheet2(){const sh=q('sheet');sh.className='sheet'+(tab?' open':'')+(tab==='vent'?' dark':'');if(!tab||!G){sh.innerHTML='';return}
   const close=`<button data-close aria-label="Close">×</button>`,g=G;
-  if(tab==='tools'){const groups=['Monitoring','Access','Airway','Circulation','Other'];
+  if(tab==='tools'){const groups=['Monitoring','Access','Airway','Circulation','Other'].concat(C.regional?['Regional']:[]);
     const ch=[];const add=(n,act)=>ch.push(`<span class="chip">${esc(n)}${act?`<button data-act="${act}">✕</button>`:''}</span>`);
     if(g.airway==='ett'||g.airway==='esoph')add('Tube in','ext');if(g.airway==='lma')add('LMA in','ext');if(g.airway==='fona')add('Front-of-neck tube');
     if(g.mask)add('O₂ mask','mask');if(g.bmv)add('Bagging','bmv');if(g.jaw)add('Jaw thrust','jaw');if(g.cpr)add('CPR running','cpr');if(g.cooling)add('Cooling','cool');
     let h=`<h3>Tools · pick, then tap the patient ${close}</h3>${ch.length?`<div class="chips">${ch.join('')}</div>`:''}`;
-    for(const gr of groups){h+=`<div class="gt">${gr}</div><div class="grid">`+TOOLS.filter(t=>t.g===gr).map(t=>{const used=(g.mon[t.id]&&t.id!=='nibp')||accDone(t.id);
-      const hot=(t.id==='circuit'&&g.disconnected)||(t.id==='defib'&&isShockable())||(t.id==='cpr'&&isArrest()&&!g.cpr);
-      return `<button class="tile${g.sel&&g.sel.k===t.id?' sel':''}${used?' used':''}${hot?' hot':''}" data-tool="${t.id}" style="background:${TI[gr]}"><svg viewBox="0 0 24 24">${ICON[t.id]||''}</svg>${esc(t.n)}</button>`}).join('');
+    for(const gr of groups){const tl=TOOLS.filter(t=>t.g===gr&&toolShown(t));if(!tl.length)continue;
+      h+=`<div class="gt">${gr==='Regional'?'Spinal · in order':gr}</div><div class="grid">`+tl.map(t=>{const used=(g.mon[t.id]&&t.id!=='nibp')||accDone(t.id)||(t.id==='eye'&&g.eyes)||(t.id==='warm'&&g.warm)||(t.id==='prone'&&g.prone)||(t.id==='pillow'&&g.pillow)
+        ||(t.id==='iodine'&&g.sp&&g.sp.clean>=1)||(t.id==='alcohol'&&g.sp&&g.sp.clean>=2)||(t.id==='dry'&&g.sp&&g.sp.dry)||(t.id==='drape'&&g.sp&&g.sp.drape);
+      const hot=(t.id==='circuit'&&g.disconnected)||(t.id==='defib'&&isShockable())||(t.id==='cpr'&&isArrest()&&!g.cpr)||(t.id==='tubeck'&&g.kink>0.1);
+      return `<button class="tile${g.sel&&g.sel.k===t.id?' sel':''}${used?' used':''}${hot?' hot':''}" data-tool="${t.id}" style="background:${TI[gr]||'#e9f1ea'}"><svg viewBox="0 0 24 24">${ICON[t.id]||''}</svg>${esc(t.n)}</button>`}).join('');
       if(gr==='Airway'){const on=['ett','esoph','lma'].includes(g.airway),ready=on&&g.phase>=4&&g.depth<0.28&&g.par<0.1;h+=`<button class="tile${ready?' hot':''}" data-act="ext" ${on?'':'disabled'} style="background:${TI.Airway}"><svg viewBox="0 0 24 24"><path d="M12 20V6m-5 5l5-5 5 5" stroke="#333" stroke-width="2.4" fill="none"/></svg>${g.airway==='lma'?'Remove LMA':'Extubate'}</button>`}
       h+='</div>'}
     sh.innerHTML=h}
   if(tab==='drugs'){let h=`<h3>Drugs · draw up, then tap the patient ${close}</h3>`;
-    for(const cat of DCATS){const ks=Object.keys(DRUGS).filter(k=>DRUGS[k].cat===cat);if(!ks.length)continue;
+    for(const cat of DCATS){const ks=Object.keys(DRUGS).filter(k=>DRUGS[k].cat===cat&&(!DRUGS[k].only||C[DRUGS[k].only]));if(!ks.length)continue;
       h+=`<div class="gt">${cat}</div><div class="dgrid">`+ks.map(k=>{const d=DRUGS[k],tot=g.tot[k];
         const inf=k==='txa'&&txaRunning()?` · <b style="color:${g.txa.rate>TXA_SAFE?'#b3141c':'#1f8a4c'}">running ${Math.round(g.txa.rate)} mg/min · ${Math.round(g.txa.given)}/${Math.round(g.txa.total)} mg</b>`:'';
         return `<button class="drug" data-drug="${k}"><i style="background:${d.col}"></i><span>${esc(d.n)}<small>${esc(d.conc)}${tot?` · given ${k==='txa'?Math.round(tot)+' mg':fmtDose(tot,d.u)}`:''}${inf}</small></span></button>`}).join('')+'</div>'}
@@ -4482,8 +4977,9 @@ let pulsePh=0,alarmT=0;
 function sfxTick(){if(!G||SFX.muted)return;const g=G,m=g.mon;
   if((m.spo2||m.ecg)&&!isArrest()&&g.hr>0){pulsePh+=0.1*g.speed*g.hr/60;if(pulsePh>=1){pulsePh%=1;if(m.spo2)SFX.play('pulse',g.spo2d);else SFX.play('pulse',100)}}
   alarmT-=0.1;if(alarmT>0)return;
-  const hi=isArrest()||(m.spo2&&g.spo2d<85)||((m.nibp||m.art)&&g.map<50)||((m.ecg||m.spo2)&&(g.hr<40||g.hr>150));
-  const lo=!hi&&((m.spo2&&g.spo2d<91)||((m.nibp||m.art)&&g.map<60)||((m.ecg||m.spo2)&&(g.hr<48||g.hr>125)));
+  const nn=C&&C.neonate;
+  const hi=isArrest()||(m.spo2&&g.spo2d<85)||((m.nibp||m.art)&&g.map<TH(50))||((m.ecg||m.spo2)&&(g.hr<(nn?80:40)||g.hr>(nn?200:150)));
+  const lo=!hi&&((m.spo2&&g.spo2d<91)||((m.nibp||m.art)&&g.map<TH(60))||((m.ecg||m.spo2)&&(g.hr<(nn?100:48)||g.hr>(nn?180:125))));
   if(hi){SFX.play('alarmHi');alarmT=4}else if(lo){SFX.play('alarmLo');alarmT=8}}
 
 /* ========================================================= LIVE UI */
@@ -4495,8 +4991,8 @@ function ui(){if(!G)return;const g=G,hp=Math.round(g.res);q('hp').style.width=hp
   q('objT').innerHTML=objectiveText();q('stepC').textContent=g.drill?'drill':`${Math.min(g.phase+1,6)}/6`;setHint();
   const ab=q('actBtn');if(g.drill)ab.className='hide';else if(g.phase===5){ab.className='';ab.textContent='Hand over ✓'}else if(g.surgery||g.phase>=4)ab.className='hide';else{ab.className='';ab.textContent='Call surgeon ✂'}
   const m=g.mon,hrOK=m.ecg||m.spo2||m.art,set=(id,v,al)=>{const e=q(id);e.textContent=v;e.classList.toggle('alarm',!!al)};
-  set('vHR',hrOK?Math.round(g.hr):'--',hrOK&&(g.hr<45||g.hr>130||isArrest()));set('vSP',m.spo2?Math.round(g.spo2d):'--',m.spo2&&g.spo2d<90);
-  q('lBP').textContent=m.art?'ART':'NIBP';set('vBP',m.art?`${Math.round(g.map+30)}/${Math.round(g.map-15)}`:g.nibp?`${g.nibp.s}/${g.nibp.d}`:(g.nibpPending?'…':'--'),m.art?g.map<60:g.nibp&&g.nibp.m<60);
+  set('vHR',hrOK?Math.round(g.hr):'--',hrOK&&(g.hr<(C.neonate?90:45)||g.hr>(C.neonate?190:130)||isArrest()));set('vSP',m.spo2?Math.round(g.spo2d):'--',m.spo2&&g.spo2d<90);
+  q('lBP').textContent=m.art?'ART':'NIBP';set('vBP',m.art?`${Math.round(g.map+30)}/${Math.round(g.map-15)}`:g.nibp?`${g.nibp.s}/${g.nibp.d}`:(g.nibpPending?'…':'--'),m.art?g.map<TH(60):g.nibp&&g.nibp.m<TH(60));
   set('vCO',etVisible()?Math.round(g.etco2):'--',etVisible()&&(g.etco2>55||(g.phase>=2&&g.etco2<10)));
   {const ub=q('uoBtn');ub.hidden=!m.foley;if(m.foley){q('uoVal').textContent=Math.round(g.urineBag);
     ub.className=g.uoRate<0.3?'bad':g.uoRate<0.5?'low':'';}}
@@ -4530,7 +5026,7 @@ function debrief(r){const g=G,died=r.died;
     exam:(typeof EXAM!=='undefined'&&EXAM.total)?EXAM.correct+'/'+EXAM.total:'',date:new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};}catch(e){}
   try{const st=loadStats();st.played=(st.played||0)+1;st.best=st.best||{};const key=C.id+'_'+diff;if(!died&&(!st.best[key]||r.s>st.best[key]))st.best[key]=r.s;saveStats(st)}catch(e){}
   const minSp=Math.round(Math.min(...g.series.map(x=>x[1]),100)),minMap=Math.round(Math.min(...g.series.map(x=>x[2]),200));
-  q('debBody').innerHTML=`<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--muted)">${esc(C.name)}, ${C.age}${C.sex} · ${esc(C.proc)} · ${DIFF[diff].name}</div>
+  q('debBody').innerHTML=`<div class="card" style="text-align:center"><div style="font-size:13px;color:var(--muted)">${esc(C.name)}, ${esc(ageShort(C))} · ${esc(C.proc)} · ${DIFF[diff].name}</div>
    <div class="grade" style="color:${died?'#b3141c':'#1e9e5a'};margin-top:8px">${esc(r.grade)}</div><div style="font-weight:700;margin-top:4px">${died?'The patient died':'Patient survived'}</div><div style="font:800 22px Inter;margin-top:4px">${r.s} pts</div></div>
    ${(typeof EXAM!=='undefined'&&EXAM.total)?`<div class="card" style="margin-top:8px;display:flex;align-items:center;gap:12px"><div style="font-size:28px">🎓</div><div style="flex:1"><b style="font-size:14px">Exam mode</b><div style="font-size:12.5px;color:var(--muted)">${EXAM.correct===EXAM.total?'Full marks':EXAM.correct>=EXAM.total/2?'Good — review the ones you missed':'Worth revising this case'}</div></div><div style="font-size:24px;font-weight:800;color:${EXAM.correct===EXAM.total?'#1e9e5a':EXAM.correct>=EXAM.total/2?'#a87400':'#b3141c'}">${EXAM.correct}/${EXAM.total}</div></div>`:''}
    <div class="card" style="margin-top:8px"><div class="sgrid"><div>Case time<b>${fmtT(g.t)}</b></div><div>Lowest SpO₂<b>${minSp}%</b></div><div>Lowest MAP<b>${minMap}</b></div><div>Resilience left<b>${Math.round(g.res)}%</b></div></div></div>
