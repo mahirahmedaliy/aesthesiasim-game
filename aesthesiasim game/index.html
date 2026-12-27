@@ -400,7 +400,7 @@ html,body{background:#0b1b38}
     <button id="adminBtn" style="display:none" onclick="openAdmin()">🛠  Admin dashboard</button>
     <button id="affBtn" style="display:none" onclick="openAff()">🤝  My affiliate earnings</button>
   </div>
-  <p class="legalFoot">For education only — not for real patient care.<br><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund">Refunds</a> · <a href="mailto:nsjot29@gmail.com">Contact</a></p>
+  <p class="legalFoot">For education only — not for real patient care.<br><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund">Refunds</a> · <a href="mailto:support@aesthesiasim.com">Contact</a></p>
 </div></div>
   <button id="supportFab" onclick="showSupport()" aria-label="Customer support" title="Customer support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
 </section>
@@ -1088,7 +1088,7 @@ async function doDeleteAccount(){
     showModal('<h2>Account deleted</h2><p>Your account and its data have been deleted. Thanks for playing AesthesiaSim.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>');
   }catch(e){
     console.error(e);
-    const mail='mailto:nsjot29@gmail.com?subject='+encodeURIComponent('Delete my AesthesiaSim account')+'&body='+encodeURIComponent('Please delete my AesthesiaSim account and all its data.\n\nAccount: '+email);
+    const mail='mailto:support@aesthesiasim.com?subject='+encodeURIComponent('Delete my AesthesiaSim account')+'&body='+encodeURIComponent('Please delete my AesthesiaSim account and all its data.\n\nAccount: '+email);
     m.className='authMsg err';m.innerHTML='Couldn\'t delete automatically right now. <a href="'+mail+'">Email a deletion request</a> and we\'ll do it for you.';
     $('#delGo').disabled=false;
   }
@@ -2465,7 +2465,7 @@ function menuHTML(){
   <button class="btn danger" onclick="confirmQuit()">Quit to home</button>
   <div class="muted" style="font-size:11px;text-align:center;margin-top:6px">Patient illustrations: brgfx / Freepik</div></div>`;
 }
-const SUPPORT_EMAIL='nsjot29@gmail.com';
+const SUPPORT_EMAIL='support@aesthesiasim.com';
 function showSupport(){
   const who=(typeof sbUser!=='undefined'&&sbUser&&sbUser.email)?sbUser.email:'';
   const body=encodeURIComponent(`Hi AesthesiaSim support,\n\n(Describe your issue here)\n\n---\nAccount: ${who||'not signed in'}\nApp version: ${APP_VERSION}\nDevice: ${navigator.userAgent}`);
