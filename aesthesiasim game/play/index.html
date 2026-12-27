@@ -4330,14 +4330,15 @@ function placeModel(O){const grp=O.group,inner=O.inner,MD0=MODELS[curModel]||{},
   // rest the back (not the hair bun) on the mattress
   b=new THREE.Box3().setFromObject(grp);const L=b.max.z-b.min.z;ray.set(V3(0,-2,b.min.z+.3*L),UPV);const hb=ray.intersectObject(grp,true)[0];
   inner.position.y+=tableTop+.004-(hb?hb.point.y:b.min.y+.055);
-  if(!EXM&&C&&C.neonate) inner.position.y+=NEOPAD;      // lifted onto the warming mattress
+  if(!EXM&&C&&C.neonate) inner.position.y+=NEOPAD+.005;  // lifted onto the warming mattress, clear of it as the chest moves
   grp.updateMatrixWorld(true);
+  model=grp;mesh=O.mesh||mesh;
   BODY=measureBody(grp);BODY.tr=BODY.wT/SA.wT;{const e=(MODELS[curModel]&&MODELS[curModel].eye)||[.0812,.01988,1],L=BODY.feet-BODY.top;BODY.nose=BODY.top+e[0]*L;BODY.fr=e[1]*L/.0328;BODY.lidSz=e[2];BODY.fx=faceCentre(grp,BODY.nose)}setWarpU();
   for(const k in armCache)delete armCache[k];surfCache={};if(clothMesh){screenGrp.remove(clothMesh);clothMesh=null}if(sheetMesh){sceneG.remove(sheetMesh);sheetMesh.geometry.dispose();sheetMesh=null}if(typeof kitReset==='function')kitReset();
   // arm boards: from the table edge to beyond the fingertips, under the arms, at arm height
   const fa=gw(A.zFa[0],A.zFa[1]);ray.set(V3(fa[0],3,fa[1]),DOWN);const h=ray.intersectObject(grp,true)[0];boardTop=h?Math.max(tableTop+.02,h.point.y-.07):tableTop+.03;
   const x0=Math.max(.2,BODY.wT-.04),x1=BODY.xf+.07,len=x1-x0;armBoards.forEach(g=>{const s=g.userData.side;g.position.set(s*(x0+x1)/2,boardTop,BODY.arm);g.children[0].scale.x=len/.66;g.children[1].position.x=-s*(len/2-.08)});
-  if(!EXM&&C&&C.neonate){armBoards.forEach(g=>{g.visible=false;g.position.set(g.userData.side*3,-6,0)});buildNeoBed()}
+  if(!EXM&&C&&C.neonate){armBoards.forEach(g=>{g.visible=false;g.position.set(g.userData.side*3,-6,0)});buildNeoBed();neoPoints();buildZ()}
   else {armBoards.forEach(g=>{g.visible=true});removeNeoBed()}
   armBoards.forEach(g=>g.updateMatrixWorld(true));LID.skin=skinNear(O)||LID.skin}
 function faceCentre(grp,z){let top=-9;const ys=[];for(let x=-.13;x<=.13;x+=.002){ray.set(V3(x,3,z),DOWN);const r=ray.intersectObject(grp,true)[0];const y=r?r.point.y:-9;ys.push([x,y]);top=Math.max(top,y)}
@@ -4443,7 +4444,19 @@ function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();con
     tube(grp,drapePts(hub,[M2(fx+s*.12,fz-.04),[s*.215,.2],[s*.215,-.6],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003*lr)}}
   // airway: mask / tube / LMA / front of neck, with the breathing circuit plugged into it
   if(it==='air'){let conn=null,dir=V3(0,0,-1);const air=g.airway,tubeOn=['ett','esoph','lma'].includes(air);
-  if(tubeOn||air==='fona'){const m=surf(air==='fona'?A.neck:A.mouth),col=air==='lma'?0x9b6fd6:0xbfe6f2;
+  if(g.prone&&tubeOn){
+    /* face down: the tube comes out of the corner of the mouth, below the head, and the circuit runs under the table */
+    const [mx,mz]=gw(0,A.mouth[1]),sx=(side('iv')<0?1:-1),hw=Math.max(.02,BODY.wT*.6);
+    const baseY=tableTop+(C.neonate?NEOPAD:0)+.006;
+    const p0=V3(mx+sx*hw*.5,baseY,mz),col=air==='lma'?0x9b6fd6:0xbfe6f2;
+    const pts=[p0,V3(mx+sx*hw*1.1,baseY+.002,mz-.02*ts),V3(mx+sx*hw*1.7,baseY-.01,mz-.05*ts)];
+    tube(grp,pts,col,(air==='lma'?.006:.0048)*psc,{transparent:true,opacity:.85});
+    conn=pts[2].clone();dir=V3(sx*.5,-.55,-.67).normalize();
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.008*psc,.008*psc,.02*ts,12),cmat(0xf3f3f3));
+    c.position.copy(conn).addScaledVector(dir,.01);c.quaternion.setFromUnitVectors(UPV,dir);grp.add(c);
+    conn.addScaledVector(dir,.02);
+  }
+  else if(tubeOn||air==='fona'){const m=surf(air==='fona'?A.neck:A.mouth),col=air==='lma'?0x9b6fd6:0xbfe6f2;
     const pts=[m.clone().add(V3(0,-.012*ts,.01*ts)),m.clone().add(V3(0,.03*ts,0)),m.clone().add(V3(0,.055*ts,-.025*ts)),m.clone().add(V3(0,.062*ts,-.065*ts))];
     tube(grp,pts,col,(air==='lma'?.006:.0048)*psc,{transparent:true,opacity:.85});
     if(air!=='fona'&&!g.prone){const tp=new THREE.Mesh(new THREE.BoxGeometry(.085*ts,.002,.012*ts),cmat(0xffffff,{roughness:.9}));tp.position.copy(m).add(V3(0,.002,.004));grp.add(tp)}
@@ -4455,7 +4468,10 @@ function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();con
     const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,28),cmat(0x2aa3b0));rim.rotation.x=Math.PI/2;rim.scale.set(.042*mf,.054*mf,.1*mf);rim.position.set(mx,top-sink*.9,mz);grp.add(rim);
     conn=V3(mx,top+.018*ts,mz);const cn=new THREE.Mesh(new THREE.CylinderGeometry(.011*psc,.011*psc,.03*ts,12),cmat(0xe9f6f7));cn.position.copy(conn).add(V3(0,-.01*ts,0));grp.add(cn);dir=V3(0,1,-.6).normalize()}
   if(conn){const a=g.disconnected?conn.clone().add(V3(.05,.03,-.09)):conn.clone();const hy=hAt(.08,-.95)??tableTop;
-    tube(grp,[a,a.clone().addScaledVector(dir,.04*ts),V3(.05,Math.max(hy+.05*ts,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)],0x9fd3e8,.011*Math.max(psc,.38),{transparent:true,opacity:.92});
+    const path=g.prone
+      ?[a,a.clone().addScaledVector(dir,.05*ts),V3(a.x+(a.x<0?-.12:.12),tableTop-.1,-1.02),V3(.42,tableTop-.3,-1.2),V3(.85,tableTop-.42,-1.36)]
+      :[a,a.clone().addScaledVector(dir,.04*ts),V3(.05,Math.max(hy+.05*ts,a.y-.02),-.92),V3(.22,tableTop+.05,-1.06),V3(.5,tableTop-.14,-1.24),V3(.85,tableTop-.3,-1.36)];
+    tube(grp,path,0x9fd3e8,.011*Math.max(psc,.38),{transparent:true,opacity:.92});
     if(g.bmv){bagMesh=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cmat(0x2f8f5a));const bs=C.neonate?.5:C.peds?.72:1;
       bagMesh.scale.set(.045*bs,.04*bs,.075*bs);bagMesh.position.set(.3,tableTop+.12,-1.14);grp.add(bagMesh)}}}
   return grp}
@@ -4463,23 +4479,45 @@ function buildKit(it){const g=G,side0=k=>side(k);const grp=new THREE.Group();con
    goes round a thigh, the saturation probe round a foot, and the drip into a hand or a foot \u2014 whichever
    the ray actually finds. Everything is taped flat onto the skin rather than wrapped round a limb. */
 function firstHit(cands){for(const c of cands){const m=hitModel(...gw(c[0],c[1]));if(m)return m}return null}
+/* This baby lies with its arms curled up by its head and its legs drawn up, so the adult landmarks miss it
+   altogether. Find its limbs by sweeping the table for the highest skin in each region, once per case. */
+let NEOPT=null;
+function scanTop(x0,x1,z0,z1,nx,nz){let best=null;
+  for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*(nx?i/nx:.5);
+    for(let j=0;j<=nz;j++){const z=z0+(z1-z0)*(nz?j/nz:.5);const m=hitModel(x,z);
+      if(m&&m.p.y>tableTop+.004&&(!best||m.p.y>best.p.y))best=m}}
+  return best}
+/* measured on the model: how far out and how far down each limb sits, as fractions of its reach and its length */
+const NEOZ_DEF={hand:[.72,1.04,.22,.36],arm:[.55,.95,.28,.46],foot:[.08,.62,.88,.99],chest:[.18,.5,.42,.53],flank:[.2,.55,.6,.72]};
+function neoPoints(){
+  NEOPT=null;if(!C||!C.neonate||!model)return;
+  const xf=Math.max(BODY.xf,.02),top=BODY.top,L=BODY.feet-top,P={},Zs=Object.assign({},NEOZ_DEF,(MODELS[curModel]||{}).zones||{});
+  for(const s of [-1,1]){const k=s<0?'L':'R';
+    for(const nm in Zs){const z=Zs[nm];
+      P[nm+k]=scanTop(s*xf*z[0],s*xf*z[1],top+L*z[2],top+L*z[3],5,7)}}
+  NEOPT=P;}
+const neoG=k=>{const m=NEOPT&&NEOPT[k];if(!m)return null;const [a,b]=toGame(m.p);return [a,b]};
 function buildKitNeo(it,grp,S,psc,lr){
   const g=G;
   const pad=(p,n,w,l,h,col,o)=>{const m=rbox(w,h||.004,l,Math.min(w,l)*.22,cmat(col,o||{roughness:.85}));
     m.position.copy(p).addScaledVector(n,(h||.004)*.3);orient(m,n);grp.add(m);return m};
   const K=clamp((BODY.feet-BODY.top)/.5,.55,1.5);
-  if(it==='nibp'){
-    if(!g.mon.nibp)return true;
-    const s=S('nibp'),m=firstHit([[s*.052,-.205],[s*.05,-.165],[s*Math.abs(A.cuff[0]),A.cuff[1]],[s*.06,-.26]]);
-    if(m){const n=m.n.y<.25?UPV:m.n,w=.028*K,l=.017*K;
-      const c=pad(m.p,n,w,l,.005,0x2c3e78);solidsBy.nibp=[c];
-      pad(m.p,n,w*.92,l*.28,.0062,0x4a5fae);
-      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.03),[s*.28,-.5],[s*.3,-.66]],monEnd(),.3),0x2c3e78,.0035);}
+  /* no blood pressure cuff is drawn on a baby this size: the reading still comes, there is just no adult
+     cuff strapped round a 3 kg arm */
+  if(it==='nibp')return true;
+  if(it==='ecg'){
+    if(!g.mon.ecg)return true;
+    const lead=(p0,col)=>{const m=p0;if(!m)return;const n=m.n.y<.25?UPV:m.n;
+      const e=pad(m.p,n,.012*K,.012*K,.0025,0xfbfbf6);
+      const stud=m.p.clone().addScaledVector(n,.004);addTo(grp,new THREE.SphereGeometry(.0028*K,10,8),cmat(col),stud);
+      const sx=m.p.x<0?-1:1;tube(grp,drapePts(stud,[M2(m.p.x+sx*.02,m.p.z-.04),[sx*.12,-.7],[sx*.15,-.97]],monEnd()),col,.0024)};
+    lead(NEOPT&&NEOPT.chestR,0xe53935);lead(NEOPT&&NEOPT.chestL,0xfbc02d);lead(NEOPT&&NEOPT.flankL,0x43a047);
+    if(!NEOPT||!NEOPT.chestR){const c=firstHit([[-.045,.12],[0,.1]]);if(c)lead(c,0xe53935)}
     return true;
   }
   if(it==='spo2'){
     if(!g.mon.spo2)return true;
-    const s=S('spo2'),m=firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.02],[s*.07,-.43],[s*Math.abs(A.finger[0]),A.finger[1]]]);
+    const s=S('spo2'),m=(NEOPT&&NEOPT[s<0?'footL':'footR'])||firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.02],[s*.07,-.43]]);
     if(m){const n=m.n.y<.25?UPV:m.n,w=.02*K,l=.015*K;
       const c=pad(m.p,n,w,l,.006,0xf2c230);solidsBy.spo2=[c];
       addTo(grp,new THREE.SphereGeometry(.0028,8,6),new THREE.MeshBasicMaterial({color:0xff3030}),m.p.clone().addScaledVector(n,.008));
@@ -4488,17 +4526,22 @@ function buildKitNeo(it,grp,S,psc,lr){
   }
   if(it==='iv'){
     if(!g.acc.hand)return true;
-    const s=S('iv'),m=firstHit([[s*Math.abs(A.hand[0]),A.hand[1]],[s*.09,-.2],[s*.07,-.4],[s*.05,-.44]]);
-    if(m){const n=m.n.y<.25?UPV:m.n;
-      pad(m.p,n,.022*K,.016*K,.003,0xffffff,{roughness:.95});
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.0028,.0028,.014*K,10),cmat(0xec4fa0));
-      hub.position.copy(m.p).addScaledVector(n,.005);orient(hub,n);hub.rotateX(Math.PI/2);grp.add(hub);
-      tube(grp,drapePts(m.p.clone().addScaledVector(n,.006),[M2(m.p.x,m.p.z-.04),[s*.2,-.3],[s*.215,-.9]],poleEnd(),.25),0xa8cbe6,.003);}
+    const s=S('iv'),m=(NEOPT&&(NEOPT[s<0?'handL':'handR']||NEOPT[s<0?'armL':'armR']))||firstHit([[s*Math.abs(A.hand[0]),A.hand[1]],[s*.09,-.2]]);
+    if(m){const n=m.n.y<.25?UPV:m.n,sx=m.p.x<0?-1:1;
+      /* a cannula taped to the back of the hand: splint, dressing, coloured hub, and the giving set to the drip */
+      pad(m.p,n,.03*K,.019*K,.0035,0xf3f6fa,{roughness:.95});
+      pad(m.p,n,.021*K,.014*K,.005,0xffffff,{roughness:.9});
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.0034*K,.0034*K,.016*K,12),cmat(0xec4fa0));
+      hub.position.copy(m.p).addScaledVector(n,.0075);orient(hub,n);hub.rotateX(Math.PI/2);grp.add(hub);
+      const wing=pad(m.p,n,.016*K,.009*K,.006,0xec4fa0);wing.position.addScaledVector(n,.001);
+      const start=m.p.clone().addScaledVector(n,.009);
+      tube(grp,drapePts(start,[M2(m.p.x+sx*.025,m.p.z-.03),[sx*.2,-.35],[sx*.215,-.7],[sx*.215,-.95]],poleEnd(),.22),0xa8cbe6,.0032);
+      solidsBy.iv=[];}
     return true;
   }
   if(it==='art'){
     if(!g.mon.art)return true;
-    const s=S('art'),m=firstHit([[s*Math.abs(A.art[0]),A.art[1]],[s*.06,-.42],[s*.08,-.2]]);
+    const s=S('art'),m=(NEOPT&&(NEOPT[s<0?'armL':'armR']||NEOPT[s<0?'handL':'handR']))||firstHit([[s*Math.abs(A.art[0]),A.art[1]],[s*.06,-.42]]);
     if(m){const n=m.n.y<.25?UPV:m.n;
       pad(m.p,n,.018*K,.014*K,.003,0xffffff,{roughness:.95});
       addTo(grp,new THREE.SphereGeometry(.0032,8,6),cmat(0xd33333),m.p.clone().addScaledVector(n,.005));
@@ -4508,8 +4551,9 @@ function buildKitNeo(it,grp,S,psc,lr){
   if(it==='tof'){
     if(!g.mon.tof)return true;
     const s=S('tof');
-    for(const [cand,col] of [[[[s*.085,-.14],[s*.06,-.3]],0x333333],[[[s*.085,-.175],[s*.06,-.34]],0xe33333]]){
-      const m=firstHit(cand);if(!m)continue;const n=m.n.y<.25?UPV:m.n;
+    const base=NEOPT&&(NEOPT[s<0?'armL':'armR']||NEOPT[s<0?'handL':'handR']);
+    for(const [cand,col,off] of [[[[s*.085,-.14],[s*.06,-.3]],0x333333,0],[[[s*.085,-.175],[s*.06,-.34]],0xe33333,1]]){
+      let m=base?{p:base.p.clone().add(V3(0,0,off?.012:-.004)),n:base.n}:firstHit(cand);if(!m)continue;const n=m.n.y<.25?UPV:m.n;
       pad(m.p,n,.012*K,.012*K,.003,0xf7f7f2);
       addTo(grp,new THREE.SphereGeometry(.0026,8,6),cmat(col),m.p.clone().addScaledVector(n,.004));
       tube(grp,drapePts(m.p.clone().addScaledVector(n,.005),[M2(m.p.x,m.p.z-.05),[s*.26,-.4],[s*.3,-.66]],monEnd(),.3),col,.0022);}
@@ -4517,7 +4561,7 @@ function buildKitNeo(it,grp,S,psc,lr){
   }
   if(it==='foot'){
     if(!g.acc.foot)return true;
-    const s=S('ivLeg'),m=firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.03],[s*.06,-.4]]);
+    const s=S('ivLeg'),m=(NEOPT&&NEOPT[s<0?'footL':'footR'])||firstHit([[s*Math.abs(A.zFoot[0]),A.zFoot[1]+.03],[s*.06,-.4]]);
     if(m){const n=m.n.y<.25?UPV:m.n;
       pad(m.p,n,.022*K,.018*K,.003,0xffffff,{roughness:.95});
       addTo(grp,new THREE.SphereGeometry(.0032,8,6),cmat(0xe9b44c),m.p.clone().addScaledVector(n,.005));
@@ -4602,7 +4646,7 @@ function applyView(dt){
   const hintEl=q('lookHint');if(hintEl&&Math.abs(VIEW.yaw)>.5)hintEl.classList.add('gone');
   q('lookC')&&q('lookC').classList.toggle('show',Math.abs(VIEW.yaw)>.15||Math.abs(VIEW.pitch+.5)>.15||Math.abs(VIEW.fov-60)>3)}
 function recenter(){VIEW.yawT=0;VIEW.pitchT=casePitch();VIEW.fovT=caseFov()}
-window.__or={proj:(a,dy=0)=>{const p=surf(a).clone();p.y+=dy;const v=p.project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},VIEW,ready:()=>!!model,body:()=>BODY,faceShot:()=>{const W=.26,c=new THREE.OrthographicCamera(-W/2,W/2,W/2,-W/2,.01,10);c.position.set(0,3,BODY.top+.12);c.up.set(0,0,-1);c.lookAt(0,0,BODY.top+.12);
+window.__or={neo:()=>NEOPT,proj:(a,dy=0)=>{const p=surf(a).clone();p.y+=dy;const v=p.project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},VIEW,ready:()=>!!model,body:()=>BODY,faceShot:()=>{const W=.26,c=new THREE.OrthographicCamera(-W/2,W/2,W/2,-W/2,.01,10);c.position.set(0,3,BODY.top+.12);c.up.set(0,0,-1);c.lookAt(0,0,BODY.top+.12);
   const sz=renderer.getSize(new THREE.Vector2());renderer.setSize(520,520,false);renderer.render(sceneG,c);const src=canvas.toDataURL();renderer.setSize(sz.x,sz.y,false);
   return new Promise(ok=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=520;const x=cv.getContext('2d');x.drawImage(im,0,0);x.font='11px sans-serif';
    for(let i=0;i<=26;i++){const y=i*20;x.strokeStyle=i%5?'rgba(255,0,0,.25)':'rgba(255,0,0,.7)';x.beginPath();x.moveTo(0,y);x.lineTo(520,y);x.stroke();x.fillStyle='red';if(i%5==0)x.fillText(((BODY.top+.12-W/2+i*.01)).toFixed(2),2,y-2)}ok(cv.toDataURL())};im.src=src})},redraw:()=>drawFx(),projW:(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam),r=canvas.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
@@ -4613,7 +4657,8 @@ function animate(now){requestAnimationFrame(animate);const t=now/1000,dt=Math.mi
   applyView(dt);
   if(G&&model){const rr=G.V>0.06?curRR():0,tgt=rr?clamp(G.V,0.25,1.1):0;bAmp+=(tgt-bAmp)*Math.min(1,dt*1.5);bph+=dt*Math.max(rr,6)/60*(G.paused?0:1);
     const cyc=bph%1,shape=cyc<0.4?Math.sin(cyc/0.4*Math.PI/2):Math.cos((cyc-0.4)/0.6*Math.PI/2);bagPh=G.bmv?shape:0;
-    U.breath.value=G.sitting?0:bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1);
+    const brS=clamp((BODY.feet-BODY.top)/1.65,.3,1);
+    U.breath.value=G.sitting?0:bAmp*(shape*2-1)*(G.lsp>0.3?0.35:1)*(G.cpr?0:1)*brS;
     const hurting=G.resp>0.18||(G.par>0.5&&G.depth<0.45)||G.lsp>0.2||(G.spo2d<88&&G.depth<0.4)||(G.phase===5&&(G.painScore??0)>3)||(G.ts>0.3&&G.depth<0.4);
     asleepSt=asleepSt?(G.depth>0.36||G.par>0.85||isArrest()):(G.depth>0.45||G.par>0.9||isArrest());
     if(!asleepSt&&t>nextBlink){blinkEnd=t+0.18;nextBlink=t+(hurting?1.6:2.8)+rnd()*3}
@@ -4836,8 +4881,17 @@ let Z;function buildZ(){Z={chest:[{c:[0,.12],r:[.12,.11],l:'the chest'}],face:[{
   /* the catheter site: on a big abdomen the groin sits lower and the belly hangs over it, so the target moves down
      with the body and is wide enough to hit even when you cannot see the skin under the drape */
   {const ob=typeof C!=='undefined'&&C&&(C.obese||C.pregnant),w=Math.max(1,(BODY.wT||SA.wT)/SA.wT);
-   Z.groin[0].c=[0,A.groin[1]-(ob?.025:0)];Z.groin[0].r=[Math.min(.13,.085*w),.085]}}
+   Z.groin[0].c=[0,A.groin[1]-(ob?.025:0)];Z.groin[0].r=[Math.min(.13,.085*w),.085]}
+  neoZ();}
 buildZ();
+function neoZ(){
+  if(!(C&&C.neonate&&NEOPT))return;
+  const side2=(k,lab,r)=>[-1,1].map(s=>{const p=neoG(k+(s<0?'L':'R'));return p?{c:p,r:r||[.045,.045],s,l:lab}:null}).filter(Boolean);
+  const arm=side2('arm','the arm'),hand=side2('hand','the hand'),foot=side2('foot','the foot');
+  if(arm.length)Z.arm=arm;
+  if(hand.length){Z.hand=hand;Z.wrist=side2('hand','the wrist',[.035,.035]);Z.forearm=side2('arm','the forearm',[.035,.035]);Z.finger=side2('hand','the hand',[.04,.04])}
+  if(foot.length)Z.foot=foot;
+}
 const TOOL_Z={eye:'face',warm:'chest',prone:'chest',tubeck:'face',ecg:'chest',steth:'chest',cpr:'chest',defib:'chest',needle:'chest',nibp:'arm',spo2:'finger',art:'wrist',abg:'wrist',tof:'forearm',iv:'hand',ivLeg:'foot',
   cvc:'neck',fona:'neck',temp:'face',bis:'fore',foley:'groin',mask:'face',bmv:'face',jaw:'face',lma:'face',ett:'face',vl:'face'};
 const SIDE0={nibp:-1,iv:-1,spo2:1,art:1,tof:1,ivLeg:-1};
