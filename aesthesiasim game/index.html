@@ -385,6 +385,7 @@ html,body{background:#0b1b38}
   <div class="mh2">Play</div>
     <button class="mcard" onclick="openPlay()"><i style="background:#3f7cc0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><h3>Anaesthesia cases</h3><div class="sub">Pre-op to recovery · live monitor &amp; machine</div></div><span class="chev">›</span></button>
     <button class="mcard drill" onclick="openPlay('drills')"><i style="background:#c0563f"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg></i><div><h3>Crisis drills</h3><div class="sub">Jump straight into an emergency</div></div><span class="chev">›</span></button>
+    <button class="mcard" onclick="openCpr()"><i style="background:#c02f45"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.500-4.600-9.300-9A5 5 0 0 1 12 6.700a5 5 0 0 1 9.300 4.800c-1.800 4.400-9.300 9-9.300 9z"/><path d="M6.500 12.500h3l1.500-2.500 2 5 1.500-2.500h3"/></svg></i><div><h3>CPR <span class="newTag">NEW</span></h3><div class="sub">4 cardiac arrests · compress, shock, treat</div></div><span class="chev">›</span></button>
     <button class="mcard" onclick="openMedical()"><i style="background:#2e8a6a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/></svg></i><div><h3>Medical cases <span class="newTag">NEW</span></h3><div class="sub">6 emergencies · talk, examine, test, diagnose</div></div><span class="chev">›</span></button>
     <button class="mcard" onclick="openPlay('exam')"><i style="background:#7a4fc0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="10" r="2"/></svg></i><div><h3>Clinical exam · CVS</h3><div class="sub">Examine, listen to the heart, diagnose</div></div><span class="chev">›</span></button>
     <button class="mcard" onclick="openIntubation()"><i style="background:#a83f78"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v7"/><path d="M12 10c-4 0-7 3-7 7v2h4v-3M12 10c4 0 7 3 7 7v2h-4v-3"/></svg></i><div><h3>Intubation practice</h3><div class="sub">Laryngoscopy · 3 airways</div></div><span class="chev">›</span></button>
@@ -864,7 +865,7 @@ function isPro(){if(TEST_SITE)return true;const p=sbProfile;if(!p)return false;i
 function caseLocked(id){return !FREE_CASES.includes(id)&&!FREE_EXAMS.includes(id)&&!(typeof FREE_INTUB!=='undefined'&&FREE_INTUB.includes(id))&&!isPro();}
 function proBadge(){return '<span style="background:linear-gradient(90deg,#f5d042,#f39c4a);color:#2a1a00;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle">🔒 PRO</span>';}
 function showUpgrade(){
-  const perks=['All 14 simulator cases in the 3D operating room — shock, sepsis, trauma, burns, crash C-section…','All 6 CVS clinical-exam patients with heart sounds','Intubation practice — all 3 laryngoscopy cases','Every difficulty level, leaderboard & full stats','New cases as they are released'];
+  const perks=['All 14 simulator cases in the 3D operating room — shock, sepsis, trauma, burns, crash C-section…','All 6 CVS clinical-exam patients with heart sounds','CPR — all 4 cardiac arrests, from first look to ICU','Intubation practice — all 3 laryngoscopy cases','Every difficulty level, leaderboard & full stats','New cases as they are released'];
   let body;
   if(!sb) body=`<p>Upgrading needs an internet connection and the game running on the live website.</p><div class="row"><button class="btn primary" onclick="hideModal()">OK</button></div>`;
   else if(!sbUser) body=`<p>Create a free account first — Pro is unlocked on your account, so use the <b>same email</b> at checkout.</p><div class="row"><button class="btn" onclick="hideModal()">Later</button><button class="btn primary" onclick="hideModal();openAuth('signup')">Create free account</button></div>`;
@@ -1155,6 +1156,26 @@ function openMedical(){
 }
 function closeMedical(){const ov=document.getElementById('medOv');if(medFrame){medFrame.remove();medFrame=null;}if(ov)ov.style.display='none';document.body.style.overflow='';try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
 window.addEventListener('message',e=>{if(!medFrame||e.source!==medFrame.contentWindow)return;const m=e.data||{};if(m.src==='medical'&&m.type==='close')closeMedical();});
+/* ---- CPR (adult cardiac arrest simulator in /cpr) ---- */
+let cprFrame=null;
+function openCpr(){
+  let ov=document.getElementById('cprOv');
+  if(!ov){ov=document.createElement('div');ov.id='cprOv';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:#cfe3f5;display:none';document.body.appendChild(ov);}
+  if(!cprFrame){cprFrame=document.createElement('iframe');cprFrame.title='CPR';cprFrame.setAttribute('allow','autoplay; fullscreen; vibrate');cprFrame.setAttribute('allowfullscreen','');
+    cprFrame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';cprFrame.src='/cpr/index.html';ov.appendChild(cprFrame);}
+  ov.style.display='block';document.body.style.overflow='hidden';
+}
+function closeCpr(){const ov=document.getElementById('cprOv');if(cprFrame){cprFrame.remove();cprFrame=null;}if(ov)ov.style.display='none';document.body.style.overflow='';}
+window.addEventListener('message',e=>{if(!cprFrame||e.source!==cprFrame.contentWindow)return;const m=e.data||{};if(m.src==='cpr'&&m.type==='result')saveCprResult(m);});
+function saveCprResult(m){
+  if(!NEW_CASE_NAMES[m.caseId])return;
+  const pts=Math.max(0,Math.min(1000,Math.round((m.score||0)*10))),d=DIFF[m.level]?m.level:'student';
+  const st=loadStats();st.best=st.best||{};const key=m.caseId+'_'+d;if(!st.best[key]||pts>st.best[key])st.best[key]=pts;
+  st.history=(st.history||[]).slice(-29);st.history.push({c:m.caseId,d,s:pts,died:!m.survived,date:Date.now()});saveStats(st);
+  const rec={case_id:m.caseId,case_name:m.name+' (CPR)',difficulty:d,score:pts,grade:m.grade,survived:!!m.survived,duration_s:m.duration,hints_used:0,
+    events:[m.survived?"rosc":"died"],mistakes:m.mistakes||[],good:(m.good||[]).slice(0,30),bad:(m.bad||[]).slice(0,30),app_version:APP_VERSION};
+  saveGameOnline(rec).then(r=>{try{cprFrame&&cprFrame.contentWindow.postMessage({src:'aesthesiasim',type:'saved',text:r==='ok'?'☁ Saved to your account':r==='queued'?'Saved on this device — uploads when online':'Sign in to save your scores'},location.origin)}catch(e){}});
+}
 /* ---- Intubation practice (embedded laryngoscopy simulator) ---- */
 const INTUB_CASES=[{id:'int_routine',name:'Routine adult'},{id:'int_secretions',name:'Secretions'},{id:'int_anterior',name:'Anterior larynx'}];
 const FREE_INTUB=[];
@@ -1205,7 +1226,7 @@ async function loadBoard(){
     if(error) throw error;
     if(!data||!data.length){body.innerHTML='<p class="muted" style="text-align:center;margin-top:30px">No scores yet — be the first! 🏆</p>';return;}
     const me=myName();
-    body.innerHTML=data.map(r=>{const c=CASES.find(x=>x.id===r.case_id)||(EXAMS.find(x=>x.id===r.case_id)&&{name:EXAMS.find(x=>x.id===r.case_id).name,proc:'CVS exam'})||(intubName(r.case_id)&&{name:intubName(r.case_id),proc:'Intubation practice'});return `<div class="lbRow ${r.rank<=3?'top'+r.rank:''}" ${sbUser&&r.display_name===me?'style="background:#163a3a;border-radius:8px"':''}><div class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</div><div>${esc(r.display_name)}<small>${c?esc(c.name+' — '+c.proc):esc(r.case_id)}</small></div><div class="sc">${r.best_score}</div></div>`}).join('')
+    body.innerHTML=data.map(r=>{const c=CASES.find(x=>x.id===r.case_id)||(EXAMS.find(x=>x.id===r.case_id)&&{name:EXAMS.find(x=>x.id===r.case_id).name,proc:'CVS exam'})||(intubName(r.case_id)&&{name:intubName(r.case_id),proc:'Intubation practice'});return `<div class="lbRow ${r.rank<=3?'top'+r.rank:''}" ${sbUser&&r.display_name===me?'style="background:#163a3a;border-radius:8px"':''}><div class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</div><div>${esc(r.display_name)}<small>${c?esc(c.name+' — '+c.proc):esc(caseName(r.case_id))}</small></div><div class="sc">${r.best_score}</div></div>`}).join('')
       +(sbUser?'':`<button class="btn primary" style="width:100%;margin-top:14px" onclick="openAuth('signup')">Create an account to join the leaderboard</button>`);
   }catch(e){body.innerHTML=`<p class="authMsg err">${esc(niceErr(e))}</p>`;}
 }
@@ -1445,7 +1466,7 @@ function copyAff(l){try{navigator.clipboard.writeText(l);$('#affMsg').textConten
 function openAdmin(){show('admin');loadAdmin();}
 function affOf(af,id){return (af||[]).find(a=>a.id===id);}
 function caseName(id){const e=typeof EXAMS!=='undefined'&&EXAMS.find(x=>x.id===id);if(e)return '🩺 '+e.name+' · CVS exam';const ib=intubName(id);if(ib)return '🫁 '+ib+' · Intubation';const c=CASES.find(x=>x.id===id);if(c)return c.name+' · '+c.proc.split('—')[0].trim();return NEW_CASE_NAMES[id]||id;}
-const NEW_CASE_NAMES={oliver:'Oliver · Return to theatre (bleeding tonsil)',robert:'Robert · Right hemicolectomy',lucas:'Lucas · Burn excision and skin grafting'};
+const NEW_CASE_NAMES={oliver:'Oliver · Return to theatre (bleeding tonsil)',robert:'Robert · Right hemicolectomy',lucas:'Lucas · Burn excision and skin grafting',cpr_vf:'Sudden collapse · CPR',cpr_k:'Dialysis patient · CPR',cpr_bleed:'After an operation · CPR',cpr_asy:'Found not breathing · CPR'};
 function planCell(p){
   const active=p.plan==='lifetime'||(p.plan==='pro'&&(!p.pro_until||new Date(p.pro_until)>new Date()));
   const lbl=p.plan==='lifetime'?'⭐ Lifetime':active?`⭐ Pro${p.pro_until?'<br><small class="muted">to '+new Date(p.pro_until).toLocaleDateString()+'</small>':''}`:'Free';
@@ -3443,7 +3464,7 @@ function openStats(){
   let rows=CASES.map(c=>`<div class="ctrlRow"><div class="lbl">${c.name}<small>${c.proc}</small></div><div style="font-family:var(--mono);font-size:12px;text-align:right">${['student','resident','consultant'].map(d=>`${d[0].toUpperCase()}: ${st.best&&st.best[c.id+'_'+d]||'–'}`).join('<br>')}</div></div>`).join('');
   $('#statsBody').innerHTML=`<div class="card"><div class="statGrid"><div>Cases played<b>${played}</b></div><div>Survival rate<b>${played?Math.round((st.survived||0)/played*100):0}%</b></div><div>Average score<b>${played?Math.round((st.total||0)/played):0}</b></div><div>Patients lost<b>${played-(st.survived||0)}</b></div></div></div>
   <div class="card"><h3>High scores (S / R / C)</h3>${rows}</div>
-  <div class="card"><h3>Recent cases</h3><div class="logList">${(st.history||[]).slice().reverse().slice(0,10).map(hh=>`<div><time>${hh.d[0].toUpperCase()}</time><span class="${hh.died?'bad':'good'}">${(CASES.find(c=>c.id===hh.c)||{}).name||(typeof EXAMS!=='undefined'&&(EXAMS.find(c=>c.id===hh.c)||{}).name)||intubName(hh.c)||hh.c} — ${hh.s} pts ${hh.died?'✝':''}</span></div>`).join('')||'<div class="muted">No cases yet</div>'}</div></div>
+  <div class="card"><h3>Recent cases</h3><div class="logList">${(st.history||[]).slice().reverse().slice(0,10).map(hh=>`<div><time>${hh.d[0].toUpperCase()}</time><span class="${hh.died?'bad':'good'}">${(CASES.find(c=>c.id===hh.c)||{}).name||(typeof EXAMS!=='undefined'&&(EXAMS.find(c=>c.id===hh.c)||{}).name)||intubName(hh.c)||NEW_CASE_NAMES[hh.c]||hh.c} — ${hh.s} pts ${hh.died?'✝':''}</span></div>`).join('')||'<div class="muted">No cases yet</div>'}</div></div>
   <div style="padding:0 14px 20px"><button class="btn danger" style="width:100%" onclick="saveStats({});openStats()">Reset stats</button></div>`;
   show('stats');
 }

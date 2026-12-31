@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<base href="/cpr/">
+<title>CPR — AesthesiaSim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* same tokens as aesthesiasim.com/play */
+:root{color-scheme:light;--floor:#cfe3f5;--ink:#0f2547;--muted:#5a6b84;--card:#fff;--line:#d5e2ef;--mon:#0a1a36;--hr:#3ee07a;--sp:#4fd3ff;--co2:#ffd84a;--bad:#c81e28;--go:#1e9e5a;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1b38;font:15px/1.4 Inter,system-ui,sans-serif;color:var(--ink);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #2f6df6;outline-offset:2px}
+.mono,.mono b{font-family:"JetBrains Mono",ui-monospace,monospace}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;background:var(--floor)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ui{position:absolute;z-index:3}
+#task{left:calc(10px + var(--sl));top:calc(10px + var(--st));width:min(330px,calc(100% - 222px));background:rgba(255,255,255,.95);border-radius:14px;padding:10px 13px;box-shadow:0 2px 12px rgba(15,37,71,.16);pointer-events:none}
+#task b{display:block;font-size:15px;line-height:1.25}#task span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+#task span:empty{display:none}
+#meta{right:calc(10px + var(--sr));top:calc(10px + var(--st));display:flex;gap:6px}
+#meta>*{background:rgba(255,255,255,.95);border-radius:10px;min-height:36px;padding:0 10px;font-weight:700;font-size:13px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(15,37,71,.14)}
+#say{left:12px;right:12px;margin:auto;width:fit-content;top:calc(70px + var(--sd,0px) + var(--st));max-width:440px;background:var(--ink);color:#fff;border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;text-align:center;pointer-events:none;transition:opacity .2s;opacity:0}
+#say.on{opacity:1}#say small{display:block;font-weight:700;font-size:13px;color:var(--co2)}
+#say.aed{background:#7a1016}
+/* right column: monitor, coach, defibrillator */
+#side{right:calc(10px + var(--sr));top:calc(54px + var(--st));width:238px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#mon{background:var(--mon);border-radius:12px;overflow:hidden}#mon canvas{display:block;width:100%;height:138px}
+#coach{background:var(--mon);color:#e8f0fb;border-radius:12px;padding:6px 9px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+#coach .n{font:700 19px/1.1 "JetBrains Mono",monospace;color:var(--hr)}#coach .n.lo{color:var(--co2)}#coach .n.hi{color:#ff7b7b}
+#coach small{display:block;font-size:13px;color:#a9bcd8;white-space:nowrap}
+#dep{grid-column:1/-1;position:relative;height:9px;border-radius:5px;background:#1b3158;overflow:hidden}
+#dep i{position:absolute;top:0;bottom:0;left:66.6%;width:13.4%;background:rgba(62,224,122,.75)}#dep u{position:absolute;top:0;bottom:0;left:0;width:0;background:rgba(79,211,255,.6);border-right:3px solid #fff}
+#df{background:#fff;border-radius:12px;padding:6px;display:grid;grid-template-columns:40px 1fr 40px 1.25fr;gap:5px;pointer-events:auto;box-shadow:0 2px 10px rgba(15,37,71,.16)}
+#df button{min-height:40px;border-radius:9px;background:#e6eef7;font-weight:800}#df b{display:grid;place-items:center;font:700 15px "JetBrains Mono",monospace}
+#df .w{grid-column:span 3}#df #shk{background:#d9a9ac;color:#fff}#df #shk.on{background:var(--bad);animation:gl .7s infinite alternate}#df #clr.on{background:var(--ink);color:#fff}#df #chg.on{background:var(--co2)}
+@keyframes gl{to{box-shadow:0 0 0 5px rgba(200,30,40,.35)}}
+/* tools drawer */
+#tools{position:absolute;z-index:8;left:0;top:0;bottom:0;width:min(420px,calc(100% - 256px));background:var(--floor);display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(15,37,71,.25);padding-left:var(--sl);padding-top:var(--st)}
+#tools .tb{display:flex;gap:5px;padding:9px 10px 6px;overflow-x:auto}#tools .tb button:last-child{position:sticky;right:-10px;box-shadow:-8px 0 8px var(--floor)}#tools .tb button{flex:none;min-height:40px;padding:0 10px;border-radius:10px;background:#fff;font-weight:700;font-size:14px}#tools .tb button[aria-selected=true]{background:var(--ink);color:#fff}
+#tools .bd{flex:1;overflow-y:auto;padding:2px 10px calc(14px + var(--sb));touch-action:pan-y}
+.it{display:flex;width:100%;align-items:center;gap:10px;background:#fff;border-radius:13px;padding:9px 12px;margin-bottom:6px;text-align:left;min-height:54px;font-weight:700}
+.it span{flex:1}.it small{display:block;font-weight:400;font-size:13px;color:var(--muted);line-height:1.3}.it em{font-style:normal;font-size:13px;font-weight:700;color:var(--go);white-space:nowrap}.it:disabled{opacity:.5}
+.dose{background:#fff;border-radius:14px;padding:14px}.dose h3{margin:0;font-size:17px}.dose p{margin:3px 0 10px;font-size:14px;color:var(--muted)}
+.stp{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center;margin-bottom:10px}.stp button{min-height:52px;border-radius:12px;background:#e6eef7;font-size:22px;font-weight:800}.stp b{font:700 26px "JetBrains Mono",monospace}.stp small{display:block;color:var(--muted);font-size:13px}
+.go.alt{background:#e6eef7;color:var(--ink);margin-top:7px;font-size:15px;min-height:46px}
+#c{transition:filter 3.5s}#c.gone{filter:grayscale(.75) brightness(.62)}
+/* choices after the arrest */
+#nb{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:20;background:#cfe3f5}#care{z-index:11}.opt{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:12px;padding:11px 13px;margin-bottom:6px;min-height:48px;font-weight:600;border:2px solid transparent}.opt i{flex:none;width:22px;height:22px;border:2px solid #8fa3bb;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:15px;line-height:1;color:#fff}.opt.one i{border-radius:50%}.opt[aria-pressed=true]{border-color:var(--ink)}.opt[aria-pressed=true] i{background:var(--ink);border-color:var(--ink)}.cg{columns:2 300px;column-gap:18px}.cg section{break-inside:avoid;margin-bottom:12px}.cg h2{margin:0;padding:4px 0 7px}#care{padding-bottom:0}#care .go{position:sticky;bottom:calc(12px + var(--sb));margin-bottom:12px;box-shadow:0 26px 0 14px var(--floor),0 -8px 16px var(--floor)}
+/* card for results */
+#card{position:absolute;z-index:9;inset:0;background:rgba(11,27,56,.55);display:grid;place-items:center;padding:12px;overflow:auto}#card>div{background:#fff;border-radius:18px;padding:16px;width:min(560px,100%)}#card h3{margin:0 0 8px;font-size:18px}#card canvas{width:100%;display:block;border-radius:8px}
+#card table{width:100%;border-collapse:collapse;font-size:14px}#card td{padding:5px 4px;border-bottom:1px solid var(--line)}#card td:last-child{text-align:right;font-weight:700}
+/* laryngoscopy */
+#lar{position:absolute;inset:0;z-index:2;background:#12060a}#lar canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#epi{left:calc(10px + var(--sl));top:calc(92px + var(--st));background:rgba(255,255,255,.95);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px rgba(15,37,71,.14)}
+#cnt{left:50%;bottom:calc(var(--dk,74px) + 8px);transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 0 10px #fff,0 0 4px #fff}
+#cnt b{font:700 54px/1 "JetBrains Mono",monospace;display:block}#cnt span{font-weight:700;font-size:14px}
+#cnt.due b{color:var(--bad)}
+#off{left:calc(10px + var(--sl));bottom:calc(var(--dk,74px) + 8px);background:var(--bad);color:#fff;border-radius:10px;padding:6px 11px;font-weight:700;font-size:14px;pointer-events:none}
+#dock{left:0;right:0;bottom:0;padding:10px calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:none}
+#dock button{pointer-events:auto;min-height:52px;padding:8px 17px;border-radius:14px;background:#fff;font-weight:700;box-shadow:0 3px 0 rgba(15,37,71,.18),0 4px 14px rgba(15,37,71,.16);touch-action:manipulation}
+#dock button:active{transform:translateY(2px)}
+#dock button.next{background:var(--ink);color:#fff}
+#dock button.red{background:var(--bad);color:#fff}
+#dock button.did{opacity:.5}
+@media(orientation:landscape){#dock.nar{right:256px}#cnt.nar{left:calc(50% - 128px)}}
+@media(orientation:portrait){#side{left:calc(10px + var(--sl));width:auto;top:calc(54px + var(--st))}#task{width:auto;right:calc(10px + var(--sr));top:calc(60px + var(--sd,0px) + var(--st))}#say{top:calc(134px + var(--sd,0px) + var(--st))}#mon canvas{height:124px}#df{grid-template-columns:44px 1fr 44px 1.2fr 1fr 1fr}#df .w{grid-column:auto}#tools{right:0;top:auto;width:auto;height:56%;border-radius:18px 18px 0 0;padding-top:0}#epi{top:auto;bottom:calc(var(--dk,74px) + 50px)}}
+#ring{width:92px;height:92px;margin:-46px 0 0 -46px;pointer-events:none}
+#ring text{font:700 24px "JetBrains Mono",monospace;fill:var(--ink)}
+.flt{position:absolute;z-index:4;transform:translate(-50%,-50%);font-weight:800;font-size:19px;pointer-events:none;text-shadow:0 0 4px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;animation:f .9s ease-out forwards}
+@keyframes f{to{transform:translate(-50%,-170%);opacity:0}}
+#flash{inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.sheet{position:absolute;inset:0;z-index:10;overflow:auto;background:var(--floor);padding:calc(18px + var(--st)) calc(16px + var(--sr)) calc(24px + var(--sb)) calc(16px + var(--sl));user-select:text;-webkit-user-select:text}
+.sheet>div{max-width:760px;margin:0 auto}
+#start{background:linear-gradient(90deg,rgba(207,227,245,.97) 0 min(520px,46%),rgba(207,227,245,.02) min(700px,64%))}
+#start>div{margin:0;max-width:min(510px,48vw);min-height:100%;display:flex;flex-direction:column;justify-content:center}
+@media(orientation:portrait){#start{background:linear-gradient(0deg,rgba(207,227,245,.98) 46%,rgba(207,227,245,.02) 58%)}#start>div{max-width:none;justify-content:flex-end}}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:17px;margin:20px 0 8px}
+.sheet p{margin:0 0 12px;color:var(--muted)}
+.sh{font-size:14px;margin:6px 0 5px}.g3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}.seg{display:flex;gap:8px;margin-bottom:8px}#dom button{min-height:44px;padding:6px 11px}@media(max-height:430px){.sheet{padding-top:8px;padding-bottom:8px}h1{font-size:24px}.sheet p{margin-bottom:6px;font-size:14px}.seg{margin-bottom:6px;gap:6px}.seg button{padding:6px 9px;min-height:44px;font-size:14px;border-radius:11px}.go{min-height:46px}#load:empty{display:none}#start p,#levels small,#dom small{display:none}#levels button,#dom button{min-height:40px;text-align:center}.sh{margin:2px 0 3px}#start .go{min-height:42px}#start>div{min-height:calc(100dvh - 12px)}#start h1{font-size:20px;margin:0}#start .seg{margin-bottom:4px}#cases button{padding:4px 9px}.sheet#start{padding-top:6px;padding-bottom:6px}#levels button,#dom button{min-height:34px;padding:4px}}
+.seg button{flex:1;background:#fff;border-radius:14px;padding:10px 11px;text-align:left;min-height:52px;font-weight:700;border:2px solid transparent}
+.seg small{display:block;font-weight:400;font-size:13px;line-height:1.3;color:var(--muted)}
+.seg button[aria-pressed=true]{border-color:var(--ink)}
+.go{background:var(--ink);color:#fff;border-radius:14px;min-height:54px;padding:0 26px;font-weight:800;font-size:16px;width:100%}
+.go:disabled{opacity:.6}
+.top2{display:flex;gap:18px;align-items:center;margin-bottom:6px}
+.grade{font:800 78px/1 Inter;flex:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+.stats div{background:#fff;border-radius:14px;padding:11px 12px;font-size:13px;color:var(--muted)}
+.stats b{display:block;font-size:23px;color:var(--ink)}.stats .ok b{color:var(--go)}.stats .no b{color:var(--bad)}
+#chart{width:100%;height:150px;background:var(--mon);border-radius:14px;display:block}
+.li{display:flex;gap:10px;background:#fff;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--line)}
+.li:first-child{border-radius:14px 14px 0 0}.li:last-child{border-radius:0 0 14px 14px;border:0}
+.li span{flex:1}.li small{display:block;color:var(--muted);font-size:13px}.li b.y{color:var(--go)}.li b.n{color:var(--bad)}.li b.h{color:#8a6200}
+#load{font-weight:700;color:var(--muted);margin-top:8px;font-size:13px;min-height:18px}
+@media(max-height:430px) and (orientation:landscape){#cnt b{font-size:42px}#dock button{min-height:46px;padding:7px 13px}#say{top:calc(12px + var(--st));left:calc(350px + var(--sl));right:calc(258px + var(--sr))}#side{top:calc(52px + var(--st));gap:5px}#mon canvas{height:126px}}
+/* patient list: same parts and sizes as the /play patient list */
+#list{position:absolute;inset:0;z-index:12;overflow-y:auto;background:var(--floor);padding:calc(18px + var(--st)) calc(14px + var(--sr)) calc(30px + var(--sb)) calc(14px + var(--sl))}
+#list>div{max-width:592px;margin:0 auto}@media(orientation:portrait){#list>div{max-width:440px}}
+.bk{display:block;margin:0 0 6px;font-weight:700;font-size:13px;color:#34496a;padding:8px 10px 8px 2px;min-height:36px}
+.brand{display:flex;align-items:center;gap:10px;margin:2px 2px 14px}.brand i{width:36px;height:36px;border-radius:10px;background:var(--mon);display:grid;place-items:center;flex:none}
+.brand b{display:block;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.02em}.brand small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.segd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#b6cbe2;padding:4px;border-radius:12px}.segd button{padding:9px 0;min-height:38px;border-radius:9px;font-weight:700;font-size:13px;color:#34496a}.segd button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.dinfo{font-size:12px;color:#435a7b;margin:6px 4px 14px}.h2{font-size:13px;font-weight:700;color:#435a7b;margin:16px 4px 8px}
+.info{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 0 rgba(0,0,0,.05);font-size:13px;line-height:1.45}
+.case{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:8px;box-shadow:0 1px 0 rgba(0,0,0,.05)}.case:active{transform:scale(.98)}
+.case .av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px}.case>span:last-child{flex:1}
+.case h3{margin:0;font-size:15px}.case .sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}.case .meta{font-size:11px;font-weight:700;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.risk{padding:2px 7px;border-radius:6px;background:#e7eff8}.best{color:#11743d}.pro{background:linear-gradient(90deg,#f5d042,#f39c4a);color:#2a1a00;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+.box{position:absolute;inset:0;z-index:30;background:rgba(10,18,34,.62);display:grid;place-items:center;padding:14px;overflow:auto}.box>div{background:#fff;border-radius:20px;padding:20px;width:min(380px,100%);text-align:center}.box h3{margin:0 0 6px;font-size:20px;font-weight:800}.box p{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .go.alt{margin-top:0;min-height:54px;background:#fff}
+#start .bk{align-self:flex-start}#sv:empty{display:none}#sv{font-size:13px;font-weight:700;margin:4px 0 0}
+@media(max-height:430px){.box>div{padding:12px 16px}.box .go{min-height:42px}.box p{margin-bottom:8px}.box .go.alt{margin-top:5px}#start .bk{padding:0;min-height:28px;margin:0}}
+@media(max-width:780px) and (max-height:430px) and (orientation:landscape){#say{top:calc(76px + var(--st));left:calc(10px + var(--sl));right:calc(258px + var(--sr));margin:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-label="3D view of the patient"></canvas>
+  <div id="hud" hidden>
+    <div class="ui" id="task"><b></b><span></span></div>
+    <div class="ui" id="meta"><div class="mono" id="clk">0:00</div><button id="snd"></button><button id="spd" class="mono" aria-label="Game speed">1x</button><button id="again">Menu</button></div>
+    <div class="ui" id="say"></div>
+    <div class="ui" id="side"><div id="mon" hidden><canvas aria-label="Patient monitor"></canvas></div>
+      <div id="coach" hidden><div><div class="n" id="rate">--</div><small>a minute</small></div><div><div class="n" id="dcm">--</div><small>cm deep</small></div><div><div class="n" id="perf">--</div><small>blood flow</small></div><div id="dep"><i></i><u></u></div></div>
+      <div id="df" hidden><button id="jm" aria-label="Less energy">−</button><b id="jl">200 J</b><button id="jp" aria-label="More energy">+</button><button id="chg">Charge</button><button id="clr" class="w">All clear</button><button id="shk">Shock</button></div></div>
+    <div class="ui" id="epi" hidden></div>
+    <div class="ui" id="cnt" hidden><b>0</b><span></span></div>
+    <div class="ui" id="off" hidden></div>
+    <svg class="ui" id="ring" viewBox="0 0 92 92" hidden><circle cx="46" cy="46" r="38" fill="rgba(255,255,255,.9)" stroke="#d5e2ef" stroke-width="8"/><circle id="arc" cx="46" cy="46" r="38" fill="none" stroke="#1e9e5a" stroke-width="8" stroke-dasharray="0 239" transform="rotate(-90 46 46)"/><text x="46" y="55" text-anchor="middle" id="rtx"></text></svg>
+    <div class="ui" id="dock"></div>
+    <div class="ui" id="flash"></div>
+    <div id="tools" hidden><div class="tb" role="tablist"></div><div class="bd"></div></div>
+    <div id="lar" hidden><canvas></canvas></div>
+    <div id="card" hidden><div></div></div>
+  </div>
+  <div id="list"><div>
+    <button class="bk" id="toMain">‹ Main menu</button>
+    <div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b>CPR</b><small>Adult cardiac arrest · first look to ICU</small></div></div>
+    <div class="segd" id="levels"></div><div class="dinfo" id="dinfo"></div>
+    <div class="info"><b>You find him on the floor</b><br>Check him, call for help and start CPR. Press and let go on his chest to compress. When the team arrives you lead: shocks, drugs, airway and the cause.</div>
+    <div class="h2">Patient cases</div><div id="cases"></div>
+  </div></div>
+  <div class="sheet" id="start" hidden><div>
+    <button class="bk" id="toList">‹ Patient cases</button>
+    <h1 id="bT"></h1><p id="bS"></p>
+    <h2 class="sh">Your stronger hand</h2><div class="seg" id="dom"></div>
+    <button class="go" id="play" disabled>Bringing in the patient…</button>
+    <button class="go alt" id="stest" style="font-size:15px">Test the sound</button>
+    <div id="load"></div>
+  </div></div>
+  <div class="sheet" id="care" hidden><div></div></div>
+  <div class="sheet" id="report" hidden><div></div></div>
+  <div class="box" id="pause" hidden><div><h3>Paused</h3><p>The clock has stopped.</p><button class="go" id="pGo">Continue</button><button class="go alt" id="pRe">Start this case again</button><button class="go alt" id="pLi">Patient cases</button><button class="go alt" id="pMa">Main menu</button></div></div>
+  <div class="box" id="wall" hidden><div><div style="font-size:36px;line-height:1.2">🔒</div><h3>CPR cases are Pro</h3><p>Unlock <b>AesthesiaSim Pro</b> to run all 4 cardiac arrests, plus every anaesthesia case, the crisis drills and the clinical exam.</p><button class="go" id="wU">⭐ Unlock Pro</button><button class="go alt" id="wB">Back to patient cases</button></div></div>
+</div>
+<script type="importmap">{"imports":{"three":"/vendor/three160/three.module.min.js","three/addons/":"/vendor/three160/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================= PATIENT MODEL: swap here =================
+   url     GLB saved as {"glb":"<base64>"} (same as the /play assets) or a plain .glb
+   standing true  = model stands facing +z in a T-pose; it is laid down and its arms are lowered
+            false = model is already lying on its back, head towards -z, face up
+   marks   distances from the top of the head, as a fraction of body length */
+const MEN={
+  heavy:{url:'assets/obese.glb.json',standing:true,height:1.78,armNear:58,armFar:26,sx:.25,arm:[.51,.855,.37],shin:[-.14,.765],sh:.2,gown:[.46,.44,.5],dy:.1,skin:['#c4987f','#d9b09a','#94614a','#9a5a48'],
+    marks:{mouth:.097,neck:.16,shoulder:.22,sternum:.268,padHigh:.215,padLow:.31}},
+  old:{url:'assets/oldman.glb.json',standing:true,height:1.7,armNear:62,armFar:22,sx:.17,arm:[.472,.83,.31],shin:[-.065,.715],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c39a85','#d2ad98','#8f6350','#8a5546'],
+    marks:{mouth:.0965,neck:.155,shoulder:.22,sternum:.28,padHigh:.212,padLow:.305}},
+  young:{url:'assets/man.glb.json',standing:true,height:1.8,armNear:62,armFar:22,sx:.17,arm:[.455,.8,.3],shin:[-.085,.705],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c79273','#dba988','#8f5c43','#7c4636'],
+    marks:{mouth:.093,neck:.142,shoulder:.2,sternum:.267,padHigh:.2,padLow:.292}},
+  middle:{url:'assets/olderman.glb.json',standing:true,height:1.76,armNear:62,armFar:22,sx:.17,arm:[.445,.78,.295],shin:[-.082,.72],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#d3a18d','#e2b7a4','#a06a56','#a35f50'],
+    marks:{mouth:.096,neck:.151,shoulder:.243,sternum:.288,padHigh:.218,padLow:.312}}};
+
+const CASES=[
+ {id:'vf',age:52,stars:1,man:'heavy',name:'Sudden collapse',sub:'Chest pain, then he fell',rhythm:'vf',M:.74,vol:1,K:4.1,Hb:14.1,hx:'Sam: He is 52. He had crushing chest pain for an hour, then he dropped in front of us. High blood pressure, very overweight, and he smokes. No allergies.'},
+ {id:'k',age:74,stars:2,man:'old',name:'Dialysis patient',sub:'Found weak, then no answer',rhythm:'wpea',M:.62,vol:.95,K:8.2,Hb:10.2,hx:'Sam: He is 74 with kidney failure. He missed his last two dialysis sessions. He was weak all morning. No allergies.'},
+ {id:'bleed',age:31,stars:3,man:'young',name:'After an operation',sub:'Pale and dizzy, then fell',rhythm:'pea',M:.62,vol:.36,K:4.6,Hb:5.1,hx:'Sam: He is 31, first day after a spleen operation. His pulse was 130 and his belly was getting bigger. No allergies.'},
+ {id:'asy',age:58,stars:2,man:'middle',name:'Found not breathing',sub:'Morphine pump, slow breaths, then none',rhythm:'asystole',M:.5,vol:1,K:4.9,Hb:13.2,sat:46,ph:7.12,br:.88,hx:'Sam: He is 58, on a morphine pump after a knee operation. Twenty minutes ago he was very sleepy and breathing slowly. Then we found him on the floor, blue. No allergies.'}];
+const LEVELS=[
+ {id:'student',name:'Student',sub:'Beat, live coaching and the next step shown',hints:1,coach:1},
+ {id:'resident',name:'Resident',sub:'Rate, depth and blood flow shown · no hints',hints:0,coach:1},
+ {id:'consultant',name:'Consultant',sub:'Monitor only · no coaching · you lead',hints:0,coach:0}];
+const DOM=[{name:'Right-handed',sub:'Right hand below',low:1},{name:'Left-handed',sub:'Left hand below',low:0}];let HANDED=DOM[0];
+let CASE=CASES[0],LV=LEVELS[0],PAUSED=false;
+/* the main site around this page: account, Pro, difficulty and saved scores live there */
+const PAR=(()=>{try{return window.parent!==window&&window.parent.isPro?window.parent:null}catch(e){return null}})(),LOCAL=/^(localhost|127\.)/.test(location.hostname);
+const locked=()=>PAR?!!PAR.caseLocked('cpr_'+CASE.id):!LOCAL,setts=()=>{try{return JSON.parse(localStorage.getItem('aesthesiasim_settings')||'{}')}catch(e){return{}}},bestOf=id=>{try{return JSON.parse(localStorage.getItem('aesthesiasim_stats')||'{}').best?.['cpr_'+id+'_'+LV.id]}catch(e){}};
+LV=LEVELS.find(l=>l.id===setts().diff)||LV;try{if(localStorage.getItem('cpr-hand')==='l')HANDED=DOM[1]}catch(e){}
+const leave=()=>{if(PAR&&PAR.closeCpr)PAR.closeCpr();else location.href='/'};
+
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+/* ================= SOUND ================= */
+let AC=null,MG=null,SRAW=null,MUTE=false;const SB={},ST={},HM={},AL={p:0,n:0,at:0};
+try{MUTE=localStorage.getItem('rs-mute2')==='1'||setts().sound===false}catch(e){}
+let VOXBAD=false;const RAW=[];for(const u of['sfx','vox'])fetch('assets/'+u+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{RAW.push(j);sdec()}).catch(()=>{if(u==='vox')VOXBAD=true});
+let DEC=null,LEFT=0;const DC=()=>{if(DEC)return DEC;const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;try{DEC=new O(1,1,44100)}catch(e){DEC=AC}return DEC};
+function sdec(){if(!RAW.length||!DC())return;for(const j of RAW.splice(0))for(const k in j)if(k!=='_loops'){const s=atob(j[k]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);LEFT++;DEC.decodeAudioData(u.buffer,b=>{LEFT--;b.len=j._loops?.[k];SB[k]=b},()=>{LEFT--})}}
+/* Phones only let a page make sound after a finished tap, and an iPhone on silent mutes page sound unless a normal audio element is playing too.
+   So every tap wakes the sound up again, and a silent track keeps it on the media channel. */
+let SILA=null,GEST=-9e9,CLK=[0,0];
+function silent(){if(!SILA){const n=8000,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);SILA=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));SILA.loop=true;SILA.setAttribute('playsinline','')}if(SILA.paused)SILA.play().catch(()=>{})}
+const audio=()=>{try{const now=Date.now();if(AC&&AC.state==='running'&&now-CLK[0]>1500){if(AC.currentTime===CLK[1]&&CLK[0]){try{AC.close()}catch(e){}AC=null;for(const n in HM)delete HM[n];for(const n in ST)delete ST[n]}CLK=[now,AC?AC.currentTime:0]}
+  if(!AC){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=MUTE?0:VOL;const c=AC.createDynamicsCompressor(),l=AC.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=4;c.attack.value=.003;c.release.value=.15;l.threshold.value=-3;l.knee.value=0;l.ratio.value=20;l.attack.value=.001;l.release.value=.06;MG.connect(c).connect(l).connect(AC.destination)}
+  sdec();silent();if(AC.state!=='running'){GEST=performance.now();AC.resume()}}catch(e){}},VOL=.95;
+const aud=()=>AC&&(AC.state==='running'||performance.now()-GEST<900);
+for(const e of['pointerup','touchend','mousedown','click','keydown'])addEventListener(e,audio,true);
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b.id!=='shk')sfx('click',.16,{r:1.5,k:'ui'})},true);
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden){AC.suspend();SILA&&SILA.pause()}else{AC.resume();SILA&&SILA.play().catch(()=>{})}});
+/* ---- voices: one person speaks at a time, the next line waits its turn ---- */
+const VQ=[];let VNOW=null;
+const PANV={y:0,s:.35,h:.35,l:-.25,d:-.25,w:-.25,c:-.25,n:-.25,m:.15};
+function vplay(k,g=1,rate=1,at=0){const b=SB[k];if(!aud()||!b)return null;const s=AC.createBufferSource(),a=AC.createGain();s.buffer=b;s.playbackRate.value=rate;a.gain.value=g;let x=s;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=PANV[k[0]]||0;x=x.connect(p)}x.connect(a).connect(MG);s.start(AC.currentTime+at);return{s,a,k,end:AC.currentTime+at+b.duration/rate}}
+const vstop=(v,t=.08)=>{if(v)try{v.a.gain.setTargetAtTime(0,AC.currentTime,t/3);v.s.stop(AC.currentTime+t*2)}catch(e){}};
+/* cut: shouts and emergencies interrupt. soft: only if nobody is speaking */
+function vox(ks,o={}){ks=[].concat(ks);if(window.__slog)for(const k of ks)window.__slog.push('v:'+k);if(!aud())return;const c=AC.currentTime,busy=VNOW&&VNOW.end>c;if(o.soft&&(busy||VQ.length))return;if(o.cut){VQ.length=0;if(busy)vstop(VNOW);VNOW=null}else if(VQ.length>3)VQ.splice(0,VQ.length-1);for(const k of ks)VQ.push({k,t:c,g:o.g||1});vtick()}
+function vtick(){if(!AC||!VQ.length)return;const c=AC.currentTime;if(VNOW&&VNOW.end-.03>c)return;const q=VQ[0];if(c-q.t>7){VQ.shift();vtick();return}if(!SB[q.k]&&LEFT)return;VQ.shift();VNOW=vplay(q.k,q.g*1.15)||VNOW}
+setInterval(vtick,60);
+/* counting out loud has its own channel and is cut short by the next number */
+let CNTV=null;function count(k,rate=1.15,g=.8){if(window.__slog)window.__slog.push('v:'+k);if(VNOW&&AC&&VNOW.end>AC.currentTime)g*=.45;vstop(CNTV,.05);CNTV=vplay(k,g,rate)}
+const VMAP=[[/Floor is dry/,'ysafe'],[/^Help!/,'yhelp',1],[/^On my way/,'sway'],[/^Trolley is here/,'shere'],[/^He has a pulse! Stop/,'ypulse',1],[/^I found you/,'sfound',1],[/^I cannot\. My arm/,'sarm',1],[/tube came out/,'lout',1],[/hear gurgling/,'lgurg'],[/Only the right side/,'lright'],[/^Good air|\. Good air/,'lgood'],
+ [/epinephrine.* is in/i,'depi'],[/amiodarone.* is in/i,'damio'],[/lidocaine.* is in/i,'dlido'],[/calcium.* is in/i,'dca'],[/bicarbonate.* is in/i,'dbic'],[/magnesium.* is in/i,'dmg'],[/atropine.* is in/i,'datro'],[/naloxone.* is in/i,'dnalo'],[/saline is in/i,'dsal'],[/glucose.* is in/i,'dd10'],[/blood is in/i,'dbloodin'],[/ and flushed/,'dflush'],[/^Pump running/,'dnor'],[/^Fluid.* running fast/,'dfluid'],[/^Blood is running fast/,'dblood'],
+ [/^Blood gas is running/,'lgas'],[/^The blood gas is back/,'lgasb'],[/^Cuff is pumping/,'lpump'],[/^Cuff is on/,'lcuff'],[/^Stand clear/,'yclear',1],[/^Ow!/,'sow',1],[/^He had a pulse!/,'svf',1],[/^Still flat/,'sstill'],[/^He had electrical/,'sflat'],[/^That shock put/,'sput'],[/^No change\./,'snoch'],[/fingers just moved/,'sfing'],[/coughing on the tube/,'lcough'],[/^He coughed/,'lcough2'],[/everyone agree to stop/,'lstop'],[/Watch the CO/,'lbag'],[/How do we know/,'lbagq'],[/lost the pulse/,'slost',1],[/^Sir!/,'ysir',1],[/^No response/,'yno'],[/^It is reading/,'lread'],[/^Weak signal/,'lweak'],
+ [/is only \d/,'wco2'],[/hardly feel a pulse/,'wpulse'],[/Is he empty/,'wempty'],[/too many breaths/,'wfast'],[/Check your hand/,'whand'],[/Push deeper and faster/,'wpush'],
+ [/^Still limp/,'nlimp'],[/left side is quiet\. I/,'nlung'],[/needs a few seconds/,'nsig'],[/cord gas is back/,'ngas'],[/Do we agree to stop/,'nstop'],[/rate is over 100/,'n100'],[/trying to breathe!/,'nbre'],[/slowing again/,'nslow'],[/^Flat line/,'nflat'],[/cannot hear a heartbeat/,'nhear'],[/Look at the CO/,'nbag'],[/^He is not crying/,'mbirth',1],[/cord pulse is slow/,'mslow'],[/^He is crying/,'mcry',1],[/^Bone needle/,'sbone']];
+function voxSay(t){const L=[];let cut=0;for(const[x,k,c]of VMAP){const m=t.match(x);if(m){L.push([m.index,k]);cut|=c||0}}L.sort((a,b)=>a[0]-b[0]);if(!L.length)return;if(VOXBAD&&!MUTE){speak(t);return}vox(L.map(x=>x[1]),{cut})}
+/* one recorded sound. o: r speed, w wait, d length, a fade in, f low-pass, p left/right, gap shortest time between two of them */
+function sfx(n,g=.5,o={}){if(window.__slog)window.__slog.push(n);const b=SB[n];if(!b||!aud())return;const c=AC.currentTime,k=o.k||n;if(c-(ST[k]??-9)<(o.gap??.03))return;ST[k]=c;const t=c+(o.w||0),s=AC.createBufferSource(),a=AC.createGain(),d=o.d||b.duration/(o.r||1);s.buffer=b;s.playbackRate.value=o.r||1;
+  if(o.a||o.d){a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+(o.a||.01));a.gain.setValueAtTime(g,t+Math.max(o.a||.01,d*.55));a.gain.linearRampToValueAtTime(.0001,t+d)}else a.gain.value=g;
+  if(b.len){s.loop=true;s.loopStart=.1;s.loopEnd=.1+b.len}let x=s;if(o.f){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.f;x=x.connect(f)}if(o.p&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=o.p;x=x.connect(p)}x.connect(a).connect(MG);s.start(t);if(b.len||o.d)s.stop(t+d+.02)}
+/* a sound that lasts as long as the action: call it every frame */
+function hum(n,g=.3,r=1){if(window.__slog&&!HM[n])window.__slog.push(n+'~');const b=SB[n];if(!b||!aud())return;let h=HM[n];const t=AC.currentTime;if(!h){const s=AC.createBufferSource(),a=AC.createGain();s.buffer=b;s.loop=true;s.loopStart=.1;s.loopEnd=.1+b.len;a.gain.value=0;s.connect(a).connect(MG);s.start(0,.1);h=HM[n]={s,a}}h.a.gain.setTargetAtTime(g,t,.04);h.s.playbackRate.setTargetAtTime(r,t,.05);h.at=performance.now()}
+setInterval(()=>{for(const n in HM)if(performance.now()-HM[n].at>(n==='room'?900:260)){const h=HM[n],t=AC.currentTime;delete HM[n];h.a.gain.setTargetAtTime(0,t,.05);h.s.stop(t+.4)}},70);
+/* made in code: device tones. h = loudness of each harmonic */
+function tone(f,d,g=.1,type='sine',f2,w=0){if(!aud())return;const t=AC.currentTime+w,o=AC.createOscillator(),a=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+.004);a.gain.setValueAtTime(g,t+Math.max(.005,d-.025));a.gain.linearRampToValueAtTime(.0001,t+d);o.connect(a).connect(MG);o.start(t);o.stop(t+d+.01);return o}
+function noise(d,g=.1,freq=700,w=0,q=.8){if(!aud())return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.sin(Math.PI*Math.sqrt(i/n));const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const a=AC.createGain();a.gain.value=g;s.connect(f).connect(a).connect(MG);s.start(AC.currentTime+w)}
+/* heartbeat beep of the monitor: the tone drops as oxygen drops. Without an oxygen signal it stays the same */
+function qrs(sat){if(!AC)return;const c=AC.currentTime;if(c-(ST.q??-9)<.2)return;ST.q=c;if(window.__slog)window.__slog.push('beep');const f=sat==null?620:clamp(740*Math.pow(2,(sat-100)*.03),240,740);tone(f,.09,.16);tone(f*2,.07,.06);tone(f*3,.05,.025)}
+/* monitor alarm, IEC 60601-1-8 rhythm. 2 = high: 3 + 2 pulses, twice. 1 = medium: 3 slower pulses. Then someone silences it for a minute */
+function alarmS(p){if(!AC)return;const c=AC.currentTime;if(p!==AL.p){AL.p=p;AL.n=0;AL.at=c+1}if(!p)return;if(AL.n>=3&&c>AL.at+50)AL.n=0;if(AL.n>=3||c<AL.at)return;AL.n++;AL.at=c+(p>1?7:14);if(window.__slog)window.__slog.push('alarm'+p);
+  const P=(f,w,d,g)=>{for(const[m,k]of[[1,1],[2,.5],[3,.55],[4,.25],[5,.2]])tone(f*m,d,g*k,'sine',0,w)};if(p>1)for(const s of[0,1.75]){P(523,s,.13,.1);P(659,s+.22,.13,.1);P(784,s+.44,.13,.1);P(659,s+.9,.13,.1);P(784,s+1.12,.13,.1)}else[494,440,392].forEach((f,i)=>P(f,i*.4,.2,.06))}
+/* chest compression: four recorded thuds, never the same twice. x: 0.5 light to 1.2 deep */
+let THK=0;function thud(x=1,g=.55,o={}){THK=(THK+1+(Math.random()*3|0))%4;sfx('th'+(THK+1),g*x*(.9+Math.random()*.2),{r:(o.r||1)*(1.04-.08*x+Math.random()*.06),f:o.f||1500+1100*x,k:'th',gap:.16,p:o.p,w:o.w})}
+/* self-inflating bag: air out, valve click, bag fills again */
+const refillS=(r=1,g=1)=>{sfx('click',.16*g,{r:1.1*r});sfx('bag',.2*g,{r:.68*r,d:.6/r,a:.1,w:.05,f:3200})},bagS=(d=.9,r=1,g=1,eso)=>{sfx('bag',.4*g,{r,d,a:.1});if(eso)sfx('suc',.3*g,{r:.55,d,a:.1,f:1100,k:'gurgle'});sfx('click',.14*g,{r:1.1*r,w:d,k:'ck2'});sfx('bag',.17*g,{r:.68*r,d:.6/r,a:.1,w:d+.04,f:3200,k:'bg2'})};
+/* heart sounds: "lub" lower and longer, "dub" higher and shorter */
+const lubdub=(g=.5,gap=.14)=>{tone(95,.11,g,'sine',62);noise(.1,g*.6,190,0,1.5);tone(130,.07,g*.6,'sine',95,gap);noise(.07,g*.7,240,gap,1.5)};
+const SPK=()=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z" fill="currentColor"/>'+(MUTE?'<path d="M16 9.500l5 5m0-5l-5 5"/>':'<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>')+'</svg>',sndBtn=()=>{const b=$('snd');b.innerHTML=SPK();b.setAttribute('aria-label',MUTE?'Sound is off. Turn on':'Sound is on. Turn off')};
+sndBtn();$('stest').onclick=()=>{if(MUTE)$('snd').onclick();audio();const e=$('stest');e.textContent='Playing now…';lubdub(.32);for(let i=0;i<3;i++)setTimeout(()=>{ST.q=-9;qrs(100-i*4)},500+i*450);setTimeout(()=>{const ok=AC&&AC.state==='running';vox('sway',{cut:1});e.textContent=ok?'Heard it? If not, turn up the media volume. Tap to repeat':'Sound is still blocked. Tap again'},1900)};
+$('snd').onclick=()=>{MUTE=!MUTE;audio();if(MG)MG.gain.setTargetAtTime(MUTE?0:VOL,AC.currentTime,.02);try{localStorage.setItem('rs-mute2',MUTE?'1':'0')}catch(e){}sndBtn()};
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const buzz=m=>{try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}};
+
+/* ================= SCENE ================= */
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
+const S3=new THREE.Scene();S3.background=new THREE.Color(0xdbe8f3);S3.fog=new THREE.Fog(0xdbe8f3,4,9);
+const cam=new THREE.PerspectiveCamera(50,1,.02,30);
+S3.add(new THREE.HemisphereLight(0xffffff,0xb9c8d6,1.7));
+const sun=new THREE.DirectionalLight(0xfff4e4,2.3);sun.position.set(-.9,3,-.8);sun.target.position.set(0,0,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-1.7,right:1.7,top:1.7,bottom:-1.7,near:.5,far:6});sun.shadow.bias=-.0006;sun.shadow.normalBias=.012;S3.add(sun,sun.target);
+const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const box=(w,h,d,c,x,y,z,r=.012,o)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,r),c.isMaterial?c:mat(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m};
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+{ // ward
+  const ft=canvasTex(512,512,(g,w)=>{g.fillStyle='#c3d3de';g.fillRect(0,0,w,w);for(let i=0;i<2600;i++){g.fillStyle=['#aebfcb','#d5e2ea','#9fb3c2'][i%3];g.globalAlpha=.5;g.fillRect(Math.random()*w,Math.random()*w,1+Math.random()*3,1+Math.random()*2)}g.globalAlpha=1;g.strokeStyle='#a9bac6';g.lineWidth=2;g.strokeRect(0,0,w,w)});
+  ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(12,12);
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(12,12),mat(0xffffff,{map:ft,roughness:.42}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;S3.add(f);
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(12,3),mat(0xe9f1f6));wall.position.set(2.35,1.5,0);wall.rotation.y=-Math.PI/2;S3.add(wall);
+  const w2=new THREE.Mesh(new THREE.PlaneGeometry(12,3),mat(0xdfeaf2));w2.position.set(0,1.5,-2.6);S3.add(w2);
+  S3.add(box(.03,.14,12,0x5f7f98,2.33,.07,0),box(.05,.11,12,0x7fa3bd,2.3,.92,0,.02));
+  // bed
+  const steel=mat(0xb8c4cc,{metalness:.6,roughness:.35});
+  S3.add(box(.86,.14,1.95,0xf5f8fb,1.72,.6,.45,.05),box(.9,.06,2.02,steel,1.72,.49,.45),box(.92,.5,.05,0x6f93ad,1.72,.75,-.58,.02),box(.92,.36,.05,0x6f93ad,1.72,.68,1.48,.02),box(.55,.1,.36,0xffffff,1.72,.71,-.3,.05),box(.88,.05,1.1,0x86b4d6,1.72,.68,.85,.02));
+  for(const x of[1.36,2.08])for(const z of[-.45,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.04,20),mat(0x3b4650));w.rotation.z=Math.PI/2;w.position.set(x,.06,z);w.castShadow=true;S3.add(w,box(.04,.4,.04,steel,x,.27,z))}
+  // slippers, as he fell
+  S3.add(box(.09,.035,.25,0x3c5a78,-.42,.02,1.86,.017),box(.09,.035,.25,0x3c5a78,.55,.02,2.02,.017));
+  // crash trolley, arrives with the nurse
+}
+const trolley=new THREE.Group();{const red=mat(0xc3323a,{roughness:.45});trolley.add(box(.5,.72,.42,red,0,.5,0,.03));for(let i=0;i<4;i++)trolley.add(box(.012,.14,.36,0xd84a51,-.255,.27+i*.165,0,.005),box(.02,.018,.16,0xe6ecef,-.268,.3+i*.165,0,.006));trolley.add(box(.54,.03,.46,0xe6ecef,0,.875,0));trolley.position.set(1.0,0,-1.2);trolley.visible=false;S3.add(trolley)}
+
+/* body bends in the shader: compression dent, chest rise, head tilt, shock jerk */
+const U={uC:{value:V(0,.2,.45)},uD:{value:0},uB:{value:0},uT:{value:0},uJ:{value:0},uN:{value:V(0,.05,.26)},uP:{value:0},uF:{value:0},uV:{value:V(-9,0,0)},uW:{value:V(1,0,0)},uG:{value:new THREE.Vector4(0,1,1,-1)},uGc:{value:new THREE.Color()}};
+const DEF=`uniform vec3 uC,uN;uniform float uD,uB,uT,uJ,uF;uniform vec3 uV,uW;
+float hf(vec3 p){vec2 q=p.xz-uC.xz;float up=smoothstep(.04,.15,p.y);
+ return up*(-uD*exp(-(q.x*q.x/.024+q.y*q.y/.0155))+uB*exp(-(q.x*q.x/.034+(q.y-.02)*(q.y-.02)/.03)))+uJ*exp(-(q.y*q.y)/.11)*(.5+.5*smoothstep(0.,.12,p.y));}
+void tiltv(inout vec3 p,inout vec3 n){float w=smoothstep(uN.z+.05,uN.z-.07,p.z);float a=-uT*w,s=sin(a),c=cos(a);vec3 r=p-uN;p=uN+vec3(r.x,r.y*c-r.z*s,r.y*s+r.z*c);p.y+=.028*uT*w*2.;n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c);}`;
+function bend(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+DEF)
+  .replace('#include <beginnormal_vertex>',`vec3 objectNormal=normal;vec3 dp=position;{float e=.004;float h0=hf(dp);objectNormal=normalize(objectNormal+vec3(-(hf(dp+vec3(e,0,0))-h0)/e,0.,-(hf(dp+vec3(0,0,e))-h0)/e)*max(0.,normal.y));dp.y+=h0;{vec3 q=dp-uV;float a=dot(q,uW),b=length(q-uW*a);dp.y+=uF*smoothstep(.06,.36,a)*smoothstep(.13,.08,b);}tiltv(dp,objectNormal);}\n#ifdef USE_TANGENT\nvec3 objectTangent=vec3(tangent.xyz);\n#endif`)
+  .replace('#include <begin_vertex>','vec3 transformed=dp;'+(m.under?'vGp=position;':''));
+  /* under the open gown, tiny gaps show the body itself: colour it like the skin above */
+  if(m.under){s.vertexShader='varying vec3 vGp;\n'+s.vertexShader;s.fragmentShader=s.fragmentShader.replace('#include <common>','varying vec3 vGp;uniform vec4 uG;uniform vec3 uGc;\n#include <common>').replace('#include <map_fragment>','#include <map_fragment>\nfloat ug=length(vec2(vGp.x/uG.y,(vGp.z-uG.x)/uG.z))<1.&&vGp.y>uG.w&&uG.w>0.?1.:0.;diffuseColor.rgb=mix(diffuseColor.rgb,uGc,ug);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ug*.8));')}
+  if(!m.noTint)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uP;').replace('#include <map_fragment>',`#include <map_fragment>
+  {float sk=smoothstep(.03,.12,diffuseColor.r-diffuseColor.b),l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.93,1.22)*l*.92,uP*sk);}`)};m.customProgramCacheKey=()=>'bend'+(m.noTint?1:0)+(m.under?'u':'');return m}
+
+/* ---------- loading ---------- */
+async function loadGLB(url,onp){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,tot)}
+  let buf=await new Blob(parts).arrayBuffer();if(new Uint8Array(buf)[0]===123){const s=atob(JSON.parse(new TextDecoder().decode(buf)).glb),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);buf=u.buffer}
+  const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);return new Promise((a,b)=>L.parse(buf,'',a,b))}
+const ray=new THREE.Raycaster();let body,LM={},H=1.78,PATIENT=MEN.heavy;const MENB={};let HM2=null;
+const skinY=(x,z)=>{const a=Math.round((x+1.05)/.015),b=Math.round((z+.05)/.015);return HM2&&a>=0&&a<140&&b>=0&&b<130?HM2[b*140+a]:0};
+function top(x,z){ray.set(V(x,2,z),V(0,-1,0));const h=ray.intersectObject(body)[0];return h?h.point.y:.05}
+/* each case has its own patient: loaded once, then kept */
+async function loadBody(key){
+  if(MENB[key]){wear(key);return}const PATIENT=MEN[key],H=PATIENT.height;let body,LM;
+  const top=(x,z)=>{ray.set(V(x,2,z),V(0,-1,0));const h=ray.intersectObject(body)[0];return h?h.point.y:.05};
+  const g=await loadGLB(PATIENT.url,(n,t)=>{if(CASE.man===key)$('load').textContent=t?Math.min(100,Math.round(n/t*100))+'% loaded':(n/1e6).toFixed(1)+' MB loaded'});
+  let src;g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh&&!src)src=o});
+  // bake to plain floats in world space, lying on the floor, crown of the head at z=0
+  const sg=src.geometry,P=sg.attributes.position,n=P.count,pos=new Float32Array(n*3),uv=new Float32Array(n*2),M=src.matrixWorld.clone();
+  if(PATIENT.standing)M.premultiply(new THREE.Matrix4().makeRotationX(-Math.PI/2));
+  const v=V(),bb=new THREE.Box3();for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);bb.expandByPoint(v);v.toArray(pos,i*3)}
+  if(sg.attributes.uv)for(let i=0;i<n;i++){uv[i*2]=sg.attributes.uv.getX(i);uv[i*2+1]=sg.attributes.uv.getY(i)}
+  const ox=new Float32Array(n),k=H/(bb.max.z-bb.min.z),cx=(bb.min.x+bb.max.x)/2,sz=PATIENT.marks.shoulder*H,sx=PATIENT.sx;
+  for(let i=0;i<n;i++){let x=(pos[i*3]-cx)*k,y=(pos[i*3+1]-bb.min.y)*k,z=(pos[i*3+2]-bb.min.z)*k;
+    ox[i]=x;if(PATIENT.standing){const s=Math.sign(x),ax=Math.abs(x),w=smooth(sx-.015,sx+.1,ax)*smooth(sz+.32,sz+.2,z);if(w>0){const a=(s<0?PATIENT.armNear:PATIENT.armFar)*Math.PI/180*w,dx=ax-sx,dz=z-sz;x=s*(sx+dx*Math.cos(a)-dz*Math.sin(a));z=sz+dx*Math.sin(a)+dz*Math.cos(a);y=Math.max(.004,y-.05*w)}}
+    pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(sg.index)geo.setIndex(Array.from(sg.index.array));
+  geo.computeVertexNormals();weldNormals(geo);
+  const m=src.material;m.roughness=.8;m.metalness=0;m.under=true;bend(m);body=new THREE.Mesh(geo,m);{const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+DEF).replace('#include <begin_vertex>','vec3 transformed=position;{vec3 nn=vec3(0.,1.,0.);transformed.y+=hf(position);tiltv(transformed,nn);}')};body.customDepthMaterial=dm}body.castShadow=body.receiveShadow=true;body.frustumCulled=false;body.updateMatrixWorld();
+  const q=PATIENT.marks,pt=(x,f)=>V(x,top(x,f*H),f*H);
+  LM={sternum:pt(0,q.sternum),mouth:pt(0,q.mouth),neck:pt(-.05,q.neck),shL:pt(-PATIENT.sh,q.shoulder),shR:pt(PATIENT.sh,q.shoulder),padHigh:pt(-.08,q.padHigh),padLow:pt(.13,q.padLow),fore:pt(0,.045)};const band=(s,a,w=.018)=>{const m=V();let c=0;for(let i=0;i<n;i++){const x=ox[i]*s;if(x>a-w&&x<a+w){m.x+=pos[i*3];m.y=Math.max(m.y,pos[i*3+1]);m.z+=pos[i*3+2];c++}}m.x/=c||1;m.z/=c||1;return m};/* a point on the arm, found from where the vertices sat before the arm was lowered */const armAt=(s,a)=>{const p=band(s,a);p.u=band(s,a+.03).sub(band(s,a-.03)).setY(0).normalize();p.y=top(p.x,p.z);return p};Object.assign(LM,{vein:armAt(-1,PATIENT.arm[0]),finger:armAt(-1,PATIENT.arm[1]),cuff:armAt(1,PATIENT.arm[2]),shin:pt(PATIENT.shin[0],PATIENT.shin[1]),RA:pt(-.125,q.padHigh-.013),LA:pt(.125,q.padHigh-.013),LL:pt(.105,q.padLow+.063)});
+  const hm=new Float32Array(140*130);{const put=(x,y,z)=>{const a=Math.round((x+1.05)/.015),b=Math.round((z+.05)/.015);if(a>=0&&a<140&&b>=0&&b<130&&hm[b*140+a]<y)hm[b*140+a]=y},I=geo.index,N=I?I.count:n;for(let i=0;i<N;i+=3){const t=[0,1,2].map(o=>(I?I.getX(i+o):i+o)*3),m=[0,1,2].map(o=>(pos[t[0]+o]+pos[t[1]+o]+pos[t[2]+o])/3);for(const a of t){put(pos[a],pos[a+1],pos[a+2]);put((pos[a]+m[0])/2,(pos[a+1]+m[1])/2,(pos[a+2]+m[2])/2)}put(...m)}}
+  MENB[key]={body,LM,hm};if(CASE.man===key)wear(key)}
+function wear(key){if(body)S3.remove(body);PATIENT=MEN[key];H=PATIENT.height;body=MENB[key].body;LM=MENB[key].LM;HM2=MENB[key].hm;S3.add(body);U.uC.value.copy(LM.sternum);U.uV.value.copy(LM.vein);U.uW.value.copy(LM.vein.u);U.uN.value.set(0,.05,PATIENT.marks.neck*H+.015)}
+/* texture seams split vertices: average normals across the splits so no lines show */
+function weldNormals(g){const p=g.attributes.position,n=g.attributes.normal,m=new Map();for(let i=0;i<p.count;i++){const k=(p.getX(i)*2e4|0)+','+(p.getY(i)*2e4|0)+','+(p.getZ(i)*2e4|0);(m.get(k)||m.set(k,[]).get(k)).push(i)}
+  for(const a of m.values())if(a.length>1){let x=0,y=0,z=0;for(const i of a){x+=n.getX(i);y+=n.getY(i);z+=n.getZ(i)}const l=Math.hypot(x,y,z)||1;for(const i of a)n.setXYZ(i,x/l,y/l,z/l)}}
+
+/* ---------- decals: open gown, pads ---------- */
+/* the models have a second, separate layer of skin under the gown: drop the pieces that are mostly hidden below the outer one */
+function topOnly(g){const P=g.attributes.position,C=.006,m=new Map(),n=P.count/3,K=(x,z)=>Math.round(x/C)*1e4+Math.round(z/C),id=new Map(),up=[],v2=new Int32Array(n*3),find=a=>{while(up[a]!==a)a=up[a]=up[up[a]];return a};
+  for(let i=0;i<n*3;i++){const k=(P.getX(i)*1e4|0)+','+(P.getY(i)*1e4|0)+','+(P.getZ(i)*1e4|0);let a=id.get(k);if(a===undefined){a=up.length;up.push(a);id.set(k,a)}v2[i]=a}
+  const mid=(i,f)=>(P[f](i*3)+P[f](i*3+1)+P[f](i*3+2))/3;for(let i=0;i<n;i++){up[find(v2[i*3+1])]=find(v2[i*3]);up[find(v2[i*3+2])]=find(v2[i*3]);const k=K(mid(i,'getX'),mid(i,'getZ')),y=mid(i,'getY');if(!(m.get(k)>=y))m.set(k,y)}
+  const cnt=new Map();for(let i=0;i<n;i++){const r=find(v2[i*3]),c=cnt.get(r)||cnt.set(r,[0,0]).get(r);c[0]++;if(mid(i,'getY')>m.get(K(mid(i,'getX'),mid(i,'getZ')))-.004)c[1]++}
+  /* small torn edges near the surface: shade them like the skin around them */
+  const N=g.attributes.normal;for(let i=0;i<n*3;i++){const x=P.getX(i),k=m.get(K(x,P.getZ(i)));if(N.getY(i)>.7||Math.abs(x)>.13||P.getY(i)<(k??9)-.012)continue;const h=Math.hypot(N.getX(i)*.3,1,N.getZ(i)*.3);N.setXYZ(i,N.getX(i)*.3/h,1/h,N.getZ(i)*.3/h)}
+  topOnly.info=[...cnt.values()].filter(c=>c[0]>40);const keep=[];for(let i=0;i<n;i++){const c=cnt.get(find(v2[i*3]));if(c[1]/c[0]>.4&&c[0]>60)keep.push(i)}if(keep.length<n*.3)return;
+  for(const[k,z]of[['position',3],['normal',3],['uv',2]]){const A=g.attributes[k].array,o=new Float32Array(keep.length*3*z);keep.forEach((t,q)=>o.set(A.subarray(t*3*z,(t+1)*3*z),q*3*z));g.setAttribute(k,new THREE.BufferAttribute(o,z))}}
+function decal(p,quat,size,tex,order){const g=new DecalGeometry(body,p,new THREE.Euler().setFromQuaternion(quat),size);if(order===1)topOnly(g);{const a=g.attributes.position,b=g.attributes.normal;for(let i=0;i<a.count;i++)a.setXYZ(i,a.getX(i)+b.getX(i)*.0011*order,a.getY(i)+b.getY(i)*.0011*order,a.getZ(i)+b.getZ(i)*.0011*order)}const m=mat(0xffffff,{map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3*order,polygonOffsetUnits:-3*order,roughness:.62});m.noTint=order>=2;bend(m);const d=new THREE.Mesh(g,m);d.renderOrder=order;d.receiveShadow=true;d.frustumCulled=false;S3.add(d);return d}
+let chest=null;const pads=[];
+function openGown(){if(chest)return;const K=PATIENT.skin,W=PATIENT.gown;const t=canvasTex(512,600,(g,w,h)=>{
+    const shape=k=>{g.beginPath();g.moveTo(w*.5,h*.04);g.bezierCurveTo(w*(.88+k),h*.02,w*(.97+k),h*.1,w*(.95+k),h*.42);g.bezierCurveTo(w*(.95+k),h*.7,w*(.84+k),h*.9,w*.66,h*.96);g.quadraticCurveTo(w*.5,h*.99,w*.34,h*.96);g.bezierCurveTo(w*(.16-k),h*.9,w*(.05-k),h*.7,w*(.07-k),h*.42);g.bezierCurveTo(w*(.03-k),h*.1,w*(.12-k),h*.02,w*.5,h*.04);g.closePath()};
+    shape(.025);g.fillStyle='#6fa6d6';g.fill();shape(.012);g.fillStyle='#4f86b8';g.fill();shape(0);g.fillStyle=K[0];g.fill();g.save();shape(0);g.clip();
+    const bl=(x,y,rx,ry,c,a)=>{g.save();g.translate(x*w,y*h);g.scale(rx*w,ry*h);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c);q.addColorStop(1,c.slice(0,7)+'00');g.globalAlpha=a;g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore()};
+    bl(.28,.34,.25,.2,K[1]+'ff',.9);bl(.72,.34,.25,.2,K[1]+'ff',.9);bl(.5,.36,.05,.3,K[2]+'ff',.6);bl(.28,.54,.24,.05,K[2]+'ff',.5);bl(.72,.54,.24,.05,K[2]+'ff',.5);bl(.5,.62,.2,.1,'#a3705600'.slice(0,7)+'ff',.35);bl(.5,.8,.03,.18,K[2]+'ff',.45);
+    for(const x of[.24,.76]){bl(x,.45,.045,.034,K[3]+'ff',.95);bl(x,.45,.015,.012,'#5f3025ff',.9)}
+    g.strokeStyle='rgba(70,35,20,.35)';g.lineWidth=16;shape(0);g.stroke();g.restore()});
+  chest=decal(V(0,LM.sternum.y-W[2]*.2,LM.sternum.z+.015),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2),V(...W),t,1);U.uG.value.set(LM.sternum.z+.015,W[0]*.4,W[1]*.42,LM.sternum.y-W[2]*.45);U.uGc.value.set(K[0]);sfx('gown',.6);sfx('cloth',.35,{w:.3})}
+const padTex=i=>canvasTex(300,220,(g,w,h)=>{g.fillStyle='#8fa3b3';g.beginPath();g.roundRect(4,4,w-8,h-8,46);g.fill();g.fillStyle='#fbfdfe';g.beginPath();g.roundRect(10,10,w-20,h-20,42);g.fill();g.fillStyle='#c81e28';g.beginPath();g.arc(w/2,h/2,44,0,7);g.fill();g.fillStyle='#fff';g.font='800 56px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,w/2,h/2+3)});
+const dotTex=c=>canvasTex(96,96,(g,w)=>{g.fillStyle='#f7fafb';g.beginPath();g.arc(w/2,w/2,46,0,7);g.fill();g.fillStyle=c;g.beginPath();g.arc(w/2,w/2,20,0,7);g.fill()});
+function cable(a,b,mid,c,r=.0026){const w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,...mid,b]),48,r,6),mat(c));w.castShadow=true;S3.add(w);return w}
+/* anything stuck on the skin: can be peeled off again */
+function stickOn(k,hit){const S=STK[k],n=hit.face.normal.clone(),pad=k==='P1'||k==='P2',up=k==='P1'?V(.5,0,-.7).normalize():V(0,0,-1),z=n.clone(),x=up.clone().cross(z).normalize(),y=z.clone().cross(x),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+  const d=decal(hit.point,q,pad?V(.125,.092,.1):V(.036,.036,.06),pad?padTex(k==='P1'?0:1):dotTex(S.c),pad?2:3),a=hit.point.clone().addScaledVector(n,.006),b=aed.position.clone().add(V(-.1,.1,pad?-.05:-.12)),far=a.x>.05;
+  const w=cable(a,b,[a.clone().add(far?V(.03,.03,.03):V(.05,.1,.04)),V((a.x+b.x)/2+(far?.04:.1),far?.1:.27,(a.z+b.z)/2)],pad?0x2a333c:S.c,pad?.0028:.0017);
+  G.stk[k]={d,w,q,p:hit.point.clone(),ok:hit.point.distanceTo(LM[S.t])<S.tol};return G.stk[k]}
+function peel(k){const s=G.stk[k];if(!s)return;S3.remove(s.d,s.w);delete G.stk[k];k[0]==='P'?sfx('peel',.6,{gap:.3}):sfx('peel',.3,{r:1.7,d:.35,gap:.1})}
+const STK={P1:{t:'padHigh',tol:.08,n:'Pad 1'},P2:{t:'padLow',tol:.09,n:'Pad 2'},RA:{t:'RA',tol:.075,n:'Right arm lead (RA)',c:'#d3222c'},LA:{t:'LA',tol:.075,n:'Left arm lead (LA)',c:'#f0c419'},LL:{t:'LL',tol:.085,n:'Left leg lead (LL)',c:'#1e9e5a'}};
+
+/* ---------- hands: one right hand model with a skeleton built here; the left is its mirror ----------
+   model space: fingers +y, back of the hand +z, thumb -x. Joints were read off the model */
+const HAND={url:'assets/hand.glb.json',scale:.25,wrist:[.055,.19],fingers:[
+  [[-.065,.505],[-.063,.688],[-.063,.795],[-.063,.88]],
+  [[.045,.53],[.04,.725],[.04,.845],[.043,.94]],
+  [[.13,.51],[.128,.682],[.138,.80],[.14,.885]],
+  [[.195,.465],[.217,.615],[.23,.69],[.232,.775]],
+  [[-.10,.28],[-.16,.385],[-.195,.49],[-.235,.60]]]};
+/* f: bend of the 3 joints for index, middle, ring, little; s: finger spread; t: thumb [towards index, across palm, bend] */
+const all=a=>[a,a,a,a];
+const POSES={low:{f:all([-.05,.0,.0]),s:.085,t:[-.12,-.05,.0]},top:{f:[[.86,1.0,.55],[.86,1.05,.6],[.86,1.05,.6],[.9,.95,.55]],s:.06,t:[-.05,.1,.15]},
+  flat:{f:[[.06,.16,.1],[.08,.18,.1],[.1,.2,.12],[.12,.24,.14]],s:.03,t:[0,.1,.1]},two:{f:[[.16,.2,.1],[.2,.24,.12],[1.1,1.35,.7],[1.15,1.35,.7]],s:0,t:[.3,.55,.6]},
+  grip:{f:[[.5,.62,.35],[.55,.66,.38],[.58,.68,.4],[.6,.7,.4]],s:.02,t:[-.1,.55,.25]},clamp:{f:[[.3,.5,.25],[.34,.52,.25],[.4,.56,.28],[.5,.6,.3]],s:.06,t:[-.05,.5,.35]}};
+const hands=[],slv=c=>mat(c,{roughness:.88,side:THREE.DoubleSide}),SLEEVES=[slv(0x24508a),slv(0x2f7d6b),slv(0x7a4d86)];
+async function loadHands(){const g=await loadGLB(HAND.url);let src;g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh)src=o});
+  const sp=src.geometry.attributes,n=sp.position.count,pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),v=V(),nm=new THREE.Matrix3().getNormalMatrix(src.matrixWorld);
+  for(let i=0;i<n;i++){v.fromBufferAttribute(sp.position,i).applyMatrix4(src.matrixWorld).toArray(pos,i*3);v.fromBufferAttribute(sp.normal,i).applyMatrix3(nm).normalize().toArray(nor,i*3);uv[i*2]=sp.uv.getX(i);uv[i*2+1]=sp.uv.getY(i)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(Array.from(src.geometry.index.array));
+  // joint depth = middle of the flesh at that spot
+  const probe=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));const mid=([x,y])=>{const c=[];for(const d of[1,-1]){ray.set(V(x,y,d*2),V(0,0,-d));const h=ray.intersectObject(probe)[0];if(h)c.push(h.point.z)}return V(x,y,c.length?(c[0]+c[c.length-1])/2:0)};
+  const W=mid(HAND.wrist),J=HAND.fingers.map(f=>f.map(mid));
+  // skin weights: bone 0 hand, 1 forearm, then 3 per finger
+  const si=new Uint16Array(n*4),sw=new Float32Array(n*4),p=V(),ab=V(),ap=V();
+  const seg=(p,a,b)=>{ab.subVectors(b,a);ap.subVectors(p,a);const L=ab.length(),t=ap.dot(ab)/L,q=clamp(t,0,L);return{t,L,d:ap.addScaledVector(ab,-q/L).length()}};
+  for(let i=0;i<n;i++){p.fromArray(pos,i*3);const w={0:1};const fa=smooth(.27,.10,p.y);
+    if(fa>0){w[1]=fa;w[0]=1-fa}
+    const chain=(f,share,near)=>{const c=J[f],b=2+f*3,s0=seg(p,c[0],c[1]),s1=seg(p,c[1],c[2]),s2=seg(p,c[2],c[3]);const r=f===4?.06:.05,k=smooth(-r,r,s0.t)*share*near,k1=smooth(-.028,.028,s1.t),k2=smooth(-.022,.022,s2.t);const base=w[0];w[0]=base*(1-k);w[b]=base*k*(1-k1);w[b+1]=base*k*k1*(1-k2);w[b+2]=base*k*k1*k2};
+    const dist=f=>Math.min(...[0,1,2].map(k=>seg(p,J[f][k],J[f][k+1]).d));
+    const dT=dist(4),ds=[0,1,2,3].map(dist),o=[0,1,2,3].sort((a,b)=>ds[a]-ds[b]);
+    if(p.x<-.13&&p.y>.42||dT<ds[o[0]]&&p.y>.2&&!(p.y>.43&&p.x>-.13))chain(4,1,p.x<-.12&&p.y>.36?1:smooth(.125,.05,dT));
+    else if(p.y>.36){const web=smooth(.60,.54,p.y),m=.5*web*smooth(.05,0,ds[o[1]]-ds[o[0]]);if(m>.01){const keep=w[0];const a={...w};w[0]=keep*(1-m);chain(o[0],1,1);const r0=w[0];w[0]=keep*m;chain(o[1],1,1);w[0]+=r0}else chain(o[0],1,1)}
+    const e=Object.entries(w).filter(x=>x[1]>.001).sort((a,b)=>b[1]-a[1]).slice(0,4),t=e.reduce((a,x)=>a+x[1],0);e.forEach((x,k)=>{si[i*4+k]=+x[0];sw[i*4+k]=x[1]/t})}
+  geo.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));
+  const m=src.material;m.metalness=0;m.roughness=.62;m.side=THREE.FrontSide;
+  // scrub sleeve over the forearm
+  const pr=[[.19,0],[.2,-.012],[.2,-.05],[.193,-.065],[.2,-.09],[.203,-.4],[.198,-.62],[.207,-.9],[.202,-1.3],[.21,-1.8],[.215,-4.6]].map(a=>new THREE.Vector2(...a)),sl=new THREE.LatheGeometry(pr,30);
+  for(let who=0;who<3;who++)for(const side of[-1,1]){const h=new THREE.Group(),inner=new THREE.Group(),bones=[],mk=(q,par)=>{const b=new THREE.Bone();b.wp=q;b.position.copy(q).sub(par?par.wp:V());(par||inner).add(b);bones.push(b);return b};
+    const root=mk(W,null),fore=mk(W,root);for(const c of J){let q=root;for(let k=0;k<3;k++)q=mk(c[k],q)}
+    const sm=new THREE.SkinnedMesh(geo,m);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;inner.add(sm);inner.updateMatrixWorld(true);sm.bind(new THREE.Skeleton(bones),new THREE.Matrix4());sm.bindMode='attached';
+    const sleeve=new THREE.Mesh(sl,SLEEVES[who]);sleeve.position.set(.0,-1.0,-.02);sleeve.castShadow=true;sleeve.frustumCulled=false;fore.add(sleeve);
+    inner.position.set(-W.x*side*HAND.scale,-W.y*HAND.scale,-W.z*HAND.scale);inner.scale.set(HAND.scale*side,HAND.scale,HAND.scale);h.add(inner);S3.add(h);
+    Object.assign(h,{inner,fore,bones,side,pos:V(),q:new THREE.Quaternion(),elbow:V(),on:false,visible:false,cur:null,squeeze:0});if(who)sm.castShadow=false;hands[who*2+(side<0?0:1)]=h}}
+function show(h,v){h.visible=v}
+function elbowFor(i){const v=VIEWS[view],c=V(...v[0]),f=V(...v[1]).sub(c).normalize(),r=f.clone().cross(V(0,1,0)).normalize(),u=r.clone().cross(f);return c.addScaledVector(r,i?.27:-.27).addScaledVector(u,-.3).addScaledVector(f,-.02)}
+/* arms never pass through the patient: while the palm, wrist or forearm would sink into him, the wrist
+   rises around the spot being touched and the elbow goes up with it */
+function overBody(h,p,reach,pose){const q=h.tq,pt=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(h.tp),dn=V(0,-1,0),Q=new THREE.Quaternion();h.te=h.te.clone();let turned=0;
+  for(let it=0;it<22;it++){let bad=0,front=0;
+    for(const x of[-.032,0,.032])for(const y of[0,.04,.08])if(y<reach-.035){const a=pt(x,y,-.02);bad=Math.max(bad,skinY(a.x,a.z)+.004-a.y)}
+    if(pose==='flat')for(const x of[-.03,0,.03])for(const y of[.1,.135,.17]){const a=pt(x,y,-.018);front=Math.max(front,skinY(a.x,a.z)-a.y-.004)}
+    const w=dn.clone().applyQuaternion(q),d=h.te.clone().sub(h.tp).normalize(),an=w.angleTo(d);if(an>1.05)d.copy(w.clone().applyQuaternion(Q.setFromUnitVectors(w,d).clone().slerp(new THREE.Quaternion(),1-1.05/an)));
+    let arm=0;for(const t of[.02,.05,.08,.12,.16,.2,.25,.3,.36,.42]){const a=h.tp.clone().addScaledVector(d,t);arm=Math.max(arm,skinY(a.x,a.z)+(t<.11?.036:.062)-a.y)}
+    if(bad<.002&&arm<.002&&front<.002)break;
+    if(front>.002)h.tp.y+=Math.min(.012,front);
+    if(arm>.002)h.te.y+=arm*1.5+.03;
+    if((bad>.002||arm>.002&&(an>.95||it>5))&&turned<1.05){const y=V(0,1,0).applyQuaternion(q),ax=y.cross(dn);if(ax.lengthSq()>.02){Q.setFromAxisAngle(ax.normalize(),.075);turned+=.075;q.premultiply(Q);h.tp.sub(p).applyQuaternion(Q).add(p)}else h.tp.y+=.01}else if(arm>.002&&it>12)h.tp.y+=Math.min(.012,arm)}}
+/* then the real finger and thumb joints: lift the hand until none of them is under the skin */
+function liftFingers(h){const P=h.pose,B=h.bones,q=new THREE.Quaternion(),w=V();for(let f=0;f<4;f++)for(let j=0;j<3;j++){B[2+f*3+j].quaternion.setFromAxisAngle(X1,-P.f[f][j]);if(!j)B[2+f*3].quaternion.premultiply(q.setFromAxisAngle(Z1,(1.5-f)*P.s))}
+  B[14].quaternion.setFromAxisAngle(Z1,-P.t[0]).multiply(q.setFromAxisAngle(Y1,P.t[1]));B[15].quaternion.setFromAxisAngle(X1,-P.t[2]);B[16].quaternion.setFromAxisAngle(X1,-P.t[2]*1.2);
+  const o=h.position.clone(),r=h.quaternion.clone();h.position.copy(h.tp);h.quaternion.copy(h.tq);h.updateMatrixWorld(true);let up=0;for(let k=2;k<17;k++){B[k].getWorldPosition(w);up=Math.max(up,skinY(w.x,w.z)+.009-w.y);if((k-2)%3===2){V(0,0,0).copy(w);const t=V(0,.075,0).applyMatrix4(B[k].matrixWorld);up=Math.max(up,skinY(t.x,t.z)+.004-t.y)}}
+  h.tp.y+=clamp(up-.004,0,.03);h.position.copy(o);h.quaternion.copy(r)}
+/* p = the spot the palm side rests on, F = where fingers point, P = where the palm faces,
+   reach = how far along the hand that spot is (.025 = heel of the hand, .18 = fingertips) */
+function place(i,pose,p,F,Pm,reach=.025,elbow=null){const h=hands[i],y=F.clone().normalize(),z=Pm.clone().addScaledVector(y,-Pm.dot(y)).normalize().negate(),x=y.clone().cross(z);h.pose=POSES[pose];h.tq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));h.tp=p.clone().addScaledVector(y,-reach).addScaledVector(z,.028);h.te=elbow||elbowFor(i);if(!/low|top/.test(pose)){overBody(h,p,reach,pose);if(/flat|two/.test(pose))liftFingers(h)}if(!h.on){h.pos.copy(h.tp).add(V(i<2?-.14:i<4?.14:0,.14,i>3?-.14:0));h.q.copy(h.tq);h.elbow.copy(h.te);h.cur=null}h.on=true;show(h,true)}
+function hideHands(a=0,b=2){hands.slice(a,b).forEach(h=>{h.on=false;show(h,false)})}
+const X1=V(1,0,0),Y1=V(0,1,0),Z1=V(0,0,1),tq=new THREE.Quaternion(),tv=V(),DN=V(0,-1,0);
+function updHands(k){const now=G.t||0;for(const h of hands)if(h.on){
+    h.pos.lerp(h.tp,k);h.q.slerp(h.tq,k);h.elbow.lerp(h.te,k);h.position.copy(h.pos);h.position.y+=h.dy||0;h.quaternion.copy(h.q);
+    // fingers ease from pose to pose and are never perfectly still
+    const P=h.pose,want=[];for(let f=0;f<4;f++)for(let j=0;j<3;j++)want.push(P.f[f][j]+(j<2?h.squeeze*.34:h.squeeze*.15)+.012*Math.sin(now*1.7+f*1.3+h.side));want.push(P.s,...P.t.map((x,j)=>x+(j?h.squeeze*.2:0)));
+    if(!h.cur)h.cur=want.slice();else for(let j=0;j<want.length;j++)h.cur[j]+=(want[j]-h.cur[j])*k*.8;const c=h.cur,B=h.bones;
+    for(let f=0;f<4;f++)for(let j=0;j<3;j++){const b=B[2+f*3+j];b.quaternion.setFromAxisAngle(X1,-c[f*3+j]);if(!j)b.quaternion.premultiply(tq.setFromAxisAngle(Z1,(1.5-f)*c[12]))}
+    B[14].quaternion.setFromAxisAngle(Z1,-c[13]).multiply(tq.setFromAxisAngle(Y1,c[14]));B[15].quaternion.setFromAxisAngle(X1,-c[15]);B[16].quaternion.setFromAxisAngle(X1,-c[15]*1.2);
+    // forearm points at the elbow, bending only as far as a real wrist does
+    h.fore.quaternion.identity();h.updateMatrixWorld(true);const m=h.fore.matrixWorld;tv.copy(h.elbow);tv.y+=(h.dy||0)*.7;tv.sub(V().setFromMatrixPosition(m));const d=tv.transformDirection(m.clone().invert());const an=Math.acos(clamp(d.dot(DN),-1,1)),q=new THREE.Quaternion().setFromUnitVectors(DN,d);h.fore.quaternion.identity().slerp(q,Math.min(1,1.05/Math.max(an,.001)));h.bent=an}}
+
+/* ---------- bag-mask ---------- */
+const bag=new THREE.Group();let bagBody;{const clear=mat(0xd8f0fa,{transparent:true,opacity:.5,roughness:.2});const pr=[[.052,0],[.056,.006],[.05,.02],[.036,.036],[.02,.046],[.017,.062]].map(a=>new THREE.Vector2(...a));
+  const m=new THREE.Mesh(new THREE.LatheGeometry(pr,28),clear);m.scale.z=1.18;const rim=new THREE.Mesh(new THREE.TorusGeometry(.053,.009,10,30),mat(0x58a6d8,{transparent:true,opacity:.85}));rim.rotation.x=Math.PI/2;rim.scale.y=1.18;
+  const n=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.05,18),mat(0xf2f6f8));n.position.y=.082;const e=new THREE.Mesh(new THREE.CylinderGeometry(.02,.017,.05,18),mat(0xf2f6f8));e.position.set(0,.1,-.03);e.rotation.x=-Math.PI/2;
+  bagBody=new THREE.Mesh(new THREE.SphereGeometry(.062,28,20),mat(0x3f9fd0,{roughness:.4}));bagBody.scale.set(1,1,1.6);bagBody.position.set(0,.1,-.145);
+  bag.add(m,rim,n,e,bagBody);bag.traverse(o=>{if(o.isMesh)o.castShadow=true});bag.visible=false;S3.add(bag)}
+/* ---------- monitor-defibrillator (3D) ---------- */
+const aed=new THREE.Group();const scrT=new THREE.CanvasTexture($('mon').firstElementChild);scrT.colorSpace=THREE.SRGBColorSpace;let shockBtn;{
+  aed.add(box(.33,.12,.26,0xe9eef2,0,.06,0,.025),box(.3,.02,.23,0x2d3a47,0,.122,0,.01),box(.05,.03,.2,0x2d3a47,-.19,.1,0,.012));
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(.2,.13),new THREE.MeshBasicMaterial({map:scrT,toneMapped:false}));s.rotation.set(-Math.PI/2,0,-Math.PI/2);s.position.set(.06,.1335,0);aed.add(s);
+  shockBtn=new THREE.Mesh(new THREE.CylinderGeometry(.021,.023,.016,28),mat(0x7a2a10,{roughness:.4}));shockBtn.position.set(-.095,.137,.06);aed.add(shockBtn);for(const z of[-.06,0]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.015,.016,.012,24),mat(z?0x2f9e57:0xe0a800));b.position.set(-.095,.136,z);aed.add(b)}
+  aed.traverse(o=>{if(o.isMesh)o.castShadow=true});aed.visible=false;S3.add(aed)}
+/* ---------- drip stand, tube, clips ---------- */
+const drip=new THREE.Group();{const st=mat(0xb8c4cc,{metalness:.6,roughness:.35}),pole=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,1.7,14),st);pole.position.y=.85;drip.add(pole,box(.24,.012,.012,st,0,1.69,0,.004),box(.4,.02,.04,st,0,.02,0,.008),box(.04,.02,.4,st,0,.02,0,.008));
+  const bagm=box(.11,.2,.035,mat(0xdff2fb,{transparent:true,opacity:.72,roughness:.2}),.09,1.56,0,.016);drip.add(bagm);drip.fluid=box(.095,.15,.026,mat(0xbfe3f4,{transparent:true,opacity:.8}),.09,1.54,0,.012);drip.add(drip.fluid);drip.position.set(-.35,0,-.62);drip.visible=false;S3.add(drip)}
+const ett=new THREE.Group();{const t=new THREE.Mesh(new THREE.CylinderGeometry(.0062,.0062,.085,16),mat(0xe8f4f8,{transparent:true,opacity:.75,roughness:.25}));t.position.y=.03;const c=new THREE.Mesh(new THREE.CylinderGeometry(.0085,.0085,.022,16),mat(0x2f78c4));c.position.y=.078;ett.add(t,c,box(.11,.012,.02,0xf4f6f7,0,.006,0,.005));ett.visible=false;S3.add(ett)}
+const clip=box(.021,.017,.05,0x3c6fb0,0,0,0,.007);clip.visible=false;S3.add(clip);
+const cuffM=new THREE.Mesh(new THREE.CylinderGeometry(.062,.058,.13,28,1,true),mat(0x2b4a78,{side:THREE.DoubleSide,roughness:.85}));cuffM.visible=false;S3.add(cuffM);
+const can=new THREE.Group();{const nd=new THREE.Mesh(new THREE.CylinderGeometry(.0011,.0011,.045,8),mat(0xc9d2d8,{metalness:.8,roughness:.25}));nd.rotation.z=Math.PI/2;nd.position.x=.022;const hub=box(.032,.011,.011,0x2fa36b,-.016,0,0,.004);can.wing=box(.012,.003,.034,0x2fa36b,-.006,-.004,0,.0014);can.flash=box(.026,.009,.009,0xf0f4f6,-.044,0,0,.003);can.add(nd,hub,can.wing,can.flash);can.visible=false;S3.add(can)}
+const ioN=new THREE.Group();ioN.add(box(.012,.03,.012,0xd9dee2,0,.012,0,.002),box(.03,.022,.03,0x2f78c4,0,.034,0,.006));ioN.visible=false;S3.add(ioN);
+const extra=[];const addX=(...m)=>{extra.push(...m)};
+
+const mark=new THREE.Mesh(new THREE.RingGeometry(.028,.038,40),new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:.95,depthTest:false,side:THREE.DoubleSide}));mark.renderOrder=9;mark.visible=false;S3.add(mark);
+function ringAt(p,big=1){if(!p||!LV.hints){mark.visible=false;return}mark.position.copy(p).add(V(0,.012,0));mark.rotation.set(-Math.PI/2,0,0);mark.big=big;mark.visible=true}
+
+/* ---------- camera ---------- */
+const VIEWS={intro:[[-1.35,1.25,2.35],[.25,.1,.45]],body:[[-1.05,1.15,.62],[.12,.05,.55]],chest:[[-.5,.9,.5],[.05,.13,.49]],head:[[-.62,.72,.27],[.0,.1,.21]],vent:[[-.56,.9,.17],[.06,.17,.15]],lead:[[-.66,1.12,.6],[.14,.06,.52]],look:[[-1.1,1.3,1.6],[.9,.0,.5]],arm:[[-.88,.62,.78],[-.27,.04,.6]],hand:[[-.95,.6,1.05],[-.42,.03,.9]],leg:[[-.62,.72,1.35],[-.03,.08,1.24]]};
+let view='intro';const cp=V(...VIEWS.intro[0]),ct=V(...VIEWS.intro[1]);
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w>h?50:clamp(2*Math.atan(Math.tan(.42)/cam.aspect)*57.3,50,72);cam.updateProjectionMatrix();sizeMon()}
+const monC=$('mon').firstElementChild,mg=monC.getContext('2d');function sizeMon(){const d=Math.min(devicePixelRatio||1,2),w=monC.clientWidth||238,h=monC.clientHeight||138;if(monC.width!==(w*d|0)||monC.height!==(h*d|0)){monC.width=w*d;monC.height=h*d;scrT.dispose()}}
+addEventListener('resize',resize);resize();
+const RO=new ResizeObserver(()=>{$('app').style.setProperty('--dk',$('dock').offsetHeight+'px');$('app').style.setProperty('--sd',(innerWidth<innerHeight?$('side').offsetHeight:0)+'px');sizeMon()});RO.observe($('dock'));RO.observe($('side'));
+
+/* ================= GAME STATE ================= */
+let G={phase:'start',rhythm:'vf',stk:{}};
+const say=(who,t,ms=3000)=>{const e=$('say');e.innerHTML='<small></small>';e.firstChild.textContent=who;e.append(t);e.className='ui on'+(who==='Defibrillator'?' aed':'');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('on'),ms);voxSay(t);if(who==='Defibrillator'){tone(988,.1,.05);tone(1319,.14,.05,'sine',0,.13)}};
+const task=(b,s='')=>{$('task').children[0].textContent=b;$('task').children[1].textContent=s};
+const hint=(b,s)=>task(b,LV.hints?s:'');
+function float(t,c='#1e9e5a',p){const e=document.createElement('div');e.className='flt';e.textContent=t;e.style.color=c;let x=innerWidth>innerHeight&&G.team?36:50,y=46;if(p){const v=p.clone().project(cam);x=clamp(50+v.x*50,14,innerWidth>innerHeight?66:80);y=clamp(50-v.y*50,24,72)}e.style.left=x+'%';e.style.top=y+'%';$('hud').append(e);setTimeout(()=>e.remove(),900)}
+function dock(list){const d=$('dock');d.className='ui'+(G.team?' nar':'');$('cnt').classList.toggle('nar',!!G.team);d.replaceChildren(...list.filter(Boolean).map(([t,fn,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=e=>{e.stopPropagation();fn()};return b}))}
+const ringVis=v=>$('ring').toggleAttribute('hidden',!v); // svg has no .hidden
+const did=(k,v=true)=>{if(G.done[k]===undefined)G.done[k]=v},miss=t=>{if(!G.miss.includes(t))G.miss.push(t)},log=t=>G.log.push([G.t,t]);
+const after=(s,fn)=>G.timers.push({at:G.t+s,fn});
+const mmss=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
+
+function clearScene(){for(const k in G.stk||{})peel(k);if(chest){S3.remove(chest);chest=null}U.uG.value.w=-1;extra.splice(0).forEach(m=>S3.remove(m));hideHands(0,6);for(const o of[bag,aed,trolley,mark,drip,ett,clip,cuffM,can,ioN])o.visible=false;can.flash.material.color.set(0xf0f4f6);shockBtn.material.emissive.set(0);U.uD.value=U.uB.value=U.uT.value=U.uJ.value=0;for(const i of['tools','lar','card','epi','cnt','off'])$(i).hidden=true;ringVis(0);$('mon').hidden=$('coach').hidden=$('df').hidden=true}
+function newGame(){clearScene();$('c').classList.remove('gone');U.uP.value=.5;U.uF.value=0;
+  G={phase:'survey',t:0,timers:[],done:{},miss:[],log:[],stk:{},speed:1,rnd:Math.random,
+    // compressions
+    by:null,depth:0,press:false,pk:0,comps:[],count:0,ratios:[],breaths:[],vol:0,sq:false,tilt:0,hold:0,firstC:null,on:0,offT:0,lastC:-9,pauses:[],post:[],hand:null,beat:0,sam:{n:0,ph:0,rest:0},cyc:0,
+    // body
+    rhythm:CASE.rhythm,pulse:false,found:false,M:CASE.M,volu:CASE.vol,K:CASE.K,ph:CASE.ph||7.36,sat:CASE.sat||97,co2:CASE.sat?74:42,br:CASE.br||1,stun:-1,samHurt:-1,poor:0,care:null,et:0,drive:0,prime:0,CO:0,cpp:0,E:0,Ec:0,am:0,ca:0,bic:0,mg:0,nor:0,map:0,hr:0,q:0,fio2:1,cuffBP:null,
+    // kit
+    team:false,mon:{ecg:false,spo2:false,co2:false,bp:false},iv:null,io:false,ivTry:0,tube:null,vRate:6,lastV:-9,vents:[],fl:0,doses:[],flow:0,df:{J:200,st:'idle',clear:false,T:0},shocks:[],vf:0,checks:[],epiT:[]};
+  $('start').hidden=$('report').hidden=true;$('hud').hidden=false;$('spd').textContent='1x';$('spd').hidden=true;view='body';log('You reached the patient');survey()}
+
+/* ---- 1. first look ---- */
+function survey(){G.phase='survey';view='body';mark.visible=false;hideHands();const d=G.done,seq=[['danger','Check for danger',danger],['shout','Tap and shout',shout],['call','Call for help',call],['check','Breathing and pulse',airway]];const nx=seq.find(s=>d[s[0]]===undefined);
+  hint('He is on the floor and not moving',nx?({danger:'Make sure it is safe for you first.',shout:'See if he answers you.',call:'Get the arrest team and the defibrillator.',check:'Open his airway, then look and feel.'})[nx[0]]:'No normal breathing and no pulse. Start now.');
+  dock([...seq.map(([k,t,f])=>[t,f,d[k]!==undefined?'did':LV.hints&&nx&&nx[0]===k?'next':'']),['Start compressions',()=>startCPR(true),LV.hints&&!nx?'red':'']])}
+function danger(){if(G.done.danger!==undefined)return;did('danger');view='look';G.phase='wait';dock([]);say('You','Floor is dry and nothing is live near him. Safe.');after(2.2,survey)}
+function shout(){if(G.done.shout!==undefined)return;G.phase='shout';view='head';hint('Tap his shoulders','Tap a shoulder firmly and call to him.');dock([['Back',survey]]);ringAt(LM.shL)}
+function call(){if(G.done.call!==undefined)return;did('call');log('Called the arrest team');G.phase='wait';dock([]);say('You','Help! Cardiac arrest team and the trolley, now!',2300);after(2,()=>{say('Nurse Sam','On my way with the trolley!',2200);survey()});sendTeam()}
+function sendTeam(){after(LV.id==='student'?34:46,teamHere)}
+function teamHere(){G.team=true;trolley.visible=aed.visible=true;aed.position.set(.5,0,.9);aed.rotation.y=.18;sfx('cart',.55);log('Team and trolley arrived');say('Nurse Sam','Trolley is here. I can compress, Lin has the airway. You lead.',4200);$('spd').hidden=false;G.tilt=1;U.uT.value=.3;linBag();refresh()}
+function airway(){if(G.done.check!==undefined)return;G.phase='tilt';view='head';hint('Open the airway','Slide his forehead towards the top of his head.');dock([['Back',survey]]);ringAt(LM.fore,1.2);place(0,'flat',LM.fore.clone(),V(1,.12,-.2),V(.1,-1,0),.085)}
+function feel(){G.phase='feel';G.hold=0;hint('Hold two fingers on his neck','Feel for a pulse and watch his chest. 5 to 10 seconds.');ringAt(LM.neck,.8);dock(G.done.checkTime===undefined?[]:[['Back',free]])}
+function feelDone(){const s=G.hold;ringVis(0);if(s<1)return;hideHands();mark.visible=false;
+  if(G.done.checkTime!==undefined){G.phase='ask';task('Is there a pulse?');const right=v=>{if(v===G.pulse){if(v){G.found=true;G.foundT=G.t;did('found');log('You confirmed the pulse is back');say('You','He has a pulse! Stop compressions.',2200);setBy(null)}else log('Pulse check: no pulse');free()}else{miss(v?'You felt a pulse that was not there. An organised rhythm without a pulse is PEA: keep compressing.':'He had a pulse and you did not feel it. Take 5 to 10 seconds on the neck.');did('pulseWrong',false);log(v?'Pulse called by mistake':'Pulse missed');if(LV.hints){float('Feel again','#c81e28');feel()}else free()}};dock([['Yes, a pulse',()=>right(true)],['No pulse',()=>right(false)]]);return}
+  G.phase='ask';G.checkT=s;did('checkTime',s>=4.8&&s<=10.5);if(s<4.8)float('Too short to be sure','#8a6200');else if(s>10.5)float('Too long','#c81e28');
+  hint('What did you find?','He gave one gasp. You felt nothing under your fingers.');
+  const wrong=()=>{did('recog',false);miss('Gasping is not normal breathing. No pulse with gasps is cardiac arrest.');float('Not right','#c81e28');if(LV.hints)task('Look again','One gasp is not normal breathing, and there was no pulse.');else{did('check');survey()}};
+  dock([['Breathing normally',wrong],['Pulse, but not breathing',wrong],['Gasping, no pulse: cardiac arrest',()=>{did('recog');did('check');log('Cardiac arrest recognised');survey()},LV.hints?'next':'']])}
+
+/* ---- 2. compressions ---- */
+function startCPR(first){if(G.hand){resume();return}
+  if(first&&G.done.call===undefined&&LV.hints){float('Call for help first','#c81e28');return}
+  if(first)vox('ycpr');handsPick();
+  if(G.done.call===undefined)after(12,()=>{if(G.done.call===undefined){did('call',false);miss('You did not call for help before CPR. A passing nurse called for you.');say('Nurse Sam','I found you! I will get the trolley.');sendTeam()}})}
+function handsPick(){G.phase='hands';view='chest';hideHands();$('cnt').hidden=true;hint('Where do your hands go?','Tap the lower half of the breastbone, in the middle of the chest.');ringAt(LM.sternum,1);dock(G.team?[['Back',free]]:[])}
+function setHands(p){const dz=p.z-LM.sternum.z,dx=p.x;const bad=Math.abs(dx)>.035?(dx<0?'Too far to his right':'Too far to his left'):dz>.045?'Too low: that is over the stomach':dz<-.05?'Too high':'' ;
+  if(G.done.hand===undefined){did('hand',!bad);if(bad)miss('Hand position: '+bad.toLowerCase()+'. Aim for the lower half of the breastbone.')}
+  if(bad&&LV.hints){float(bad,'#c81e28',p);return}
+  G.hand=V(clamp(dx,-.12,.12),0,p.z);G.hand.y=top(G.hand.x,G.hand.z);G.off=bad?1:0;mark.visible=false;resume()}
+/* heel of the strong hand on the bone, its fingers straight and lifted off the ribs; the other hand on top, fingers locked through */
+const HEEL={tilt:.35,topUp:.052,topFwd:.004,side:.0105,topTilt:.33};
+function cprHands(who){const sam=who==='sam',h=sam?LM.sternum:G.hand,s=sam?-1:1,lo=sam?3:HANDED.low,hi=sam?2:1-HANDED.low,o=sam?2:0,ls=(lo%2)?1:-1;U.uC.value.copy(h);
+  const e=i=>sam?V(.62,.78,h.z+(i%2?-.2:.2)):null,F=V(s,HEEL.tilt,0),T=V(s,HEEL.topTilt,0),sl=clamp((top(h.x,h.z+.05)-top(h.x,h.z-.05))/.1*.85,0,.6),k=sl>.15?1/Math.hypot(1,sl):1,Nz=sl>.15?-sl*k:0,P=V(0,-k,-Nz);/* on a round belly the chest slopes: lay the hands along it */
+  place(lo,'low',h.clone().add(V(-s*.004,.005*k,.005*Nz)),F,P,.028,e(lo));place(hi,'top',h.clone().add(V(s*(HEEL.topFwd-.004),HEEL.topUp*k,s*ls*HEEL.side+HEEL.topUp*Nz)),T,P,.028,e(hi))}
+function setBy(w){if(w==='sam'){if(G.by!=='sam'){G.sam.n=0;G.sam.rest=0;G.sam.ph=0;cprHands('sam');log('Sam is compressing');if(G.t-(G.sst??-99)>25){G.sst=G.t;vox('sstart')}}G.by='sam';G.df.clear=false;if(G.team&&!hands[4].on&&!La)linBag()}else{if(G.by==='sam')hideHands(2,4);G.by=null}}
+const samOK=()=>{if(G.t<G.samHurt){say('Nurse Sam','I cannot. My arm is numb from the shock. You compress!',2600);return false}return true};
+function resume(){setBy(null);G.phase='comp';G.df.clear=false;view='chest';if(!G.team)bagRest();cprHands('you');G.count=0;G.beat=G.t;G.now=performance.now();$('cnt').hidden=false;$('coach').hidden=!LV.coach;compDock();if(!G.team)hint('Press and let go','Push 5 to 6 cm, then let the chest come fully up. Follow the beat.');advise(1)}
+function compDock(){if(G.phase!=='comp')return;dock(G.team?[['Sam, take over',()=>{if(!samOK())return;vox('ysam',{cut:1});setBy('sam');free()},'next'],['Stop: check rhythm',checkRhythm],['Move hands',()=>{G.hand=null;handsPick()}]]:[['Give 2 breaths',vent,LV.hints&&G.count>=30?'next':''],['Move hands',()=>{G.hand=null;handsPick()}]])}
+function chestMove(dt){while(dt>0){const s=Math.min(dt,.004);dt-=s;if(G.press)G.depth=Math.min(7.6,G.depth+s*(G.depth<5?30:G.depth<6?6.2:4.5));else G.depth=Math.max(0,G.depth-s*28)}G.pk=Math.max(G.pk,G.depth)}
+function pressDown(){if(G.press)return;chestMove((performance.now()-G.now)/1e3);G.now=performance.now();const left=G.depth;G.press=true;G.pk=left;thud(.95,.6);G.cur={t:G.t,w:performance.now(),recoil:left<.7}}
+/* the team coaches you out loud while you compress */
+function coachV(c){if(!LV.coach||!G.team||G.count>24&&!G.tube)return;const good=c.d>=5&&c.d<=6.3&&c.recoil&&(c.r==null||c.r>=98&&c.r<=123);G.gs=good?(G.gs||0)+1:0;G.bs=good?0:(G.bs||0)+1;if(G.t-(G.cv??-99)<8||!(G.bs>=3||G.gs===18))return;G.cv=G.t;vox(good?'cgood':c.d<5?'cdeep':c.d>6.3?'ctoo':!c.recoil?'crec':c.r<98?'cfast':'cslow',{soft:1})}
+function pressUp(){if(!G.press)return;chestMove((performance.now()-G.now)/1e3);G.now=performance.now();G.press=false;const c=G.cur;if(!c)return;c.d=G.pk;const l=G.comps[G.comps.length-1],gap=l?(c.w-l.w)/1e3:9;if(G.count>=28&&gap>1.2&&G.team){G.ratios.push(G.count);G.count=0}c.r=gap<1.5&&G.count>0?60/gap:null;G.comps.push(c);stroke(c.d,c.r,c.recoil,G.off);G.count++;
+  sfx('cloth',.07,{r:1.3,gap:.2});if(!G.off&&c.d>4.6&&G.comps.length===14&&!G.ribs||c.d>6.3&&G.rnd()<.3&&(G.ribs||0)<4){G.ribs=(G.ribs||0)+1;sfx('rib',.7,{r:.8+Math.random()*.25});log(c.d>6.3?'A rib cracked, pressed too deep':'A rib cracked. It happens in good CPR, keep going')}buzz(12);if(!G.tube&&G.count>=26&&G.count<=30)count('y'+G.count);coachV(c);if(LV.coach){if(c.d<5)float('Deeper','#8a6200',G.hand);else if(c.d>6.3)float('Too deep','#c81e28',G.hand);else if(!c.recoil)float('Let it come up','#8a6200',G.hand)}
+  if(!G.team&&(G.count===30||G.count===31))compDock()}
+function stroke(d,r,rec,off){if(G.firstC===null){G.firstC=G.t;log('First compression')}else if(G.offT>1.2)G.pauses.push(G.offT);if(G.shockAt!=null){G.post.push(G.t-G.shockAt);G.shockAt=null}G.offT=0;G.lastC=G.t;
+  const qd=d<3?0:d<5?(d-2)/3:d<=6.3?1:.8,qr=r==null?.9:r<80||r>150?.35:r<98||r>123?.7:1;G.q=qd*qr*(rec?1:.6)*(off?.45:1);G.drive+=(G.q-G.drive)*.35}
+
+/* ---- 3. breaths ---- */
+const MASK_Y=-.012,MASK_Z=0;
+function seatBag(){U.uT.value=G.team||G.phase==='vent'?.3:U.uT.value;const N=U.uN.value,dy=LM.mouth.y-N.y,dz=LM.mouth.z-N.z,c=Math.cos(.3),q=Math.sin(.3);bag.position.set(0,N.y+dy*c+dz*q+.0168+MASK_Y,N.z-dy*q+dz*c+MASK_Z);bag.rotation.set(-.3,0,0);ett.position.copy(bag.position).add(V(0,-.004,.006));ett.rotation.copy(bag.rotation);if(G.tube)bag.translateY(.03);bag.maskParts.forEach(m=>m.visible=!G.tube);bag.visible=true;bag.updateMatrixWorld(true)}
+bag.maskParts=bag.children.slice(0,2);
+const on=(x,y,z)=>bag.localToWorld(V(x,y,z));
+function linBag(){seatBag();ett.visible=!!G.tube;if(G.tube)place(4,'grip',on(.0,.10,.02),V(.25,-.55,.8),V(-.5,-.5,-.2),.12,V(.22,.52,-.52));else place(4,'clamp',on(.022,.066,-.008),V(-.35,-.2,1),V(-.15,-1,0),.105,V(.24,.5,-.5));place(5,'grip',on(0,.168,-.14),V(.45,-.05,.9),V(0,-1,0),.095,V(-.28,.52,-.5))}
+function bagRest(){if(bag.visible){bag.position.set(-.3,.05,-.02);bag.rotation.set(0,.6,0)}}
+function vent(){G.ratios.push(G.count);G.phase='vent';view='vent';G.vol=0;G.bn=0;hideHands();$('cnt').hidden=true;G.tilt=1;seatBag();
+  place(0,'clamp',on(-.022,.066,.008),V(1,-.16,.12),V(.15,-1,-.2),.105);place(1,'grip',on(0,.168,-.14),V(1,-.1,-.5),V(.1,-1,-.2),.095);
+  hint('Breath 1 of 2','Hold to squeeze for about 1 second. Let go when his chest rises.');dock([['Back to compressions',()=>resume()]])}
+function squeezeUp(){if(!G.sq)return;G.sq=false;const v=G.vol;if(v<40)return;G.breaths.push(v);G.bn++;const ok=v>=380&&v<=720;float(ok?'Good chest rise':v<380?'Too little air':'Too much air',ok?'#1e9e5a':'#c81e28',LM.sternum);if(v>720)miss('Some breaths were too big. Extra air goes into the stomach. Stop when the chest just rises.');G.exh=true;refillS();breath(v);
+  if(G.bn<2)hint('Breath 2 of 2','Hold again for 1 second.');else{G.phase='wait';after(.45,()=>resume())}}
+function breath(v=500){G.vents.push(G.t);G.lastV=G.t;if(G.tube&&G.tube.eso)G.esoN=(G.esoN||0)+1}
+/* Lin squeezes: 2 breaths in each pause until there is a tube, then on her own clock */
+function linBreath(){if(G.auto)return;G.auto=.001;breath();bagS(.85,1,.75,G.tube&&G.tube.eso)}
+
+/* ---- 4. leading the arrest ---- */
+function free(){if(!G.team){resume();return}if(G.iva&&!G.iv)can.visible=false;if(G.ioa&&!G.io)ioN.visible=false;G.iva=G.ioa=null;ringVis(0);G.phase='free';view='lead';hideHands();mark.visible=can.visible&&!G.iv?false:false;$('cnt').hidden=true;refresh()}
+function refresh(){const T=G.team;$('mon').hidden=!T;$('df').hidden=!(G.stk.P1&&G.stk.P2);$('coach').hidden=!LV.coach||!(G.firstC!==null)||G.found;sizeMon();
+  if(G.phase==='comp'){compDock();advise(1);return}if(G.phase!=='free')return;
+  dock([G.found?['Post–cardiac arrest care',careGo,'next']:G.by==='sam'?['Stop: check rhythm',checkRhythm]:['Sam, compress',()=>{if(!samOK())return;setBy('sam');refresh()},'red'],!G.found&&['I compress',()=>startCPR()],['Tools and drugs',()=>tools()],['Pulse',()=>{view='head';feel()}]]);advise(1)}
+function checkRhythm(){vox('yhold',{cut:1});const w=G.cyc;setBy(null);if(!G.pulse&&(G.conv==null||w>80))G.checks.push(w);G.cyc=0;G.phase='free';view='lead';hideHands();$('cnt').hidden=true;log('Rhythm check: '+RN());if(w<80&&G.checks.length>1&&!G.pulse)miss('You stopped for a rhythm check too early. Give about 2 minutes of compressions between checks.');refresh()}
+const RN=()=>G.mon.ecg||padsOn()?({vf:'ventricular fibrillation',asystole:'flat line',pea:'organised rhythm',wpea:'wide, slow rhythm',sinus:'organised rhythm'})[G.rhythm]:'no ECG connected';
+const padsOn=()=>G.stk.P1&&G.stk.P2;
+const access=()=>G.iv||G.io;
+
+/* what to do next (Student) */
+function advise(f){if(!G.team||!/free|comp/.test(G.phase))return;if(!LV.hints){task(G.found?'He has a pulse':'Cardiac arrest',G.found?'Look after him, then hand over.':'You lead.');return}const e=G.epiT[G.epiT.length-1],shockable=G.rhythm==='vf',work=G.by==='sam'||G.phase==='comp',A=G.doses.some(d=>d.k==='amio'||d.k==='lido');let b,s;
+  if(G.tube&&G.tube.eso&&G.t-G.tubeT>12){b=G.mon.co2?'No CO₂ from the tube':'Is the tube in the right place?';s=G.mon.co2?'It is in the gullet. Tools, then Airway: take it out and bag him.':'Tools, then Airway: listen to the chest. Turn on capnography.'}
+  else if(G.found){b='He has a pulse';s=!G.mon.bp?'Tools: put on the blood pressure cuff.':!G.mon.spo2?'Tools: put on the pulse oximeter.':G.map<65?'Blood pressure is low. Aim for MAP 65 or more: norepinephrine or fluid.':G.sat>98&&G.fio2>.45?'Lower the oxygen. Aim for SpO₂ 90 to 98%.':!G.ecg12?'Tests: record a 12-lead ECG.':'He is stable. Go to post–cardiac arrest care.'}
+  else if(!work&&G.df.st==='ready'){b='Shock ready';s=G.df.clear?'Press Shock.':'Look around. Press All clear, then Shock.'}
+  else if(!work&&padsOn()&&shockable){b='This is VF';s='Shockable. Press Charge now.'}
+  else if(!work){b=padsOn()&&G.rhythm!=='vf'?(G.rhythm==='asystole'?'This is asystole':'Organised rhythm'):'Nobody is compressing';s=padsOn()&&G.rhythm!=='asystole'?'Not shockable. Feel for a pulse, and if there is none, compress.':'Get someone back on the chest.'}
+  else if(G.et>32&&G.mon.co2&&G.pulse){b='CO₂ jumped up';s='The heart may be beating. Stop and feel for a pulse.'}
+  else if(!padsOn()){b='Get the pads on';s='Open Tools and drugs, then Defibrillator pads.'}
+  else if(!G.checks.length){b='Check the rhythm';s='Pads are on. Stop compressions and look at the screen.'}
+  else if(G.cyc>=115){b='2 minutes are up';s='Stop compressions and check the rhythm.'}
+  else if(!access()){b='Get access';s='Tools, then Access: IV cannula. If it fails, use the bone.'}
+  else if((!shockable||G.shocks.length>=2)&&!e){b='Epinephrine 1 mg';s=shockable?'Two shocks have failed. Give it now, with a flush.':'Not shockable: give it as soon as you can.'}
+  else if(e&&G.t-e>=190){b='Epinephrine again';s='It is due every 3 to 5 minutes.'}
+  else if(shockable&&G.shocks.length>=3&&!A){b='Amiodarone 300 mg';s='VF has not stopped after 3 shocks.'}
+  else if(!G.mon.co2){b='Capnography';s='Tools, then Monitor. It shows if CPR is working.'}
+  else if(!G.hx){b='Look for the cause';s='Tools, then Tests: ask what happened.'}
+  else if(!/vf|asy/.test(CASE.id)&&!G.gas){b='Look for the cause';s='Tools, then Tests: blood gas.'}
+  else if(CASE.id==='k'&&!G.ca){b='Potassium is 8.2';s='Give calcium chloride 1 g.'}
+  else if(CASE.id==='bleed'&&G.volu<.8&&!G.fl){b='He is empty';s='Give blood fast.'}
+  else if(CASE.id==='asy'&&G.sat<84){b='He ran out of oxygen';s='Good breaths with 100% oxygen come first. Naloxone alone will not restart him.'}
+  else if(!G.tube){b='Secure the airway';s='Tools, then Airway: intubate. Keep compressions going.'}
+  else{b='Good. Keep going';s=mmss(Math.max(0,120-G.cyc))+' to the next rhythm check.'}
+  task(b,s)}
+
+/* ---- tools drawer ---- */
+let tab='Monitor';const TABS=['Monitor','Airway','Access','Drugs','Tests'];
+const DR=[{k:'epi',n:'Epinephrine (adrenaline)',u:'mg',o:[.5,1,2,5],d:1,i:'1 mg in 10 mL',ok:[1],w:'The arrest dose is 1 mg IV every 3 to 5 minutes.'},{k:'amio',n:'Amiodarone',u:'mg',o:[150,300,450],d:300,i:'150 mg in 3 mL',ok:[300,150]},{k:'lido',n:'Lidocaine',u:'mg',o:[50,100,200],d:100,i:'20 mg/mL'},{k:'ca',n:'Calcium chloride 10%',u:'g',o:[.5,1,2],d:1,i:'1 g in 10 mL'},{k:'bic',n:'Sodium bicarbonate 8.4%',u:'mmol',o:[50,100],d:50,i:'50 mmol in 50 mL'},{k:'mg',n:'Magnesium sulfate',u:'g',o:[1,2,4],d:2,i:'2 g in 10 mL'},{k:'atro',n:'Atropine',u:'mg',o:[.5,1,3],d:1,i:'1 mg in 10 mL'},{k:'nalo',n:'Naloxone',u:'mg',o:[.4,2,4],d:2,i:'1 mg/mL'},{k:'nor',n:'Norepinephrine (noradrenaline)',u:'mcg/kg/min',o:[0,.05,.1,.2,.4],d:.1,i:'4 mg in 50 mL, by pump',inf:1},{k:'fluid',n:'Fluid, 500 mL fast',u:'mL',o:[250,500,1000],d:500,i:'Balanced crystalloid',vol:1},{k:'blood',n:'Blood, O negative',u:'unit',o:[1,2,4],d:2,i:'With pressure bag',vol:1}];
+function tools(t){if(t)tab=t;const el=$('tools');el.hidden=false;const tb=el.firstElementChild,bd=el.lastElementChild;tb.replaceChildren(...TABS.map(x=>{const b=document.createElement('button');b.textContent=x;b.role='tab';b.ariaSelected=x===tab;b.onclick=()=>tools(x);return b}),(()=>{const b=document.createElement('button');b.textContent='Close';b.style.marginLeft='auto';b.onclick=closeTools;return b})());
+  const it=(n,s,st,fn,dis)=>{const b=document.createElement('button');b.className='it';b.disabled=!!dis;b.innerHTML=`<span>${n}<small>${s}</small></span><em>${st||''}</em>`;b.onclick=fn;return b},pd=(G.stk.P1?1:0)+(G.stk.P2?1:0),le=['RA','LA','LL'].filter(k=>G.stk[k]).length,L=[];
+  if(tab==='Monitor')L.push(it('Defibrillator pads','Stick, move or take off',pd?pd+' of 2 on':'',()=>stick(['P1','P2'])),it('ECG leads','3 stickers on the chest',le?le+' of 3 on':'',()=>stick(['RA','LA','LL'])),it('Pulse oximeter','Clip on his finger',G.mon.spo2?'On':'',spo2),it('Capnography','CO₂ line on the bag or tube',G.mon.co2?'On':'',()=>{G.mon.co2=!G.mon.co2;log('Capnography '+(G.mon.co2?'on':'off'));tone(700,.06);tools()}),it('Blood pressure cuff',G.pulse?'Measures now':'Cannot read during CPR',G.mon.bp?'On':'',cuff));
+  if(tab==='Airway')L.push(it(G.tube?'Look again with the laryngoscope':'Intubate','Laryngoscope and tracheal tube',G.tube?'Tube '+G.tube.cm+' cm':'',()=>larPrep()),G.tube&&it('Pull the tube back 2 cm','If only one side of the chest rises','',()=>{G.tube.cm-=2;log('Tube pulled back to '+G.tube.cm+' cm');say('Lin','Tube at '+G.tube.cm+' cm now. '+chestSays());if(G.tube.cm<17){G.tube=null;linBag();say('Lin','The tube came out!')}tools()}),G.tube&&it('Listen to the chest','Both sides and the stomach','',()=>{did('listen');say('Lin',chestSays(),3600)}),G.tube&&it('Take the tube out','Go back to the bag and mask','',()=>{G.tube=null;log('Tube removed');linBag();tools()}),
+    ...(G.tube?[[6,'1 breath every 6 seconds','10 a minute'],[3,'1 breath every 3 seconds','20 a minute']].map(([r,n,s])=>it(n,s,G.vRate===r?'Lin does this':'',()=>{G.vRate=r;log('Breath rate: '+s);if(r===3){did('hyper',false);miss('Breaths every 3 seconds are too many. High chest pressure cuts blood flow back to the heart. Use 1 every 6 seconds.')}tools()})):[]),...[1,.6,.4,.21].map(f=>it('Oxygen '+f*100+'%',f===1?'Use this during CPR':f===.21?'Room air':'After the pulse is back',G.fio2===f?'Now':'',()=>{G.fio2=f;log('Oxygen '+f*100+'%');tools()})));
+  if(tab==='Access')L.push(it('IV cannula 18G','Vein at the elbow',G.iv?'In':G.ivTry?G.ivTry+' failed':'',iv,G.iv),it('Bone needle (IO)','Shin bone, if the vein fails',G.io?'In':'',io,G.io),it('Drip stand and fluid line',access()?'Connected':'Needs access first',drip.visible?'Running':'',()=>{},!access()));
+  if(tab==='Drugs')L.push(...(access()?[]:[Object.assign(document.createElement('p'),{textContent:'No access yet. Put in an IV line or a bone needle first.',style:'margin:2px 4px 8px;font-weight:700;color:#c81e28'})]),...DR.map(d=>{const g=G.doses.filter(x=>x.k===d.k),l=g[g.length-1];return it(d.n,d.i,l?l.a+' '+d.u+', '+mmss(G.t-l.t)+' ago':'',()=>dose(d),!access())}));
+  if(tab==='Tests')L.push(it('Ask what happened','Short history from Sam','',()=>{G.hx=true;did('hx');log('Asked for the history');vox('h'+CASE.id,{cut:1});showCard('What happened',`<p style="margin:0">${CASE.hx}</p>`)}),it('Blood gas','Result takes 40 seconds',G.gas?'Ready':G.gasAt?'Running':'',gas),it('12-lead ECG',G.pulse?'10 seconds, hold still':'Only useful with a pulse',G.ecg12?'Done':'',ecg12));
+  bd.replaceChildren(...L.filter(Boolean));bd.scrollTop=0}
+function closeTools(){$('tools').hidden=true;refresh()}
+const chestSays=()=>!G.tube?'':G.tube.eso?'I hear gurgling over the stomach. No breath sounds.':G.tube.cm>=25?'Only the right side is rising. The left is quiet.':'Good air on both sides. Nothing over the stomach.';
+function dose(d){let i=d.o.indexOf(d.d);const bd=$('tools').lastElementChild,box=document.createElement('div');box.className='dose';const draw=()=>{const ml=d.inf||d.vol;box.innerHTML=`<h3>${d.n}</h3><p>${d.i}</p><div class="stp"><button aria-label="Less">−</button><div><b>${d.o[i]}</b><small>${d.u}</small></div><button aria-label="More">+</button></div><button class="go">${d.inf?'Set the pump':d.vol?'Start it, wide open':'Give and flush with 20 mL'}</button>${ml?'':'<button class="go alt">Give without a flush</button>'}<button class="go alt">Back</button>`;const b=box.querySelectorAll('button');b[0].onclick=()=>{i=Math.max(0,i-1);draw()};b[1].onclick=()=>{i=Math.min(d.o.length-1,i+1);draw()};b[2].onclick=()=>give(d,d.o[i],true);if(!ml)b[3].onclick=()=>give(d,d.o[i],false);b[b.length-1].onclick=()=>tools('Drugs')};draw();bd.replaceChildren(box);bd.scrollTop=0}
+function give(d,a,flush){const D={k:d.k,a,t:G.t,flush,need:flush?7:16,got:0,sh:G.shocks.length,vf:G.rhythm==='vf',pulse:G.pulse};sfx('syr',.5);if(flush)sfx('syr',.35,{r:1.15,w:1.1,k:'fl'});
+  if(d.inf){G.nor=a;D.in=1;log(`Norepinephrine ${a} mcg/kg/min`)}else if(d.vol){G.fl+=d.k==='blood'?a*.27:a/1000*.22;D.in=1;drip.fluid.material.color.set(d.k==='blood'?0x9c1420:0xbfe3f4);log(`${d.n.split(',')[0]} ${a} ${d.u}`)}else{log(`${d.n} ${a} ${d.u}${flush?', flushed':''}`)}
+  G.doses.push(D);if(d.k==='epi'){G.epiT.push(G.t);if(a!==1){did('epiDose',false);miss('The arrest dose of epinephrine is 1 mg. You gave '+a+' mg.')}else did('epiDose')}
+  if(d.k==='atro'&&!G.pulse)miss('Atropine is not part of routine cardiac arrest care.');if(d.k==='amio'&&!D.vf&&!G.pulse&&!G.vf)miss('Amiodarone is for VF or pulseless VT that shocks do not stop.');if(!flush)miss('Flush each arrest drug with 20 mL so it reaches the heart.');
+  say('Lin',d.inf?`Pump running at ${a}.`:d.vol?`${d.n.split(',')[0]} is running fast.`:`${a} ${d.u} ${d.n.split(' (')[0].toLowerCase()} is in${flush?' and flushed':''}. Time ${mmss(G.t)}.`);closeTools()}
+function showCard(t,h){const c=$('card');c.hidden=false;c.firstElementChild.innerHTML=`<h3>${t}</h3>${h}<button class="go" style="margin-top:12px">Close</button>`;c.querySelector('.go').onclick=()=>{c.hidden=true;if(!$('tools').hidden)tools();else refresh()}}
+function gas(){if(G.gas){showCard('Blood gas',G.gas);return}if(G.gasAt)return;G.gasAt=G.t;log('Blood gas sent');say('Lin','Blood gas is running. 40 seconds.');tools();after(40,()=>{const row=(a,b,w)=>`<tr><td>${a}</td><td style="color:${w?'var(--bad)':'inherit'}">${b}</td></tr>`,pc=Math.round(G.co2+(G.pulse?0:18));G.gas='<table>'+row('pH',G.ph.toFixed(2),G.ph<7.3)+row('CO₂',pc+' mmHg',pc>50)+row('Oxygen saturation',Math.round(G.sat)+'%',G.sat<90)+row('Potassium',G.K.toFixed(1)+' mmol/L',G.K>6)+row('Hemoglobin',CASE.Hb.toFixed(1)+' g/dL',CASE.Hb<8)+row('Lactate',(3+(7.4-G.ph)*22).toFixed(1)+' mmol/L',1)+row('Glucose','148 mg/dL')+'</table>';log('Blood gas back');did('gas');say('Lin','The blood gas is back. See Tests.')})}
+function cuff(){G.mon.bp=true;cuffM.visible=true;const p=LM.cuff;cuffM.position.set(p.x,.05,p.z);cuffM.quaternion.setFromUnitVectors(V(0,1,0),p.u);log('Blood pressure cuff on');G.cuffAt=G.t;sfx('velc',.6);sfx('pump',.3,{w:.6,d:4.6,a:.2});noise(1.1,.05,2600,5.2);closeTools();say('Lin',G.pulse?'Cuff is pumping up.':'Cuff is on. It will not read until he has a pulse.');after(6,readBP)}
+function readBP(){if(!G.mon.bp||G.phase==='end')return;G.cuffBP=G.pulse?[Math.round(G.map*1.32),Math.round(G.map*.84),Math.round(G.map)]:null;after(G.pulse?12:6,readBP)}
+function spo2(){closeTools();if(G.mon.spo2){G.mon.spo2=false;clip.visible=false;log('Pulse oximeter off');refresh();return}G.phase='finger';view='hand';hint('Clip it on a finger','Tap his fingers.');task('Tap his fingers');ringAt(LM.finger,.8);dock([['Back',free]])}
+const lead12=(l,t)=>{const p=(t*1.55)%1,g=(c,w,a)=>a*Math.exp(-((p-c)**2)/(2*w*w));const S={I:[.5,-.09],II:[.8,.22],III:[.6,.27],aVR:[-.7,-.05],aVL:[.2,-.18],aVF:[.7,.24],V1:[-.6,0],V2:[-.5,-.05],V3:[.1,-.03],V4:[.9,0],V5:[.9,0],V6:[.7,.02]}[l],k=CASE.id==='k',st=CASE.id==='vf'?S[1]:0,sg=Math.sign(S[0]);return g(.2,.024,k?.02:.1*sg)+g(.31,k?.024:.01,S[0])+(st?st*smooth(.33,.36,p)*(1-smooth(.5,.68,p)):0)+g(.55,k?.026:.045,(k?.6:.2)*sg)};
+function ecg12(){if(!G.pulse){float('No pulse yet','#c81e28');return}G.ecg12=true;did('ecg12');log('12-lead ECG recorded');closeTools();showCard('12-lead ECG','<canvas></canvas>'+(LV.hints?`<p style="margin:8px 0 0">${CASE.id==='vf'?'ST elevation in II, III and aVF: inferior heart attack. Call the cath lab.':CASE.id==='k'?'Tall narrow T waves and wide QRS: high potassium.':'Fast sinus rhythm, no ST change.'}</p>`:''));const c=$('card').querySelector('canvas'),w=c.clientWidth,h=Math.min(w*.46,innerHeight*.46);c.style.height=h+'px';c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);g.fillStyle='#fff5f3';g.fillRect(0,0,w,h);g.strokeStyle='#f3cbc5';g.lineWidth=.5;for(let x=0;x<w;x+=8){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+  [['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']].forEach((r,i)=>r.forEach((l,j)=>{const x0=j*w/4,cw=w/4,y0=h*(i+.62)/3;g.strokeStyle='#1a1a1a';g.lineWidth=1.1;g.beginPath();for(let x=2;x<cw-3;x+=.7){const y=y0-lead12(l,x/cw*1.9)*h*.15;x>2.5?g.lineTo(x0+x,y):g.moveTo(x0+x,y)}g.stroke();g.fillStyle='#1a1a1a';g.font='700 11px Inter';g.fillText(l,x0+4,h*i/3+13)}))}
+
+/* ---- sticking and peeling ---- */
+function stick(list){closeTools();if(chest&&!list.some(k=>G.stk[k]))sfx('rip',.55);G.phase='stick';view='lead';hideHands();G.list=list;stickStep()}
+function stickStep(){if(G.phase!=='stick')return;const L=G.list,pad=L[0]==='P1',nx=L.find(k=>!G.stk[k]);G.nx=nx;view='lead';
+  if(!chest){task('Open the gown first',pad?'Pads and stickers need bare, dry skin.':'Stickers need bare skin.');mark.visible=false;dock([['Open the gown',()=>{openGown();did('bare');log('Chest bared');stickStep()},LV.hints?'next':''],['Back',free]]);return}
+  if(nx){task(STK[nx].n,LV.hints?({P1:'Below his right collarbone. His right is your near side.',P2:'On his left side, below the armpit.',RA:'Near his right shoulder.',LA:'Near his left shoulder.',LL:'Low on his left ribs.'})[nx]:'');ringAt(LM[STK[nx].t],pad?1.5:.7)}else{const bad=L.filter(k=>!G.stk[k].ok);task('All on',LV.hints&&bad.length?STK[bad[0]].n+' is not in the best place. Tap it to peel it off.':'Tap one to peel it off and move it.');mark.visible=false}
+  dock([[nx?'Done for now':'Done',free,nx?'':'next'],L.some(k=>G.stk[k])&&['Take all off',()=>{L.forEach(peel);log('Peeled off');monSync();stickStep()}]])}
+function near(p,L,r){return L.filter(k=>G.stk[k]&&G.stk[k].p.distanceTo(p)<r)[0]}
+function stickTap(hit){const pad=G.list[0]==='P1',old=near(hit.point,G.list,pad?.068:.032);
+  if(old){peel(old);float('Peeled off','#8a6200',hit.point);log(STK[old].n+' peeled off');monSync();stickStep();return}
+  if(!G.nx){float('Tap one to peel it off','#8a6200',hit.point);return}
+  if(!chest){float('Not through cloth','#c81e28',hit.point);if(pad){did('bare',false);miss('Pads go on bare skin. You tried to put them over the gown.')}return}
+  if(hit.point.y<.02)return;const s=stickOn(G.nx,hit);G.nx[0]==='P'?sfx('press',.7):sfx('press',.4,{r:1.6});log(STK[G.nx].n+(s.ok?' on':' on, off target'));if(LV.hints&&!s.ok)float('Not the best place','#c81e28',hit.point);monSync();stickStep()}
+function monSync(){G.mon.ecg=!!(G.stk.RA&&G.stk.LA&&G.stk.LL);$('df').hidden=!padsOn();if(!padsOn()&&G.df.st!=='idle')disarm()}
+const padQ=()=>{if(!padsOn())return 0;let q=(G.stk.P1.ok?1:.45)*(G.stk.P2.ok?1:.45);if(G.stk.P1.p.distanceTo(G.stk.P2.p)<.13)q*=.3;return q};
+
+/* ---- IV and bone needle ---- */
+function iv(){closeTools();G.phase='iv';G.iva=null;view='arm';hideHands();hint('IV at the elbow','Tap the vein in the fold of his elbow.');task('Find the vein','Tap the fold of his elbow.');ringAt(LM.vein,.6);dock([['Back',free]]);sfx('rip',.5)}
+function ivTap(h){const p=h.point;if(p.distanceTo(LM.vein)>.06){float('No vein there','#8a6200',p);return}const u=LM.vein.u;can.position.copy(p).addScaledVector(u,.03).add(V(0,.013,0));can.base=can.position.clone();can.dir=u.clone().negate().setY(-.36).normalize();can.quaternion.setFromUnitVectors(V(1,0,0),can.dir);can.visible=true;can.flash.material.color.set(0xf0f4f6);mark.visible=false;G.iva={v:0,at:.46+.12*G.rnd(),w:G.CO>.12?.24:.17};
+  place(1,'two',p.clone().add(V(-.035,.022,.045)),V(.62,-.35,-.62),V(.2,-1,.1),.16);task('Hold to advance the needle','Let go when you see blood in the hub.');ringUI(h)}
+function ringUI(){$('ring').style.left='30%';$('ring').style.top='52%';ringVis(1)}
+function ivUp(){const A=G.iva;if(!A||!A.go)return;A.go=false;if(A.v<A.at)return;if(A.v<=A.at+A.w){G.iv=true;G.ivT=G.t;log('IV access in, 18G');sfx('syr',.4,{r:1.1});did('access');float('In the vein','#1e9e5a');finishLine(can.position)}else{G.ivTry++;log('IV attempt failed, through the vein');float('Through the vein','#c81e28');can.visible=false;G.iva=null;ringVis(0);hideHands();const n=G.ivTry;task('Missed',n>1?'Veins collapse in cardiac arrest. Think about the bone needle.':'Tap the vein to try again.');if(n>1){did('ivslow');dock([['Use the bone needle',io,'next'],['Try again',iv],['Back',free]])}else ringAt(LM.vein,.6)}}
+function finishLine(p){G.iva=G.ioa=null;ringVis(0);hideHands();drip.visible=true;const e=drip.position.clone().add(V(.09,1.44,0));addX(cable(p.clone(),e,[p.clone().add(V(-.06,.03,.0)),V(-.42,.05,.1),V(-.33,.6,-.45)],0xd7ecf5,.0022));G.phase='wait';dock([]);after(.9,free)}
+function io(){closeTools();G.phase='io';G.ioa=null;view='leg';hideHands();ringVis(0);can.visible=!!G.iv;hint('Bone needle in the shin','Tap the flat bone just below his knee.');task('Tap the shin bone','Flat bone, just below the knee.');ringAt(LM.shin,.8);dock([['Back',free]]);sfx('rip',.5)}
+function ioTap(h){if(h.point.distanceTo(LM.shin)>.075){float('Not there','#8a6200',h.point);return}ioN.position.copy(h.point).add(V(0,.03,0));ioN.y0=h.point.y;ioN.visible=true;mark.visible=false;G.ioa={v:0,at:.55+.1*G.rnd()};place(1,'grip',h.point.clone().add(V(-.005,.085,0)),V(.8,-.5,-.2),V(.5,-.85,0),.11);task('Hold to drill','Let go when you feel it give.');ringUI()}
+function ioUp(){const A=G.ioa;if(!A||!A.go)return;A.go=false;if(A.v<A.at)return;if(A.v<A.at+.33){G.io=true;did('access');log('Bone needle (IO) in');sfx('click',.5,{r:.9});float('It is in');finishLine(ioN.position)}else{sfx('rib',.6);float('Too deep. Start again','#c81e28');log('IO attempt failed');ioN.visible=false;G.ioa=null;ringVis(0);hideHands();ringAt(LM.shin,.8)}}
+
+/* ---- defibrillator ---- */
+const JJ=[50,100,120,150,200,300,360];const jset=d=>{const i=clamp(JJ.indexOf(G.df.J)+d,0,JJ.length-1);G.df.J=JJ[i];$('jl').textContent=G.df.J+' J';if(G.df.st==='ready')disarm()};
+function disarm(){if(G.wh)for(const o of G.wh)try{o&&o.stop()}catch(e){}if(G.df.st!=='idle')tone(700,.28,.05,'triangle',260);if(G.team&&!La)linBag();G.df.st='idle';G.df.clear=false;shockBtn.material.emissive.set(0);dfUI()}
+function dfUI(){const d=G.df;$('chg').textContent=d.st==='charging'?'Charging':d.st==='ready'?'Cancel':'Charge';$('chg').className=d.st==='charging'?'on':'';$('clr').classList.toggle('on',d.clear);$('shk').className=d.st==='ready'?'on':''}
+function charge(){const d=G.df;if(d.st==='ready'){disarm();return}if(d.st!=='idle')return;d.st='charging';vox('ychg');log('Charging '+d.J+' J');dfUI();sfx('click',.4,{r:.8});G.wh=[tone(330,2.6,.035,'triangle',1480),tone(660,2.6,.012,'sine',2960)];after(2.6,()=>{if(d.st!=='charging')return;d.st='ready';d.T=G.t;shockBtn.material.emissive.set(0xff3300);dfUI();advise(1)})}
+function allClear(){setBy(null);if(G.phase==='comp'){G.phase='free';view='lead';hideHands();$('cnt').hidden=true}G.df.clear=true;hideHands(4,6);bag.visible=!!G.tube;G.lift=G.t;say('You','Stand clear! Oxygen away.',1500);dfUI();refresh()}
+function shock(){const d=G.df;if(d.st!=='ready'){float('Charge first','#8a6200');return}const working=G.by==='sam'||G.phase==='comp';
+  if(!d.clear){did('clear',false);miss('You pressed shock without calling all clear. That can injure your team.');if(LV.hints){float('Call all clear first','#c81e28');return}if(working){log('Shock given with hands on the chest');G.samHurt=G.t+60;say('Nurse Sam','Ow! I was still on him! My arm is numb!',2800)}}else did('clear');
+  setBy(null);if(G.phase==='comp')G.phase='free';hideHands();$('cnt').hidden=true;view='lead';d.st='idle';d.clear=false;shockBtn.material.emissive.set(0);dfUI();
+  $('flash').style.transition='none';$('flash').style.opacity=.7;requestAnimationFrame(()=>{$('flash').style.transition='';$('flash').style.opacity=0});sfx('click',.8,{r:.6});sfx('shock',1,{w:.03});thud(1.2,.7,{r:.7,w:.05,f:1400});sfx('cloth',.4,{w:.12,k:'jk'});buzz(180);after(.7,()=>vox('sdel'));G.jerk=1;G.shockAt=G.pulse?null:G.t;
+  const pre=G.offT,vf=G.rhythm==='vf',q=padQ();G.shocks.push({t:G.t,J:d.J,vf,pre,q});log(`Shock ${G.shocks.length}: ${d.J} J`);G.spike=G.t;
+  if(!vf){did('wrongShock',false);miss(G.pulse?'You shocked a patient who had a pulse.':'You shocked a rhythm that is not shockable. Flat line and PEA need CPR, epinephrine and the cause fixed.');if(G.pulse){G.pulse=false;G.found=false;G.conv=null;G.rhythm='vf';log('The shock hit a beating heart and caused VF');say('Nurse Sam','He had a pulse! Now he is in VF!',3600)}else wrongShock()}
+  else{G.vf++;const Jf=d.J<100?.25:d.J<120?.6:d.J<=200?1:1.08;let p=(.12+.38*G.M+.24*G.E+Math.min(.28,G.am))*Jf*q*(pre>12?.7:1);if(G.vf<3)p=0;if(G.vf>=5)p+=.15;
+    if(G.rnd()<p){G.rhythm='pea';G.conv=G.t;log('VF stopped');after(14+G.rnd()*14,()=>{if(G.rhythm!=='pea'||G.pulse)return;if(G.M>.22&&G.cprSince>.45&&G.sat>55)rosc();else{G.rhythm=G.rnd()<.5?'vf':'asystole';log('Rhythm changed')}});G.cprSince=0;G.csN=0}}
+  linBag();refresh();if(LV.hints&&!G.pulse)task('Back on the chest now','Do not wait to look at the screen.')}
+function wrongShock(){G.M=Math.max(0,G.M-.13);G.stun=G.t+100;for(const k of['P1','P2']){const p=G.stk[k];if(p)addX(decal(p.p,p.q,V(.142,.107,.1),burnTex,1.5))}
+  const was=G.rhythm,x=G.rnd(),lost=Math.round(G.offT);if(was!=='asystole'){G.rhythm=x<.5?'asystole':x<.75?'vf':was}
+  const t=was==='asystole'?'Still flat. The shock did nothing, and his heart is weaker now.':G.rhythm==='asystole'?'He had electrical activity. Now he is flat!':G.rhythm==='vf'?'That shock put him into VF!':'No change. That was not a shockable rhythm.';
+  log('Wrong shock: heart muscle stunned, skin burned'+(G.rhythm!==was?', rhythm got worse':''));after(1.5,()=>say('Nurse Sam',t+(lost>3?' We lost '+lost+' seconds of compressions.':''),4600))}
+const burnTex=canvasTex(150,112,(g,w,h)=>{g.filter='blur(5px)';g.strokeStyle='rgba(176,44,30,.85)';g.lineWidth=13;g.beginPath();g.roundRect(14,14,w-28,h-28,24);g.stroke();g.fillStyle='rgba(196,80,60,.38)';g.fill()});
+function rosc(){G.pulse=true;G.rhythm='sinus';G.roscT=G.t;G.co2=62;G.map0=0;log('The heart started beating');after(9,()=>life(1));after(20,()=>life(2));after(38,()=>life(3))}
+/* signs of life after the pulse returns */
+function life(n){if(!G.pulse||G.phase==='end')return;if(n===1){G.gasp=1;sfx('gasp',.2,{r:1.15})}if(n===2){G.tw=1.6;if(!G.found)say('Nurse Sam','His fingers just moved!',2600)}if(n===3){G.cough=1;sfx('cough',.8);say('Lin',G.tube?'He is coughing on the tube.':'He coughed, and he is trying to breathe.',2800);G.own=1}after(16+G.rnd()*14,()=>{if(G.pulse&&G.phase!=='end')G.tw=1.2})}
+function careGo(){G.phase='wait';dock([]);careScreen('Post–cardiac arrest care','His heart is beating but he is still unconscious. Choose everything you would do now, then press Done.',careList(),r=>{G.care=r;log('Post–cardiac arrest care chosen');finish(true)})}
+function careList(){const id=CASE.id,cause={vf:'cath',k:'dial',bleed:'surg',asy:'morph'}[id];return[
+ {t:'Temperature',one:1,o:[['cool','Active cooling to 32 to 34 °C',1,'Allowed. Hold one steady target for at least 36 hours.'],['normo','Keep 36 to 37.5 °C and treat fever',1,'Allowed. Stopping fever matters most, for at least 36 hours.'],['ice','Run 2 litres of ice-cold fluid fast',0,'Fast cold fluid does not help and can flood the lungs.'],['no','Leave his temperature alone',0,'Fever after an arrest damages the brain. Temperature must be controlled.']]},
+ {t:'Oxygen',one:1,o:[['o1','Keep SpO₂ at 90 to 98%',1,'Right. Enough oxygen, without excess.'],['o2','Keep 100% oxygen running',0,'Too much oxygen can add to brain injury. Lower it once SpO₂ is reliable.'],['o3','Room air for everyone',0,'He may still need extra oxygen. Go by the SpO₂.']]},
+ {t:'Ventilator',one:1,o:[['v1','CO₂ at 35 to 45 mmHg',1,'Right. Normal CO₂ protects blood flow to the brain.'],['v2','Breathe fast, CO₂ below 30',0,'Low CO₂ narrows brain vessels and cuts blood flow.'],['v3','Take the tube out now',0,'He is unconscious and cannot protect his airway.']]},
+ {t:'Blood pressure',one:1,o:[['b1','MAP 65 or more, with fluid and norepinephrine',1,'Right. Avoid low pressure.'],['b2','A MAP of 50 is enough',0,'The injured brain and heart need more pressure than that.']]},
+ {t:'Treat the cause',one:1,o:[['cath','Cath lab to open a blocked artery'],['dial','Urgent dialysis'],['surg','Back to surgery to stop the bleeding'],['morph','Stop the morphine and support his breathing'],['lysis','Clot-busting drug']].map(([k,n])=>[k,n,k===cause?1:0,k===cause?'Right. This is what stopped his heart.':'This does not treat what stopped his heart: '+{cath:'a blocked heart artery',dial:'high potassium',surg:'bleeding',morph:'too much morphine'}[cause]+'.'])},
+ {t:'Tests',o:[['t1','12-lead ECG',1,'Looks for a blocked artery.'],['t2','Chest X-ray',1,'Checks the tube position and the lungs.'],['t3','Blood gas, electrolytes and glucose',1,'Keep glucose between 70 and 180 mg/dL.'],['t4','Heart ultrasound',1,'Shows pump function and causes.'],['t5','EEG',1,'Finds seizures you cannot see in an unconscious patient.']]},
+ {t:'Other care',o:[['x1','Speak with his family',1,'Honest, early and repeated.'],['x2','ICU bed with full monitoring',1,'He can arrest again.'],['x3','Seizure drugs for everyone, just in case',0,'Not recommended as routine. Treat seizures when they happen.'],['x4','Decide today that he will not wake up',0,'Too early. Judge the brain with several tests, at least 72 hours after normal temperature returns.']]}]}
+/* time of death: say honestly what stopped the heart from coming back */
+function deathWhy(){const c=G.comps,n=c.length,avg=f=>c.reduce((s,x)=>s+f(x),0)/n,ccf=G.on/Math.max(1,G.t-(G.firstC??G.t)),w=[],gv=k=>G.doses.some(d=>d.k===k);
+  if(G.firstC===null)w.push('Nobody started chest compressions.');else{if(ccf<.7)w.push('For '+Math.round((1-ccf)*100)+'% of the arrest nobody was on his chest.');if(n>25){const d=avg(x=>x.d),rs=c.filter(x=>x.r).map(x=>x.r),R=rs.reduce((a,b)=>a+b,0)/(rs.length||1);if(d<4.9)w.push('Your compressions were too shallow: '+d.toFixed(1)+' cm on average.');if(R<96)w.push('Your compressions were too slow: '+Math.round(R)+' a minute.');if(R>126)w.push('Your compressions were too fast to let the heart fill: '+Math.round(R)+' a minute.');if(c.filter(x=>x.recoil).length/n<.7)w.push('The chest did not come fully up between compressions.');if(G.off)w.push('Your hands were in the wrong place.')}}
+  if(CASE.id==='vf'&&!G.vf)w.push('He was in VF and never got a shock.');if(CASE.id==='vf'&&G.vf&&padQ()<.8)w.push('The pads were in the wrong place, so the shocks were weak.');if(CASE.id==='k'&&!gv('ca'))w.push('His high potassium was never treated with calcium.');if(CASE.id==='bleed'&&!gv('blood')&&!gv('fluid'))w.push('He had lost his blood and it was never replaced.');if(CASE.id==='asy'&&G.sat<80)w.push('He ran out of oxygen and never got enough good breaths.');
+  if(!G.epiT.length)w.push('He got no epinephrine.');if(G.shocks.some(s=>!s.vf))w.push('A shock was given to a rhythm that is not shockable. It weakened his heart.');if(G.tube&&G.tube.eso)w.push('The breathing tube was in his gullet.');return w}
+function die(){if(G.dying)return;G.dying=true;G.phase='wait';setBy(null);hideHands(0,6);bag.visible=!!G.tube;mark.visible=false;ringVis(0);if(La){La=null;$('lar').hidden=true}$('tools').hidden=$('cnt').hidden=$('off').hidden=$('epi').hidden=true;G.pulse=false;G.rhythm='asystole';G.depth=0;G.press=false;view='body';dock([]);task('Asystole','His heart has no energy left.');log('Resuscitation stopped. Time of death');AL.p=2;AL.n=0;AL.at=0;alarmS(2);after(1,()=>say('Lin','No pulse. No heart movement. Does everyone agree to stop?',3600));$('c').classList.add('gone');
+  after(5.2,()=>{const w=deathWhy(),c=$('card');c.hidden=false;c.firstElementChild.innerHTML=`<h3>Time of death: ${mmss(G.t)} after you reached him</h3>${w.length?'<p style="margin:0 0 6px;font-weight:700">Why his heart did not restart</p>'+w.slice(0,5).map(x=>`<p style="margin:0 0 6px">${x}</p>`).join(''):'<p style="margin:0">You did this well. Some hearts do not restart, even with good care.</p>'}<button class="go" style="margin-top:12px">See the report</button>`;c.querySelector('.go').onclick=()=>{c.hidden=true;finish(false)}})}
+/* ---- laryngoscopy and intubation ---- */
+let La=null;const lc=$('lar').firstElementChild,lg=lc.getContext('2d');
+function larPrep(){const bd=$('tools').lastElementChild,box=document.createElement('div');box.className='dose';let v=0,sz=1;const Z=[7,7.5,8];const draw=()=>{box.innerHTML=`<h3>${G.tube?'Look again':'Intubate'}</h3><p>Sam keeps compressing. Lin stops the bag while you look, so be quick.</p><div class="seg"><button aria-pressed="${!v}">Direct<small>Curved blade, size 4</small></button><button aria-pressed="${!!v}">Video<small>Easier view</small></button></div><div class="seg">${Z.map((z,i)=>`<button aria-pressed="${i===sz}">Tube ${z.toFixed(1)}<small>${i?'Adult man':'Smaller'}</small></button>`).join('')}</div><button class="go">Start</button><button class="go alt">Back</button>`;const b=box.querySelectorAll('button');b[0].onclick=()=>{v=0;draw()};b[1].onclick=()=>{v=1;draw()};[2,3,4].forEach((k,i)=>b[k].onclick=()=>{sz=i;draw()});b[5].onclick=()=>larStart(v,Z[sz]);b[6].onclick=()=>tools('Airway')};draw();bd.replaceChildren(box);bd.scrollTop=0}
+function larStart(v,z){$('tools').hidden=true;G.tube=null;if(G.phase==='comp'&&G.t>=G.samHurt)setBy('sam');hideHands();$('cnt').hidden=true;G.phase='lar';La={v,z,L:0,sec:v?.55:.75,mode:'blade',x:.72,y:.85,cm:0,t0:G.t,px:null,q0:Math.random()*9,tri:0};$('lar').hidden=false;hideHands(4,6);log((v?'Video':'Direct')+' laryngoscopy started');larDock();sfx('blade',.7);requestAnimationFrame(larSize)}
+function larSize(){const d=Math.min(devicePixelRatio||1,2);lc.width=lc.clientWidth*d;lc.height=lc.clientHeight*d}
+function larDock(){const m=La.mode;if(m==='blade')task('Lift the tongue',LV.hints?'Drag up slowly until you see the vocal cords.':'');if(m==='tube')task('Pass the tube',LV.hints?'Drag the tip between the white vocal cords.':'');if(m==='in')task('Slide it in',LV.hints?'Hold to advance. Stop at 21 to 23 cm at the teeth.':'');
+  dock(m==='in'?[['Pull back 1 cm',()=>{La.cm=Math.max(13,La.cm-1)}],['Inflate cuff, attach bag',larDone,'next']]:[La.sec>.05&&['Suction',()=>{La.suck=1}],m==='blade'?['Take the tube',()=>{La.mode='tube';larDock()},'next']:['Lift again',()=>{La.mode='blade';larDock()}],[G.by==='sam'?'Pause compressions':'Resume compressions',()=>{if(G.by!=='sam'&&!samOK())return;setBy(G.by==='sam'?null:'sam');larDock()}],['Stop and bag him',()=>{log('Intubation stopped');larEnd()}]])}
+function larEnd(){$('lar').hidden=true;La=null;G.auto=0;linBag();free()}
+function larDone(){sfx('syr',.45);sfx('click',.35,{w:1.1,k:'cn'});const s=Math.round(G.t-La.t0);G.tube={cm:Math.round(La.cm),size:La.z,eso:La.eso};G.esoN=0;G.tubeT=G.t;G.et=La.eso?8:G.et;did('tube');log(`Tube in at ${G.tube.cm} cm, no breaths for ${s} s`);if(s>45){did('tubeSlow',false);miss('The intubation took '+s+' s without breaths. Stop and bag him if it takes more than about 30 s.')}else did('tubeSlow');G.vRate=6;larEnd();say('Lin',G.mon.co2?'Bag is on. Watch the CO₂ trace.':'Bag is on. How do we know it is in the right place?',3600)}
+function larSpots(){const w=1,l=clamp(La.L*(La.v?1.4:1.08),0,1.1),jig=G.by==='sam'?.012*Math.sin(G.t*11.5):0;return{l,gx:.5+jig*.6,gy:(innerHeight>innerWidth?lerp(1.05,.64,smooth(.1,1,l)):lerp(1.02,.47,smooth(.1,1,l)))+jig,s:lerp(.62,1,l)}}
+function larDown(e){La.px=[e.clientX,e.clientY];La.down=true;if(La.mode==='tube')larMove(e)}
+function larMove(e){if(!La||!La.down)return;const w=lc.clientWidth,h=lc.clientHeight;if(La.mode==='blade'){La.L=clamp(La.L-(e.clientY-La.px[1])/(h*.55),0,1.25);La.px=[e.clientX,e.clientY];if(La.L>1.12&&!La.tooth){La.tooth=1;did('teeth',false);miss('You lifted too hard with the blade. That can break teeth.');float('Too much force: teeth','#c81e28');sfx('rib',.5,{r:1.7});buzz(60)}}
+  else if(La.mode==='tube'){La.x=e.clientX/w;La.y=(e.clientY-34)/h;const S=larSpots(),u=Math.min(w,h)*S.s,dx=(La.x-S.gx)*w/u,dy=(La.y-S.gy)*h/u;
+    if(Math.abs(dx)<.075&&dy>-.13&&dy<.085&&S.l>.5){La.mode='in';La.cm=15;La.eso=false;La.down=false;sfx('press',.35,{r:.8});float('Through the cords');larDock()}
+    else if(Math.abs(dx)<.16&&dy>.2&&dy<.36&&S.l>.2||S.l<=.5&&Math.abs(dx)<.12&&dy<.1&&dy>-.3)La.gu=1;else La.gu=La.guT=0}}
+function larEso(){La.mode='in';La.cm=15;La.eso=true;La.down=false;La.gu=0;larDock();if(LV.hints)float('Were those the cords?','#8a6200')}
+function larUp(){if(La){if(La.gu&&La.mode==='tube'&&La.down)larEso();La.down=false}}
+function drawLar(dt){const d=lc.width/lc.clientWidth||1,w=lc.clientWidth,h=lc.clientHeight,g=lg;if(!w)return;g.setTransform(d,0,0,d,0,0);if(La.suck){hum('suc',.4);La.sec=Math.max(0,La.sec-dt*.6);if(!La.sec){La.suck=0;larDock()}}if(La.gu&&La.down&&La.mode==='tube'&&(La.guT=(La.guT||0)+dt)>.45)larEso();if(La.mode==='in'&&La.down)La.cm=Math.min(31,La.cm+dt*4.2);
+  const S=larSpots(),u=Math.min(w,h),cx=S.gx*w,gy=S.gy*h,s=u*S.s,l=S.l;
+  const rad=(x,y,r,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);a.forEach(([k,c])=>q.addColorStop(k,c));return q},ell=(x,y,a,b,f,rot=0)=>{g.beginPath();g.ellipse(x,y,a,b,rot,0,7);g.fillStyle=f;g.fill()};
+  g.fillStyle='#3a0d12';g.fillRect(0,0,w,h);g.fillStyle=rad(cx,h*.5,Math.max(w,h)*.62,[[0,'#d9807a'],[.32,'#c4635f'],[.62,'#8b3034'],[1,'#2c080c']]);g.fillRect(0,0,w,h);
+  // folds of the throat
+  g.lineCap='round';for(let i=0;i<7;i++){for(const k of[-1,1]){g.strokeStyle=`rgba(${120+i*9},${34+i*4},${36+i*4},.32)`;g.lineWidth=u*.035;g.beginPath();g.moveTo(cx+k*u*(.3+i*.075),h*1.02);g.quadraticCurveTo(cx+k*u*(.36+i*.09),h*.5,cx+k*u*(.22+i*.07),-10);g.stroke()}}
+  // gullet
+  ell(cx,gy+s*.29,s*.17,s*.045,rad(cx,gy+s*.29,s*.17,[[0,'#3b0c10'],[.6,'#5e1a1e'],[1,'#a4494700']]));g.strokeStyle='rgba(255,190,180,.25)';g.lineWidth=2;g.beginPath();g.ellipse(cx,gy+s*.275,s*.15,s*.03,0,3.3,6.1);g.stroke();
+  // larynx
+  ell(cx,gy+s*.02,s*.27,s*.25,rad(cx,gy-s*.05,s*.3,[[0,'#eb9f96'],[.7,'#d67d76'],[1,'#a9474a']]));
+  ell(cx,gy-s*.01,s*.175,s*.2,rad(cx,gy,s*.2,[[0,'#7b2429'],[.75,'#a8484a'],[1,'#cf7772']]));
+  // opening, rings, cords
+  g.save();g.beginPath();g.moveTo(cx,gy-s*.165);g.quadraticCurveTo(cx+s*.05,gy-s*.03,cx+s*.088,gy+s*.1);g.quadraticCurveTo(cx,gy+s*.135,cx-s*.088,gy+s*.1);g.quadraticCurveTo(cx-s*.05,gy-s*.03,cx,gy-s*.165);g.closePath();g.fillStyle='#12040a';g.fill();g.clip();for(let i=0;i<4;i++){g.strokeStyle=`rgba(214,140,130,${.38-i*.08})`;g.lineWidth=s*.012;g.beginPath();g.ellipse(cx,gy+s*(.05-i*.03),s*(.08-i*.013),s*(.055-i*.008),0,3.3,6.1);g.stroke()}g.restore();
+  for(const k of[-1,1]){g.beginPath();g.moveTo(cx,gy-s*.175);g.quadraticCurveTo(cx+k*s*.052,gy-s*.03,cx+k*s*.09,gy+s*.105);g.quadraticCurveTo(cx+k*s*.128,gy+s*.09,cx+k*s*.12,gy+s*.055);g.quadraticCurveTo(cx+k*s*.085,gy-s*.07,cx,gy-s*.175);g.closePath();const q=g.createLinearGradient(cx+k*s*.03,0,cx+k*s*.13,0);q.addColorStop(0,'#fffaf0');q.addColorStop(1,'#e6cdbd');g.fillStyle=q;g.fill();
+    ell(cx+k*s*.062,gy+s*.175,s*.062,s*.052,rad(cx+k*s*.055,gy+s*.16,s*.07,[[0,'#f3b3a9'],[1,'#c96a66']]));ell(cx+k*s*.05,gy+s*.155,s*.018,s*.01,'rgba(255,255,255,.35)')}
+  // secretions
+  if(La.sec>.02){g.globalAlpha=.8*Math.min(1,La.sec*2);const y=h*(1.02-.0)-u*.62*La.sec;const q=g.createLinearGradient(0,y,0,h);q.addColorStop(0,'rgba(226,214,150,.85)');q.addColorStop(1,'rgba(176,150,80,.95)');g.fillStyle=q;g.beginPath();g.moveTo(cx-u*.6,h);g.quadraticCurveTo(cx-u*.4,y,cx,y+4*Math.sin(G.t*9));g.quadraticCurveTo(cx+u*.4,y,cx+u*.6,h);g.fill();for(let i=0;i<9;i++)ell(cx+Math.sin(i*2.4+La.q0)*u*.3,y+u*(.05+.03*(i%4)),u*.012,u*.011,'rgba(255,255,240,.55)');g.globalAlpha=1}
+  // epiglottis lifts out of the way
+  const pt=innerHeight>innerWidth,ey=lerp(h*(pt?.8:.66),pt?h*.3:-u*.02,smooth(.05,.95,l)),ew=u*.25;g.beginPath();g.moveTo(cx-ew*1.15,ey-u*.34);g.bezierCurveTo(cx-ew*1.1,ey-u*.02,cx-ew*.55,ey+u*.1,cx,ey+u*.1);g.bezierCurveTo(cx+ew*.55,ey+u*.1,cx+ew*1.1,ey-u*.02,cx+ew*1.15,ey-u*.34);g.closePath();{const q=g.createLinearGradient(0,ey-u*.3,0,ey+u*.1);q.addColorStop(0,'#a84a4a');q.addColorStop(.7,'#e39489');q.addColorStop(1,'#f6c3b6');g.fillStyle=q;g.shadowColor='rgba(40,0,4,.7)';g.shadowBlur=18;g.shadowOffsetY=8;g.fill();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;g.strokeStyle='rgba(170,60,60,.35)';g.lineWidth=1.5;for(const k of[-.5,-.2,.25,.55]){g.beginPath();g.moveTo(cx+ew*k*1.3,ey-u*.28);g.quadraticCurveTo(cx+ew*k*1.1,ey-u*.05,cx+ew*k*.5,ey+u*.06);g.stroke()}}
+  // tongue and blade
+  const by=lerp(h*(pt?.68:.5),h*(pt?.38:.13),clamp(l,0,1));g.fillStyle=rad(w*.24,by-u*.3,u*.7,[[0,'#d7837d'],[.7,'#b4544f'],[1,'#7f2b2d']]);g.beginPath();g.moveTo(-10,-10);g.lineTo(cx-u*.06,-10);g.quadraticCurveTo(cx-u*.05,by*.7,cx-u*.12,by);g.quadraticCurveTo(cx-u*.35,by+u*.16,-10,by+u*.05);g.closePath();g.fill();
+  {const q=g.createLinearGradient(cx-u*.1,0,cx+u*.1,0);q.addColorStop(0,'#6d7a84');q.addColorStop(.35,'#eef4f7');q.addColorStop(.6,'#b9c5cc');q.addColorStop(1,'#5c6871');g.fillStyle=q;g.beginPath();g.moveTo(cx-u*.12,-10);g.lineTo(cx+u*.075,-10);g.quadraticCurveTo(cx+u*.06,by*.7,cx+u*.045,by);g.quadraticCurveTo(cx-u*.02,by+u*.035,cx-u*.07,by);g.quadraticCurveTo(cx-u*.1,by*.6,cx-u*.12,-10);g.closePath();g.fill();ell(cx+u*.03,by-u*.05,u*.013,u*.013,'#fffdf0')}
+  // upper teeth, near the player
+  for(let i=-3;i<=3;i++){const tx=w*.5+i*u*.105,tw=u*(.1-Math.abs(i)*.008);g.fillStyle='#f4ead8';g.strokeStyle='#b49b82';g.lineWidth=1.2;g.beginPath();g.roundRect(tx-tw/2,h-u*(.085-Math.abs(i)*.012)-(innerWidth>innerHeight?0:h*.0),tw,u*.2,[u*.02,u*.02,0,0]);g.fill();g.stroke()}
+  // tube
+  if(La.mode!=='blade'){const tx=La.mode==='in'?cx:La.x*w,ty=La.mode==='in'?(La.eso?gy+s*.28:gy):La.y*h,r=u*.03;const path=()=>{g.beginPath();g.moveTo(w*.93,h+20);g.bezierCurveTo(w*.8,h*.78,tx+u*.16,ty+u*.16,tx,ty)};g.lineCap='butt';g.strokeStyle='rgba(70,110,130,.55)';g.lineWidth=r*2+3;path();g.stroke();g.strokeStyle='rgba(226,242,248,.86)';g.lineWidth=r*2;path();g.stroke();g.strokeStyle='#2f78c4';g.lineWidth=2.4;path();g.stroke();if(La.mode!=='in'){ell(tx,ty,r*1.02,r*.72,'#dff0f6',-.6);ell(tx,ty,r*.66,r*.44,'#1a2b33',-.6);g.fillStyle='rgba(190,222,235,.6)';g.beginPath();g.ellipse(tx+u*.055,ty+u*.055,u*.045,u*.04,.7,0,7);g.fill()}else{g.fillStyle='#fff';g.beginPath();const by2=innerHeight>innerWidth?h*.78:h*.5;g.roundRect(w*.5-54,by2-22,108,44,12);g.fill();g.fillStyle='#0f2547';g.font='700 24px "JetBrains Mono",monospace';g.textAlign='center';g.fillText(La.cm.toFixed(0)+' cm',w*.5,by2+8)}}
+  g.fillStyle=rad(cx,h*.46,Math.max(w,h)*.6,[[0,'rgba(0,0,0,0)'],[.55,'rgba(0,0,0,.12)'],[1,'rgba(8,0,3,.92)']]);g.fillRect(0,0,w,h);
+  const ap=G.t-La.t0;g.fillStyle=ap>30?'#c81e28':'rgba(255,255,255,.94)';g.beginPath();const ay=innerHeight>innerWidth?$('side').offsetHeight+128:82;g.roundRect(10,ay,150,30,9);g.fill();g.fillStyle=ap>30?'#fff':'#0f2547';g.font='700 13px Inter,sans-serif';g.textAlign='left';g.fillText('No breaths for '+ap.toFixed(0)+' s',20,ay+20)}
+
+/* ================= PHYSIOLOGY =================
+   M     heart muscle energy, 0 to 1. Falls in arrest, recovers when coronary pressure is high enough
+   prime how well the pump is primed: takes several compressions to build, lost in about 2 s
+   cpp   coronary perfusion pressure: compressions x blood volume x vessel tone (epinephrine) */
+function phys(dt){const work=G.t-G.lastC<1.1;if(!work)G.drive*=Math.exp(-dt*1.6);G.prime+=(G.drive-G.prime)*(1-Math.exp(-dt/(G.drive>G.prime?6.5:2.2)));
+  for(const D of G.doses)if(!D.in){D.got+=(G.pulse?.9:G.CO+.008)*dt;if(D.got>=D.need){D.in=1;if(D.k==='epi')G.Ec+=D.a;if(D.k==='amio')G.am+=.2*Math.min(D.a,300)/300+.02;if(D.k==='lido')G.am+=.13;if(D.k==='ca')G.ca+=D.a;if(D.k==='bic'){G.ph=Math.min(7.5,G.ph+.06*D.a/50);G.bic+=D.a/50;G.co2+=6}if(D.k==='mg')G.mg+=D.a;if(D.k==='atro')G.atro=1}}
+  G.Ec*=Math.exp(-dt/(G.pulse?85:230));G.E=G.Ec/(G.Ec+.55);if(G.fl>0&&access()){const r=Math.min(G.fl,dt*.0095*(G.iv?1:.75));G.fl-=r;G.volu=Math.min(1.12,G.volu+r)}
+  G.vents=G.vents.filter(t=>G.t-t<30);const rate=G.vents.length*2,hyp=rate>17?.78:1,vol=Math.min(1,G.volu+.1);G.rate=rate;
+  if(!G.pulse){G.CO=G.prime*.27*vol*hyp;G.cpp=G.prime*vol*hyp*(13.5+24*G.E)*(G.t<G.stun?.82:1);G.map=G.cpp*1.5+G.prime*14*vol;const vf=G.rhythm==='vf';G.M=clamp(G.M+dt*((x=>x*(x<0?.0038:.003))(Math.max(-.42,(G.cpp*(.45+.55*clamp((G.sat-30)/45,0,1))-11)/16))-(vf?.0009:.0006)),0,1);
+    if(vf&&G.M<.07){G.rhythm='asystole';log('VF faded to a flat line')}else if(/pea/.test(G.rhythm)&&G.M<.1){G.rhythm='asystole';log('Rhythm is now a flat line')}
+    if(CASE.id==='k'&&G.rhythm==='wpea'&&G.ca*.8+G.bic*.35>.6){G.rhythm='pea';log('QRS became narrow after calcium')}if(CASE.id==='k')G.K=Math.max(5.6,G.K-dt*(G.bic?.004:0));
+    const fix=CASE.id==='k'?G.ca*.8+G.bic*.35>.6:CASE.id==='bleed'?G.volu>.72:CASE.id==='asy'?G.sat>84&&rate>3:G.conv!=null;
+    if(G.rhythm==='asystole'&&G.M>.3&&G.E>.2&&G.rnd()<dt*.03){G.rhythm=CASE.id==='vf'?(G.conv?'pea':'vf'):'pea';log('Electrical activity is back')}
+    if(G.rhythm==='pea'&&fix&&G.sat>55&&G.M>.3&&G.E>.15&&G.cpp>12&&(G.conv==null||G.t-G.conv>34)&&G.rnd()<dt*(G.t<G.stun?.008:.035))rosc();
+    if(G.conv!=null)G.cprSince+=((work?1:0)-G.cprSince)*dt/7;
+    G.hr=G.rhythm==='wpea'?38:CASE.id==='bleed'?118:54;G.co2+=(58-G.co2)*dt/150;G.ph=Math.max(6.75,G.ph-dt*.0006*(1-G.CO*1.7));
+    // a heart that gets too little blood runs out of energy and cannot be restarted
+    if(G.M<.03&&G.rhythm==='asystole')G.dead=(G.dead||0)+dt;else G.dead=0;
+    if(G.dead>70||G.t>1500){die();return}
+    if(work&&G.team&&G.firstC!==null&&G.cpp<9.5)G.poor+=dt;else G.poor=Math.max(0,G.poor-dt*2);
+    if(G.poor>16&&G.t-(G.warnT??-99)>40&&G.phase!=='lar'){G.warnT=G.t;const c=G.mon.co2?'CO₂ is only '+Math.round(G.et)+'. ':'I can hardly feel a pulse with compressions. ';say('Lin',c+(G.volu<.55&&G.drive>.7?'The compressions look good. Is he empty?':G.rate>17?'We may be giving too many breaths.':G.off?'Check your hand position.':'Push deeper and faster, or swap.'),4200);log('Team warning: blood flow is too low')}
+    G.br=Math.max(0,G.br-dt*(.0029*(1-Math.min(1,G.CO/.23*Math.min(1,G.sat/85)))+.00025))}
+  else{const nor=G.nor?30*G.nor/(G.nor+.1):0;G.M=Math.min(1,G.M+dt*.0012);const tgt=(47+20*G.M+42*G.E+nor)*clamp(G.volu+.12,.4,1.05);G.map+=(tgt-G.map)*dt/6;G.hr+=((92+48*G.E+(G.volu<.75?26:0)+G.nor*14)-G.hr)*dt/5;G.CO=clamp(G.map/82,.3,1.15);G.cpp=G.map-12;G.co2+=(40*Math.pow(10/clamp(rate,2,30),.7)-G.co2)*dt/40;G.ph=Math.min(7.36,G.ph+dt*.0006);if(G.map<60)G.br=Math.max(0,G.br-dt*.0007);
+    if(G.map<47)G.lowT=(G.lowT||0)+dt;else G.lowT=0;if(G.lowT>45){G.pulse=false;G.found=false;G.conv=null;G.rhythm=CASE.id==='vf'&&!G.am?'vf':'pea';G.lowT=0;log('He arrested again');miss('His blood pressure stayed very low after the pulse returned and he arrested again.');say('Nurse Sam','I have lost the pulse!',3000);refresh()}
+    if(G.sat<55)G.hypT=(G.hypT||0)+dt;else G.hypT=0;if(G.hypT>50){G.hypT=0;G.pulse=false;G.found=false;G.conv=null;G.rhythm='pea';log('He arrested again: no oxygen');miss('He got no oxygen after the pulse returned, so his heart stopped again.');say('Nurse Sam','I have lost the pulse!',3000);refresh()}
+    if(!G.found&&work&&G.t-G.roscT>75){did('late',false);miss('The pulse was back but compressions went on for more than a minute. A sudden rise in CO₂ is the clue.')}
+    if(G.found){G.pcT=(G.pcT||0)+dt;if(G.map>=65)G.pcM=(G.pcM||0)+dt;if(G.sat>=90&&G.sat<=98.4)G.pcO=(G.pcO||0)+dt}}
+  const T=G.tube,x=(G.fio2-.21)/.79,best=(T&&T.eso)||rate<2?35:(G.pulse?90:83)+10*Math.pow(x,.6)-(T&&T.cm>=25?11:0);G.sat+=clamp(best-G.sat,-dt*.24*(.25+G.CO),dt*1.1*(.15+G.CO));G.sat=clamp(G.sat,20,100);
+  const et=T&&T.eso?Math.max(0,11-(G.esoN||0)*4):rate<2&&!G.vents.length?G.et*.985:G.pulse?G.co2*.93:5+64*G.CO*(1-.16*G.E);G.et+=(et-G.et)*dt/(G.pulse?4:3);
+  if(T&&T.eso&&G.t-G.tubeT>50&&G.done.eso===undefined){did('eso',false);miss('The tube was in the gullet and stayed there. No CO₂ trace means take it out.')}}
+/* traces */
+const N=300,Hz=92,tr={e:new Float32Array(N),p:new Float32Array(N),c:new Float32Array(N),i:0,t:0};
+function beatPh(){return tr.ph||0}
+function sample(t){const dt=1/Hz;tr.ph=((tr.ph||0)+dt*(G.hr||60)/60);if(tr.ph>=1){tr.ph-=1;{const ox=G.pulse&&G.mon.spo2;if(!G.dying&&(ox||/pea|sinus/.test(G.rhythm)&&(G.mon.ecg||padsOn())))qrs(ox?G.sat:null)}}const p=tr.ph,g=(c,w,a)=>a*Math.exp(-((p-c)**2)/(2*w*w)),k=(G.hr||60)/75;let e=0;
+  if(G.rhythm==='vf'){const A=.16+.85*G.M;e=A*(.55*Math.sin(t*29+2.2*Math.sin(t*2.7))+.35*Math.sin(t*41+1.7)*Math.sin(t*1.9)+.25*Math.sin(t*19+Math.sin(t*4)))}else if(G.rhythm==='asystole')e=.025*Math.sin(t*2.1);
+  else if(G.rhythm==='wpea')e=g(.3,.045,.75)+g(.39,.04,-.45)+g(.58,.05,.62);else{const s=G.pulse&&CASE.id==='vf'?.2:0;e=g(.2,.024*k,.12)+g(.292,.007*k,-.12)+g(.31,.0095*k,1)+g(.332,.009*k,-.24)+s*smooth(.34,.38,p)*(1-smooth(.5,.7,p))+g(.56,.045*k,CASE.id==='k'?.5:.24)}
+  const w=G.t-G.lastC<1.1;if(w)e+=.55*Math.sin(Math.min(1,G.depth/5.5)*Math.PI*.5)-.25+.05*Math.sin(t*63);const sp=t-(G.spike??-9);if(sp<.05)e=2.4;else if(sp<.12)e=-2;else if(sp<1.5)e=-.5*Math.exp(-sp*2);
+  if(!G.mon.ecg&&!padsOn())e=NaN;else if(!G.mon.ecg&&padQ()<.5)e=e*.6+.12*Math.sin(t*50)*Math.sin(t*3);
+  const q=(p+.55)%1;let pl=G.pulse?(Math.exp(-((q-.22)**2)/.009)+.42*Math.exp(-((q-.48)**2)/.012)):w?.42*G.prime*Math.min(1,G.depth/5.5):.01*Math.sin(t*5);
+  const a=t-G.lastV,cc=a<1.05?0:a<1.35?(a-1.05)/.3:a<22?1+.06*Math.min(1,a/6):0;
+  tr.e[tr.i]=e;tr.p[tr.i]=G.mon.spo2?pl:NaN;tr.c[tr.i]=G.mon.co2&&G.phase!=='lar'?cc*G.et+(w&&cc>0?1.2*Math.sin(t*11.5):0):NaN;tr.i=(tr.i+1)%N}
+function drawMon(){const c=monC,g=mg,d=c.width/(c.clientWidth||238),w=c.width/d,h=c.height/d;g.setTransform(d,0,0,d,0,0);g.fillStyle='#0a1a36';g.fillRect(0,0,w,h);const R=74,tw=w-R-6,L=[[0,h*.39,tr.e,'#3ee07a',.36,.6],[h*.39,h*.25,tr.p,'#4fd3ff',.72,.88],[h*.64,h*.22,tr.c,'#ffd84a',.86/55,.95]];
+  for(const[y,H,a,col,sc,b]of L){g.strokeStyle=col;g.lineWidth=1.6;g.lineJoin='round';g.beginPath();let pen=false;for(let i=0;i<N;i++){const k=(tr.i-i+N)%N;if(i>=N-1)break;const v=a[N-1-i];const gap=(N-1-i-tr.i+N)%N<9;if(gap||Number.isNaN(v)){pen=false;continue}const X=4+(N-1-i)/N*tw,Y=clamp(y+H*b-v*H*sc,y+1,y+H-1);pen?g.lineTo(X,Y):g.moveTo(X,Y);pen=true}g.stroke();if(Number.isNaN(a[(tr.i-1+N)%N])){g.setLineDash([4,5]);g.globalAlpha=.4;g.beginPath();g.moveTo(4,y+H*b);g.lineTo(4+tw,y+H*b);g.stroke();g.setLineDash([]);g.globalAlpha=1}}
+  const num=(y,H,t,col,lab)=>{g.fillStyle=col;g.textAlign='right';g.font='700 '+(H>40?24:19)+'px "JetBrains Mono",monospace';g.fillText(t,w-6,y+H*.5+(H>40?9:7));g.font='600 10px Inter,sans-serif';g.save();g.textAlign='left';g.fillText(lab,w-R,y+H*.5+4);g.restore()};
+  const ecg=G.mon.ecg||padsOn();num(1,h*.37,!ecg||G.rhythm==='vf'?'--':G.rhythm==='asystole'?'0':Math.round(G.hr),'#3ee07a','HR');num(h*.39,h*.25,G.mon.spo2&&(G.pulse||G.prime>.45)?Math.round(G.sat):'--','#4fd3ff','SpO₂');num(h*.64,h*.22,G.mon.co2&&G.phase!=='lar'?Math.round(G.et):'--','#ffd84a','EtCO₂');
+  g.textAlign='left';g.font='700 12px "JetBrains Mono",monospace';g.fillStyle='#ff9b9b';const B=G.cuffBP;g.fillText(G.mon.bp?(B?`BP ${B[0]}/${B[1]} (${B[2]})`:'BP --/--'):'BP off',5,h-6);g.fillStyle='#a9bcd8';g.textAlign='right';g.fillText('CPR '+mmss(G.cyc),w-6,h-5);scrT.needsUpdate=true}
+
+/* ================= CHOICES AFTER RESUSCITATION ================= */
+function careScreen(title,intro,list,cb){const el=$('care'),b=el.firstElementChild,sel=new Set();b.innerHTML=`<h1>${title}</h1><p>${intro}</p><div class="cg">${list.map((g,i)=>`<section><h2>${g.t}</h2>${g.o.map((o,j)=>`<button class="opt${g.one?' one':''}" aria-pressed="false" data-i="${i}" data-j="${j}"><i></i><span>${o[1]}</span></button>`).join('')}</section>`).join('')}</div><button class="go">Done</button>`;
+  b.querySelectorAll('.opt').forEach(x=>x.onclick=()=>{const g=list[x.dataset.i],k=g.o[x.dataset.j][0];if(g.one){for(const o of g.o)if(o[0]!==k)sel.delete(o[0])}sel.has(k)?sel.delete(k):sel.add(k);b.querySelectorAll('.opt').forEach(y=>{const p=sel.has(list[y.dataset.i].o[y.dataset.j][0]);y.setAttribute('aria-pressed',p);y.firstElementChild.textContent=p?'✓':''})});
+  b.querySelector('.go').onclick=()=>{el.hidden=true;let got=0,max=0;const fb=[];for(const g of list){if(g.one){max+=2;const o=g.o.find(o=>sel.has(o[0]));if(o){got+=o[2]?2:0;fb.push([g.t+': '+o[1],o[2]?1:0,o[3]])}else{const r=g.o.filter(o=>o[2]).map(o=>o[1]);fb.push([g.t,-1,'You chose nothing. Best: '+r.join(', or ')+'.'])}}else for(const o of g.o){const on=sel.has(o[0]);if(o[2]){max+=1;if(on)got+=1;fb.push([o[1],on?1:-1,o[3]])}else if(on){got-=1;fb.push([o[1],0,o[3]])}}}
+    cb({sel,score:clamp(got/max,0,1),fb})};el.hidden=false;el.scrollTop=0}
+const careHTML=r=>!r?'':'<h2>Your choices after the pulse came back</h2><div>'+r.fb.map(([n,ok,w])=>`<div class="li"><span>${n}<small>${w}</small></span><b class="${ok>0?'y':'n'}">${ok>0?'Right':ok<0?'Missed':'Wrong'}</b></div>`).join('')+'</div>';
+
+/* ================= REPORT ================= */
+function finish(alive){if(G.phase==='end')return;G.phase='end';mark.visible=false;for(const i of['tools','lar','card','care'])$(i).hidden=true;const c=G.comps,n=c.length||1,rs=c.filter(x=>x.r).map(x=>x.r),pc=f=>c.filter(f).length/n,avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,D=G.done,b=x=>x===true?1:0,pct=x=>Math.round(x*100)+'%';
+  const rate=avg(rs),rok=rs.length?rs.filter(r=>r>=98&&r<=123).length/rs.length:0,dep=avg(c.map(x=>x.d)),dok=pc(x=>x.d>=4.9&&x.d<=6.3),rec=pc(x=>x.recoil),endT=G.roscT??G.t,span=Math.max(1,endT-(G.firstC??endT)),ccf=clamp(G.on/span,0,1),lp=Math.max(0,...G.pauses,G.pulse||alive?0:G.offT),vfS=G.shocks.filter(s=>s.vf),post=avg(G.post),e=G.epiT,start=G.firstC??0,shk=CASE.id==='vf';
+  const arr=e.filter(t=>t<=endT),gaps=arr.slice(1).map((t,i)=>t-arr[i]),dueEnd=arr.length?endT-arr[arr.length-1]:0,gOK=arr.length?(gaps.filter(g=>g>=165&&g<=320).length+(dueEnd<=320?1:0))/(gaps.length+1):0,fs=G.stk.P1&&G.stk.P2?1:0,ci=G.checks.slice(1),gave=k=>G.doses.find(d=>d.k===k);
+  const L=[['First look: danger, response, breathing, pulse',(b(D.danger)+b(D.shout)+b(D.checkTime)+b(D.recog))/4,9],['Called for help early',b(D.call),6],['Hands on the lower half of the breastbone',c.length?b(D.hand):0,5],['Your rate, 100 to 120 a minute',rok,6,c.length?pct(rok)+' of your compressions':'You did not compress'],['Your depth, 5 to 6 cm',c.length?dok:0,6,c.length?pct(dok)+' of your compressions':''],['Your recoil',c.length?rec:0,4,c.length?pct(rec)+' of your compressions':''],['Someone on the chest',clamp((ccf-.45)/.35,0,1),10,pct(ccf)+' of the arrest'],['Pads on bare skin, in the right places',fs?(b(D.bare!==false)*.4+(padQ()>=1?.6:0)):0,6],['Rhythm checks about every 2 minutes',ci.length?ci.filter(x=>x>=95&&x<=165).length/ci.length:G.checks.length?1:0,5,ci.length?'Every '+ci.map(mmss).join(', '):''],['IV or bone access',access()?(D.access&&G.ivTry>2?.5:1):0,5]];
+  if(shk)L.push(['Shocked VF, with everyone clear',vfS.length?(D.clear===false?.3:1):0,10,'Shocks given: '+vfS.length],['Shock energy 120 J or more',vfS.length?vfS.filter(s=>s.J>=120).length/vfS.length:0,3],['Back on the chest after each shock',G.post.length?clamp((14-post)/8,0,1):0,5,G.post.length?'Average '+post.toFixed(1)+' s':''],['Epinephrine 1 mg after 2 failed shocks',arr.length?(D.epiDose===false?.4:1)*(G.doses.find(d=>d.k==='epi').sh>=2?1:.6):0,7],['Amiodarone or lidocaine for VF that will not stop',G.doses.some(d=>(d.k==='amio'&&d.a===300||d.k==='lido')&&d.sh>=2)?1:gave('amio')||gave('lido')?.5:0,5]);
+  else L.push(['Did not shock a rhythm that shocks cannot fix',G.shocks.length?0:1,9,G.shocks.length?'Heart weakened, skin burned, time lost':''],['Epinephrine 1 mg early',arr.length?(D.epiDose===false?.4:1)*clamp((330-(arr[0]-start))/150,0,1):0,9,arr.length?mmss(arr[0]-start)+' after CPR began':'Not given'],['Found and treated the cause',CASE.id==='k'?(gave('ca')?1:gave('bic')?.5:0):CASE.id==='asy'?(G.pulse||G.sat>84?1:.2):(gave('blood')?1:gave('fluid')?.6:0),10,CASE.id==='k'?'High potassium: calcium, with bicarbonate as a second choice. AHA 2025 rates the evidence for both as weak':CASE.id==='asy'?'No oxygen after morphine: good breaths':'Bleeding: blood']);
+  L.push(['Epinephrine every 3 to 5 minutes',gOK,4,gaps.length?'Gaps of '+gaps.map(mmss).join(', '):''],['Airway: tube in the windpipe',G.tube?(G.tube.eso?0:G.tube.cm>=20&&G.tube.cm<=24?1:.6)*(D.tubeSlow===false?.7:1):.35,6,G.tube?G.tube.cm+' cm at the teeth':'Bag and mask only. That is acceptable'],['CO₂ trace used to check the airway and CPR',G.mon.co2?1:0,5]);
+  if(alive)L.push(['After the pulse: MAP 65 or more',G.pcT?clamp((G.pcM||0)/G.pcT*1.4,0,1):0,5],['After the pulse: SpO₂ 90 to 98%',G.pcT?clamp((G.pcO||0)/G.pcT*1.6,0,1):0,4],['Post–cardiac arrest care choices',G.care?G.care.score:0,16]);
+  const sc=clamp(Math.round(100*L.reduce((s,x)=>s+x[1]*x[2],0)/L.reduce((s,x)=>s+x[2],0))-(D.pulseWrong===false?3:0)-(D.teeth===false?2:0),0,ccf<.4?40:ccf<.55||G.tube&&G.tube.eso?47:100),gr=sc>=88?'A':sc>=76?'B':sc>=62?'C':sc>=48?'D':'F';G.score=sc;
+  const tips=[...G.miss];if(rs.length&&rate<98)tips.unshift('Go faster. Your average was '+Math.round(rate)+' a minute.');if(rate>123)tips.unshift('Slow down. Your average was '+Math.round(rate)+' a minute, and the heart needs time to fill.');if(c.length&&dep<4.9)tips.unshift('Push deeper. Your average was '+dep.toFixed(1)+' cm. Aim for 5 to 6 cm.');if(dep>6.3)tips.unshift('Not so deep. Your average was '+dep.toFixed(1)+' cm. Over 6 cm can injure him.');if(lp>10)tips.push('The longest pause was '+lp.toFixed(0)+' s. Keep every pause under 10 s.');if(!arr.length)tips.push('No epinephrine was given. The dose is 1 mg every 3 to 5 minutes.');
+  const E=(()=>{const q=G.care?G.care.sel:new Set(),bi=G.br+(q.has('cool')||q.has('normo')?.05:-.1)-(q.has('v2')?.07:0)-(q.has('b2')?.12:0)-(q.has('v3')?.12:0);if(q.has('x4'))return['He never got the chance to wake up','Care was stopped on the first day. That is too early to know how the brain will recover.'];const m='His brain got too little oxygen for part of the arrest.';return bi>.72?['Day 3: he is awake and talking','He knows his family. Fast, good CPR protected his brain.']:bi>.5?['Day 6: he is awake but weak','He has trouble with memory and needs help every day. '+m]:['Day 10: he has not woken up',m+' Time without good blood flow decides this.']})();
+  const st=(v,l,ok)=>`<div class="${ok?'ok':'no'}"><b class="mono">${v}</b>${l}</div>`,esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]),li=x=>`<div class="li"><span>${esc(x)}</span></div>`;
+  $('report').firstElementChild.innerHTML=`<button class="bk" id="rb">‹ Patient cases</button><div class="top2"><div class="grade" style="color:${gr<'C'?'var(--go)':gr<'E'?'#8a6200':'var(--bad)'}">${gr}</div><div><h1>${alive?'He has a pulse and is going to ICU':'He did not survive'}</h1><p style="margin:0">${sc} out of 100. ${CASE.name}, ${LV.name}.${alive?' Pulse back after '+mmss(G.roscT)+'.':' '}</p><p id="sv"></p></div></div>${alive?`<div class="li" style="border-radius:14px;margin-top:10px"><span style="font-size:15px"><b>${E[0]}</b><small>${E[1]}</small></span></div>`:''}${careHTML(G.care)}
+  <h2>The arrest</h2><div class="stats">${st(pct(ccf),'Someone on the chest, goal 60% or more',ccf>=.6)}${st(lp.toFixed(1)+' s','Longest pause',lp<=10)}${st(rs.length?Math.round(rate):'--','Your average rate a minute',rate>=98&&rate<=123)}${st(c.length?dep.toFixed(1):'--','Your average depth in cm',dep>=4.9&&dep<=6.3)}${st(G.shocks.length,'Shocks',!shk?!G.shocks.length:vfS.length)}${st(arr.length,'Epinephrine doses',arr.length)}</div>
+  ${tips.length?'<h2>Work on this</h2><div>'+tips.slice(0,7).map(li).join('')+'</div>':''}
+  ${c.length?'<h2>Every compression you gave</h2><canvas id="chart"></canvas><p style="font-size:13px;margin-top:6px">Each bar is one compression. The green band is 5 to 6 cm.</p>':''}
+  <h2>Timeline</h2><div>${G.log.map(([t,x])=>`<div class="li"><b class="mono" style="font-size:13px;width:44px;flex:none">${mmss(t)}</b><span>${esc(x)}</span></div>`).join('')}</div>
+  <h2>Checklist</h2><div>${L.map(x=>`<div class="li"><span>${x[0]}${x[3]?`<small>${x[3]}</small>`:''}</span><b class="${x[1]>=.8?'y':x[1]>=.35?'h':'n'}">${x[1]>=.8?'Done':x[1]>=.35?'Partly':'Missed'}</b></div>`).join('')}</div>
+  <p style="font-size:13px;margin:14px 0">Steps and doses follow the American Heart Association 2025 adult cardiac arrest guideline. The body's response is a teaching model, not a prediction. For training only.</p><div class="two"><button class="go alt" id="rl">Patient cases</button><button class="go" id="re">Try again</button></div>`;
+  $('hud').hidden=true;$('report').hidden=false;$('report').scrollTop=0;$('re').onclick=menu;$('rl').onclick=$('rb').onclick=toList;
+  {const X=[];if(!alive)X.push('patient_died');if(ccf<.6)X.push('cpr_long_pauses');if(c.length&&dep<4.9)X.push('cpr_too_shallow');if(dep>6.3)X.push('cpr_too_deep');if(rs.length&&(rate<98||rate>123))X.push('cpr_wrong_rate');if(D.wrongShock===false)X.push('wrong_shock');if(D.clear===false)X.push('shock_not_clear');if(!arr.length)X.push('no_adrenaline');if(shk&&!vfS.length)X.push('vf_not_shocked');if(G.tube&&G.tube.eso)X.push('oesophageal_intubation');
+  try{if(PAR)PAR.postMessage({src:'cpr',type:'result',caseId:'cpr_'+CASE.id,name:CASE.name,level:LV.id,score:sc,grade:gr,survived:!!alive,duration:Math.round(G.t),events:G.log.map(x=>mmss(x[0])+' '+x[1]).slice(-60),mistakes:X,good:L.filter(x=>x[1]>=.8).map(x=>x[0]),bad:L.filter(x=>x[1]<.35).map(x=>x[0])},location.origin)}catch(e){}}
+  const cv=$('chart');if(cv){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(devicePixelRatio||1,2);cv.width=w*dp;cv.height=h*dp;const g=cv.getContext('2d');g.scale(dp,dp);const y=d=>10+(h-20)*d/7.6;g.fillStyle='rgba(62,224,122,.28)';g.fillRect(0,y(5),w,y(6)-y(5));const bw=(w-16)/Math.max(40,c.length);c.forEach((x,i)=>{g.fillStyle=x.d<4.9?'#ffd84a':x.d>6.3?'#ff7b7b':'#4fd3ff';g.fillRect(8+i*bw,10,Math.max(1,bw*.7),y(x.d)-10)})}}
+function menu(){PAUSED=false;$('pause').hidden=true;clearScene();$('care').hidden=true;$('c').classList.remove('gone');U.uP.value=0;G={phase:'start',rhythm:'vf',stk:{}};La=null;view='intro';$('hud').hidden=$('report').hidden=true;$('start').hidden=false;$('flash').style.opacity=0}
+function toList(){menu();$('start').hidden=true;renderList();$('list').hidden=false}
+
+/* ================= INPUT ================= */
+const ptr=new THREE.Vector2();function hitBody(e){ptr.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);cam.updateMatrixWorld();ray.setFromCamera(ptr,cam);return ray.intersectObject(body)[0]}
+let drag=null;
+function down(e){audio();if(!body||PAUSED)return;const p=G.phase;
+  if(p==='comp'){pressDown();return}if(p==='vent'){if(!G.exh)G.sq=true;return}
+  if(p==='tilt'){drag=[e.clientX,e.clientY];return}
+  if(p==='iv'&&G.iva){G.iva.go=true;return}if(p==='io'&&G.ioa){G.ioa.go=true;return}
+  const h=hitBody(e);
+  if(p==='free'){if(h){const k=near(h.point,['P1','P2'],.068)||near(h.point,['RA','LA','LL'],.03);if(k){stick(k[0]==='P'?['P1','P2']:['RA','LA','LL']);stickTap(h)}}return}
+  if(!h)return;
+  if(p==='shout'){if(Math.min(h.point.distanceTo(LM.shL),h.point.distanceTo(LM.shR))<.14){did('shout');G.phase='wait';dock([]);mark.visible=false;{const a=LM.shL,b=LM.shR,sl=clamp((skinY(a.x+.07,a.z-.03)-skinY(a.x-.05,a.z+.02))/.12,-.3,.7);place(0,'flat',a.clone().add(V(0,.004,0)),V(1,sl,-.25),V(sl*.6,-1,0),.1);place(1,'flat',b.clone().add(V(0,.006,0)),V(.8,-.45,-.35),V(-.4,-.85,0),.1)}G.shake=.9;thud(.5,.4,{r:1.3});thud(.5,.4,{r:1.35,w:.3});sfx('cloth',.4);say('You','Sir! Can you hear me?',1800);after(1.9,()=>{say('You','No response.',1600);survey()})}else float('Tap his shoulder','#8a6200')}
+  else if(p==='feel'){if(h.point.distanceTo(LM.neck)<.085){G.feeling=true;G.hold=0;$('ring').style.left=clamp(e.clientX+80,60,innerWidth-60)+'px';$('ring').style.top=clamp(e.clientY-70,60,innerHeight-60)+'px';ringVis(1);place(1,'two',LM.neck.clone().add(V(0,.004,0)),V(.6,-.75,-.45),V(-.4,-.7,.4),.165)}else float('Feel beside the windpipe','#8a6200',h.point)}
+  else if(p==='hands')setHands(h.point);
+  else if(p==='stick')stickTap(h);
+  else if(p==='iv')ivTap(h);else if(p==='io')ioTap(h);
+  else if(p==='finger'){if(h.point.distanceTo(LM.finger)<.1){G.mon.spo2=true;clip.position.copy(LM.finger).add(V(0,.001,0));clip.quaternion.setFromUnitVectors(V(0,0,1),LM.finger.u);clip.visible=true;addX(cable(clip.position.clone(),aed.position.clone().add(V(.05,.1,.1)),[V(-.5,.01,1.15),V(-.1,.01,1.95),V(.45,.01,1.5)],0xe8eef2,.0018));log('Pulse oximeter on');did('spo2');sfx('click',.5,{r:1.3});tone(880,.07,.04,'sine',0,.35);say('Lin',G.pulse?'It is reading.':'Weak signal. That is normal without a pulse.');free()}else float('Tap his fingers','#8a6200')}}
+function move(e){if(La){larMove(e);return}if(G.phase==='tilt'&&drag){G.tilt=clamp(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])/90,0,1);if(G.tilt>=1){drag=null;did('tilt');float('Airway open');hideHands();feel()}}}
+function up(){if(La){larUp();return}pressUp();squeezeUp();ivUp();ioUp();if(G.phase==='tilt'&&drag){drag=null;G.tilt=0}if(G.phase==='feel'&&G.feeling){G.feeling=false;if(G.hold<1){ringVis(0);hideHands()}else feelDone()}}
+const C=$('c');C.addEventListener('pointerdown',e=>{e.preventDefault();down(e)});lc.addEventListener('pointerdown',e=>{e.preventDefault();audio();larDown(e)});addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('blur',up);addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.code==='Space'&&!PAUSED&&!e.repeat&&/comp|vent/.test(G.phase)){e.preventDefault();document.activeElement?.blur();audio();if(G.phase==='comp')pressDown();else if(!G.exh)G.sq=true}});addEventListener('keyup',e=>{if(e.code==='Space'){pressUp();squeezeUp()}});
+$('jm').onclick=()=>jset(-1);$('jp').onclick=()=>jset(1);$('chg').onclick=()=>{audio();charge()};$('clr').onclick=allClear;$('shk').onclick=shock;
+$('spd').onclick=()=>{G.speed=G.speed===1?3:1;$('spd').textContent=G.speed+'x'};
+
+/* ================= LOOP ================= */
+let last=performance.now(),hud=0,mT=0;
+function step(now){let dt=(now-last)/1e3;last=now;if(dt>.6||dt<0||PAUSED)dt=0;const rdt=dt,k=1-Math.exp(-dt*6);const live=G.t!=null&&G.phase!=='end';
+  if(live&&G.speed>1&&/free|wait|stick/.test(G.phase)&&!$('hud').hidden)dt*=G.speed;
+  if(live){G.t+=dt;for(const t of G.timers.filter(t=>t.at<=G.t)){G.timers.splice(G.timers.indexOf(t),1);t.fn();if(G.phase==='end'||G.t==null)break}}
+  if(G.t!=null&&G.phase!=='end'){
+    if(G.phase==='comp'){const d=(performance.now()-(G.now||now))/1e3;if(d>0&&d<.6)chestMove(d);G.now=performance.now();if(LV.hints&&G.t>=G.beat){tone(1568,.025,.06,'triangle');G.beat+=60/110;if(G.beat<G.t)G.beat=G.t+60/110}
+      if(G.team&&!G.tube&&G.count>=28&&G.t-G.lastC>.55&&G.t-G.lastC<4&&(G.lb||0)<2){if(G.t-G.lastV>1.5||!G.lb){linBreath();G.lb=(G.lb||0)+1}}else if(G.t-G.lastC<.3)G.lb=0}
+    else if(G.by==='sam'){const s=G.sam,tired=Math.min(.7,Math.max(0,G.cyc-110)*.012);if(s.rest>0){s.rest-=dt;G.depth=Math.max(0,G.depth-dt*28);if(s.rest<3.1&&s.v===0||s.rest<1.6&&s.v===1){s.v++;linBreath()}}else{s.ph+=dt*108/60;if(s.ph>=1){s.ph-=1;s.n++;if(!G.tube&&s.n>=26&&s.n<=30&&G.phase!=='lar')count('s'+s.n);stroke(5.5-tired,108,true,0);if(G.phase!=='lar'||G.t%1<.5)thud(.8,.42,{p:.35});if(!G.tube&&s.n>=30&&G.phase!=='lar'){s.n=0;s.rest=3.6;s.v=0}}G.depth=(5.5-tired)*Math.sin(Math.PI*clamp(s.ph*1.6,0,1))}}
+    else{G.press=false;G.depth=Math.max(0,G.depth-dt*28);G.now=performance.now()}
+    if(G.team&&G.phase!=='lar'&&(G.tube||G.pulse&&G.by!=='sam'&&G.phase!=='comp')&&G.t-G.lastV>=(G.tube?G.vRate:6)&&!(G.df.clear&&G.df.st==='ready'))linBreath();
+    if(G.auto){G.auto+=dt;if(G.auto>1.5)G.auto=0}
+    const work=G.t-G.lastC<1.2;if(G.firstC!==null&&!G.found){if(work)G.on+=dt;if(!G.pulse)G.cyc+=work?dt:0;G.offT=G.pulse?0:G.t-G.lastC}
+    if(G.phase==='vent'||G.exh){if(G.sq)G.vol=Math.min(1100,G.vol+dt*560);else if(G.exh){G.vol=Math.max(0,G.vol-dt*1500);if(!G.vol)G.exh=false}}
+    const av=G.auto?500*Math.sin(Math.PI*clamp(G.auto/1.5,0,1)):0,vv=Math.max(G.vol,av);
+    if(G.feeling){G.hold+=rdt;ringSet(G.hold/10,G.hold<4.8?'#e0a800':G.hold<=10.5?'#1e9e5a':'#c81e28',Math.floor(G.hold));if(!G.pulse&&G.done.checkTime===undefined&&G.hold>2.6&&!G.gasped){G.gasped=true;G.gasp=1;sfx('gasp2',.3)}if(G.pulse){const b=Math.floor(G.t*G.hr/60);if(b!==G.pb){G.pb=b;buzz(25);tone(110,.1,.22,'sine',70);noise(.08,.12,160)}}}
+    if(G.iva){const A=G.iva;if(A.go)A.v=Math.min(1,A.v+rdt*.42);can.position.copy(can.base).addScaledVector(can.dir,A.v*.022);const f=A.v>=A.at;can.flash.material.color.set(f?0xb0121c:0xf0f4f6);ringSet(A.v,f?'#c81e28':'#5a6b84',f?'●':'');if(A.go&&A.v>=A.at+A.w+.12)ivUp()}
+    if(G.ioa){const A=G.ioa;if(A.go){A.v=Math.min(1,A.v+rdt*.5);hum('drill',.45,1.05-.22*A.v)}ioN.position.y=ioN.y0+.03-.028*A.v;ringSet(A.v,A.v>=A.at?'#1e9e5a':'#5a6b84',A.v>=A.at?'gives':'');if(A.go&&A.v>=.99)ioUp()}
+    if(G.gasp>0)G.gasp=Math.max(0,G.gasp-dt*1.1);if(G.jerk>0)G.jerk=Math.max(0,G.jerk-rdt*3.2);if(G.shake>0)G.shake=Math.max(0,G.shake-dt);
+    if(!G.dying)phys(dt);if(G.phase==='end')return;
+    if(G.cyc<5)G.two=0;else if(G.cyc>=120&&!G.two&&LV.coach&&G.team&&!G.pulse){G.two=1;vox('c2min')}
+    hum('room',.10);if(G.sq)hum('bag',G.vol>1050?.08:.42,1+.1*G.vol/1000);if(G.df.st==='ready'){const c=AC?AC.currentTime:0;if(c-(ST.rd??-9)>.3){ST.rd=c;ST.ri=!ST.ri;tone(ST.ri?1480:1245,.31,.04,'triangle')}}
+    if(!G.dying&&!PAUSED)alarmS(!G.pulse&&/vf|asys/.test(G.rhythm)&&(G.mon.ecg||padsOn())&&G.team?2:G.pulse&&G.mon.spo2&&G.sat<90?1:0);
+    if(G.df.st==='ready'&&G.t-G.df.T>40)disarm();
+    tr.t+=dt;while(tr.t>=1/Hz){tr.t-=1/Hz;sample(G.t-tr.t)}
+    const one=G.tube&&G.tube.eso?.2:1;
+    U.uP.value+=((G.dying?.95:G.pulse?clamp((94-G.sat)/50,0,.6):.3+.5*(1-clamp(G.CO/.24,0,1)*clamp(G.sat/92,0,1)))-U.uP.value)*(1-Math.exp(-dt*(G.pulse?.22:.6)));
+    if(G.tw>0){G.tw=Math.max(0,G.tw-rdt);U.uF.value=.016*Math.max(0,Math.sin(G.tw*8.5))}else U.uF.value=0;if(G.cough>0)G.cough=Math.max(0,G.cough-rdt*1.7);
+    const ownB=G.own&&G.pulse?.007*Math.max(0,Math.sin(G.t*1.75)):0;U.uD.value=G.depth/100;U.uB.value=ownB+(G.cough?.022*Math.max(0,Math.sin(G.cough*13)):0)+lerp(U.uB.value,vv/550*.02*one+Math.sin(Math.PI*(G.gasp||0))*.012,.5);U.uT.value+=((G.tilt||0)*.3-U.uT.value)*k;U.uJ.value=G.jerk?.05*Math.sin(Math.PI*G.jerk):G.cough?.012*Math.max(0,Math.sin(G.cough*13)):G.shake?.006*Math.sin(G.shake*38):0;
+    const y=-G.depth/100,you=G.phase==='comp',sam=G.by==='sam';hands.forEach((h,i)=>{h.dy=(i<2&&you||(i===2||i===3)&&sam)?y:0;h.squeeze=G.phase==='vent'&&i===1?clamp(G.vol/600,0,1)*(G.sq?1:.5):i===5?clamp(av/550,0,1):0});
+    bagBody.scale.set(1-.42*clamp(vv/700,0,1),1-.15*clamp(vv/700,0,1),1.6);
+    if((hud+=rdt)>.09){hud=0;$('clk').textContent=mmss(G.t);
+      const rs=G.comps.slice(-5).filter(c=>c.r).map(c=>c.r),by=sam,r=by?108:rs.length?rs.reduce((a,b)=>a+b)/rs.length:0,Lc=G.comps[G.comps.length-1],dd=by?5.5-Math.min(.7,Math.max(0,G.cyc-110)*.012):Lc?Lc.d:0;const set=(e,t,c)=>{e.textContent=t;e.className='n '+c};
+      if(!$('coach').hidden){set($('rate'),r?Math.round(r):'--',!r||r>=98&&r<=123?'':r<98?'lo':'hi');set($('dcm'),dd?dd.toFixed(1):'--',!dd||dd>=4.9&&dd<=6.3?'':dd<4.9?'lo':'hi');set($('perf'),Math.round(clamp(G.cpp/30,0,1)*100)+'%',G.cpp>15?'':G.cpp>9?'lo':'hi')}
+      if(you){const cn=$('cnt');cn.children[0].textContent=G.tube?G.count:G.count;cn.children[1].textContent=G.tube?'Do not stop for breaths':G.count>=30?(G.team?'Pause: Lin gives 2 breaths':'Breaths now'):'of 30';cn.className='ui'+(G.team?' nar':'')+(!G.tube&&G.count>=30?' due':'')}
+      const of=G.firstC!==null&&!G.pulse&&!G.dying&&G.offT>2.5&&!/vent|feel|lar/.test(G.phase)&&!(sam&&G.sam.rest>0);$('off').hidden=!of;if(of)$('off').textContent='Off the chest '+Math.floor(G.offT)+' s';
+      const e=G.epiT[G.epiT.length-1];$('epi').hidden=!LV.coach||G.dying||e==null||G.found||G.phase==='lar';if(e!=null)$('epi').textContent='Epinephrine '+mmss(G.t-e)+' ago';
+      if((mT+=.09)>1){mT=0;advise()}if(G.team&&!$('mon').hidden)drawMon();if(La)task($('task').children[0].textContent,$('task').children[1].textContent)}
+    $('dep').lastElementChild.style.width=clamp(G.depth/7.5,0,1)*100+'%';if(La)drawLar(rdt);
+  }
+  if(mark.visible){const s=(mark.big||1)*(1+.12*Math.sin(now/190));mark.scale.set(s,s,s)}
+  const v=VIEWS[view],kc=1-Math.exp(-rdt*4.2),port=innerHeight>innerWidth?.16:0,sh=!port&&G.team&&/lead|chest|arm|leg|hand|head/.test(view)?.15:0;cp.lerp(V(v[0][0]-port,v[0][1]+port+PATIENT.dy,v[0][2]+sh),kc);ct.lerp(V(v[1][0],v[1][1]+PATIENT.dy*(view==='chest'||view==='lead'?1.3:.4),v[1][2]+sh),kc);{const w=innerWidth,h=innerHeight,o=port&&G.t!=null&&G.phase!=='end'?-Math.round(($('side').offsetHeight+(G.team?96:40))*.42):0;const st=G.phase==='start',ox=st&&!port?-Math.round(w*.24):0,oy=st&&port?Math.round(h*.2):o;if(oy!==cam.vo||ox!==cam.vx||w!==cam.vw){cam.vo=oy;cam.vx=ox;cam.vw=w;oy||ox?cam.setViewOffset(w,h,ox,oy,w,h):cam.clearViewOffset()}}cam.position.copy(cp);if(G.phase==='comp')cam.position.y-=G.depth*.0016;cam.lookAt(ct);
+  if(hands.length===6)updHands(1-Math.exp(-rdt*14));
+  if(!window.__skip&&$('lar').hidden&&$('list').hidden)R.render(S3,cam)}
+function ringSet(f,c,t){$('arc').setAttribute('stroke-dasharray',clamp(f,0,1)*239+' 239');$('arc').setAttribute('stroke',c);$('rtx').textContent=t;$('rtx').style.fontSize=String(t).length>3?'15px':''}
+function loop(now){if(!window.__stop)step(now);requestAnimationFrame(loop)}
+
+/* ================= BOOT ================= */
+function seg(id,list,get,set){const d=$(id);const draw=()=>d.replaceChildren(...list.map(x=>{const b=document.createElement('button');b.innerHTML=x.name+'<small>'+x.sub+'</small>';b.setAttribute('aria-pressed',get()===x);b.onclick=()=>{set(x);draw()};return b}));draw()}
+let booted=false;
+async function pickMan(){const c=CASE;if(!booted)return;const b=$('play');if(!MENB[c.man]){b.disabled=true;b.textContent='Bringing in the patient…'}try{await loadBody(c.man);if(CASE!==c)return;$('load').textContent=''}catch(e){if(CASE===c){b.textContent='Could not load the patient';$('load').textContent='Check your connection, then choose the case again.'}return}b.disabled=false;b.textContent='Start'}
+function renderList(){$('levels').replaceChildren(...LEVELS.map(l=>{const b=document.createElement('button');b.textContent=l.name;b.setAttribute('aria-pressed',l===LV);b.onclick=()=>{LV=l;try{if(PAR&&PAR.setDiff)PAR.setDiff(l.id);else localStorage.setItem('aesthesiasim_settings',JSON.stringify({...setts(),diff:l.id}))}catch(e){}renderList()};return b}));$('dinfo').textContent=LV.sub;const keep=CASE;
+  $('cases').replaceChildren(...CASES.map((c,i)=>{CASE=c;const b=document.createElement('button'),best=bestOf(c.id);b.className='case';b.innerHTML=`<span class="av" style="background:${['#c0563f','#3f7cc0','#7a4fc0','#2e8a6a'][i]}">${c.name[0]}</span><span><h3>${c.name}, ${c.age}M${locked()?'<span class="pro">🔒 PRO</span>':''}</h3><span class="sub">${c.sub}</span><span class="meta"><span class="risk">Hospital ward</span><span aria-label="Difficulty ${c.stars} of 3">${'●'.repeat(c.stars)}${'○'.repeat(3-c.stars)}</span>${best!=null?`<span class="best">Best ${Math.round(best/10)}/100</span>`:''}</span></span>`;b.onclick=()=>{CASE=c;if(locked()){$('wall').hidden=false;return}brief()};return b}));CASE=keep}
+function brief(){$('bT').textContent=CASE.name+', '+CASE.age+'M';$('bS').textContent=CASE.sub+'. '+LV.name+' level.';$('list').hidden=true;$('start').hidden=false;if(MEN[CASE.man]&&MENB[CASE.man])wear(CASE.man);pickMan()}
+renderList();seg('dom',DOM,()=>HANDED,x=>{HANDED=x;try{localStorage.setItem('cpr-hand',x===DOM[1]?'l':'r')}catch(e){}});
+$('play').onclick=()=>{if(locked()){$('wall').hidden=false;return}audio();newGame()};
+$('toMain').onclick=$('pMa').onclick=leave;$('toList').onclick=$('pLi').onclick=toList;$('wB').onclick=()=>{$('wall').hidden=true};$('wU').onclick=()=>{if(PAR){PAR.closeCpr();PAR.showUpgrade()}else location.href='/'};
+$('again').onclick=()=>{up();PAUSED=true;$('pause').hidden=false};$('pGo').onclick=()=>{PAUSED=false;$('pause').hidden=true;G.now=performance.now()};$('pRe').onclick=()=>{menu();newGame()};
+addEventListener('message',e=>{if(PAR&&e.source===PAR&&e.data&&e.data.src==='aesthesiasim'&&e.data.type==='saved'){const x=$('sv');if(x)x.textContent=e.data.text}});
+try{await Promise.all([loadBody(CASE.man),loadHands()]);$('load').textContent='';$('play').disabled=false;$('play').textContent='Start';booted=true;requestAnimationFrame(loop);if(!MENB[CASE.man]&&CASE.man)pickMan();(async()=>{for(const k in MEN)try{await loadBody(k)}catch(e){}})()}catch(e){console.error(e);const b=$('play');b.disabled=false;b.textContent='Could not load. Try again';b.onclick=()=>location.reload();$('load').textContent='Check your connection.'}
+if(LOCAL){window.__snd={vox,count,vplay,VMAP,voxSay,audio,sfx,hum,thud,qrs,alarmS,bagS,refillS,lubdub,SB,get AC(){return AC}};window.__vent=vent;window.__gown=()=>{openGown();return topOnly.info};window.__cpr={get G(){return G},get La(){return La},set view(v){view=v},step,get LM(){return LM},get body(){return body},MENB,cam,THREE,U,top,HEEL,POSES,cprHands,setLevel:i=>LV=LEVELS[i],setCase:i=>{CASE=CASES[i];return loadBody(CASE.man)},hands,place,VIEWS}}
+</script>
+</body>
+</html>
