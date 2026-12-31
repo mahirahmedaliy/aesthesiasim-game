@@ -182,13 +182,13 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
             false = model is already lying on its back, head towards -z, face up
    marks   distances from the top of the head, as a fraction of body length */
 const MEN={
-  heavy:{url:'assets/obese.glb.json',standing:true,height:1.78,armNear:58,armFar:26,sx:.25,arm:[.51,.855,.37],shin:[-.14,.765],sh:.2,gown:[.46,.44,.5],dy:.1,skin:['#c4987f','#d9b09a','#94614a','#9a5a48'],
+  heavy:{eyes:[[-.0427,.1467,.0117],[.0207,.1447,.0113]],lid:'#d8a28b',url:'assets/obese.glb.json',standing:true,height:1.78,armNear:58,armFar:26,sx:.25,arm:[.51,.855,.37],shin:[-.14,.765],sh:.2,gown:[.46,.44,.5],dy:.1,skin:['#c4987f','#d9b09a','#94614a','#9a5a48'],
     marks:{mouth:.097,neck:.16,shoulder:.22,sternum:.268,padHigh:.215,padLow:.31}},
-  old:{url:'assets/oldman.glb.json',standing:true,height:1.7,armNear:62,armFar:22,sx:.17,arm:[.472,.83,.31],shin:[-.065,.715],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c39a85','#d2ad98','#8f6350','#8a5546'],
+  old:{eyes:[[-.042,.1293,.0094],[.0196,.1283,.0098]],lid:'#cd9f86',url:'assets/oldman.glb.json',standing:true,height:1.7,armNear:62,armFar:22,sx:.17,arm:[.472,.83,.31],shin:[-.065,.715],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c39a85','#d2ad98','#8f6350','#8a5546'],
     marks:{mouth:.0965,neck:.155,shoulder:.22,sternum:.28,padHigh:.212,padLow:.305}},
-  young:{url:'assets/man.glb.json',standing:true,height:1.8,armNear:62,armFar:22,sx:.17,arm:[.455,.8,.3],shin:[-.085,.705],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c79273','#dba988','#8f5c43','#7c4636'],
+  young:{eyes:[[-.0304,.1327,.0097],[.0296,.132,.0099]],lid:'#d9a383',url:'assets/man.glb.json',standing:true,height:1.8,armNear:62,armFar:22,sx:.17,arm:[.455,.8,.3],shin:[-.085,.705],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#c79273','#dba988','#8f5c43','#7c4636'],
     marks:{mouth:.093,neck:.142,shoulder:.2,sternum:.267,padHigh:.2,padLow:.292}},
-  middle:{url:'assets/olderman.glb.json',standing:true,height:1.76,armNear:62,armFar:22,sx:.17,arm:[.445,.78,.295],shin:[-.082,.72],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#d3a18d','#e2b7a4','#a06a56','#a35f50'],
+  middle:{eyes:[[-.0313,.132,.0097],[.0296,.1316,.0097]],lid:'#dba48c',url:'assets/olderman.glb.json',standing:true,height:1.76,armNear:62,armFar:22,sx:.17,arm:[.445,.78,.295],shin:[-.082,.72],sh:.16,gown:[.35,.42,.2],dy:0,skin:['#d3a18d','#e2b7a4','#a06a56','#a35f50'],
     marks:{mouth:.096,neck:.151,shoulder:.243,sternum:.288,padHigh:.218,padLow:.312}}};
 
 const CASES=[
@@ -301,7 +301,7 @@ function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.
 const trolley=new THREE.Group();{const red=mat(0xc3323a,{roughness:.45});trolley.add(box(.5,.72,.42,red,0,.5,0,.03));for(let i=0;i<4;i++)trolley.add(box(.012,.14,.36,0xd84a51,-.255,.27+i*.165,0,.005),box(.02,.018,.16,0xe6ecef,-.268,.3+i*.165,0,.006));trolley.add(box(.54,.03,.46,0xe6ecef,0,.875,0));trolley.position.set(1.0,0,-1.2);trolley.visible=false;S3.add(trolley)}
 
 /* body bends in the shader: compression dent, chest rise, head tilt, shock jerk */
-const U={uC:{value:V(0,.2,.45)},uD:{value:0},uB:{value:0},uT:{value:0},uJ:{value:0},uN:{value:V(0,.05,.26)},uP:{value:0},uF:{value:0},uV:{value:V(-9,0,0)},uW:{value:V(1,0,0)},uG:{value:new THREE.Vector4(0,1,1,-1)},uGc:{value:new THREE.Color()}};
+const U={uC:{value:V(0,.2,.45)},uD:{value:0},uB:{value:0},uT:{value:0},uJ:{value:0},uN:{value:V(0,.05,.26)},uP:{value:0},uF:{value:0},uV:{value:V(-9,0,0)},uW:{value:V(1,0,0)},uG:{value:new THREE.Vector4(0,1,1,-1)},uGc:{value:new THREE.Color()},uEa:{value:V()},uEb:{value:V()},uLid:{value:new THREE.Color()}};
 const DEF=`uniform vec3 uC,uN;uniform float uD,uB,uT,uJ,uF;uniform vec3 uV,uW;
 float hf(vec3 p){vec2 q=p.xz-uC.xz;float up=smoothstep(.04,.15,p.y);
  return up*(-uD*exp(-(q.x*q.x/.024+q.y*q.y/.0155))+uB*exp(-(q.x*q.x/.034+(q.y-.02)*(q.y-.02)/.03)))+uJ*exp(-(q.y*q.y)/.11)*(.5+.5*smoothstep(0.,.12,p.y));}
@@ -310,8 +310,14 @@ function bend(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShade
   .replace('#include <beginnormal_vertex>',`vec3 objectNormal=normal;vec3 dp=position;{float e=.004;float h0=hf(dp);objectNormal=normalize(objectNormal+vec3(-(hf(dp+vec3(e,0,0))-h0)/e,0.,-(hf(dp+vec3(0,0,e))-h0)/e)*max(0.,normal.y));dp.y+=h0;{vec3 q=dp-uV;float a=dot(q,uW),b=length(q-uW*a);dp.y+=uF*smoothstep(.06,.36,a)*smoothstep(.13,.08,b);}tiltv(dp,objectNormal);}\n#ifdef USE_TANGENT\nvec3 objectTangent=vec3(tangent.xyz);\n#endif`)
   .replace('#include <begin_vertex>','vec3 transformed=dp;'+(m.under?'vGp=position;':''));
   /* under the open gown, tiny gaps show the body itself: colour it like the skin above */
-  if(m.under){s.vertexShader='varying vec3 vGp;\n'+s.vertexShader;s.fragmentShader=s.fragmentShader.replace('#include <common>','varying vec3 vGp;uniform vec4 uG;uniform vec3 uGc;\n#include <common>').replace('#include <map_fragment>','#include <map_fragment>\nfloat ug=length(vec2(vGp.x/uG.y,(vGp.z-uG.x)/uG.z))<1.&&vGp.y>uG.w&&uG.w>0.?1.:0.;diffuseColor.rgb=mix(diffuseColor.rgb,uGc,ug);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ug*.8));')}
-  if(!m.noTint)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uP;').replace('#include <map_fragment>',`#include <map_fragment>
+  if(m.under){s.vertexShader='varying vec3 vGp;\n'+s.vertexShader;s.fragmentShader=s.fragmentShader.replace('#include <common>',`varying vec3 vGp;uniform vec4 uG;uniform vec3 uGc,uEa,uEb,uLid;
+/* closed eyelids, painted on the face in body space. e = eye centre x, z and half its width. returns colour and cover */
+float lidMask(vec3 e){vec2 q=(vGp.xz-e.xy)*1000.;q.y-=.3;return smoothstep(1.42,.8,length(q/vec2(e.z*1000.+3.2,6.2)))*smoothstep(.06,.08,vGp.y);}
+vec4 lidCol(vec3 e){vec2 q=(vGp.xz-e.xy)*1000.;float hw=e.z*1000.,u=q.x/hw,in1=1.-smoothstep(.92,1.18,abs(u)),d=q.y-3.4*(1.-u*u)+.6;
+ vec3 c=uLid*vec3(.86,.78,.76)*(1.+.13*exp(-(d+3.6)*(d+3.6)/5.));c*=1.-vec3(.3,.38,.4)*in1*exp(-(d+7.4)*(d+7.4)/1.3);c*=1.-vec3(.26,.34,.36)*in1*exp(-(d-1.1)*(d-1.1)/3.5);
+ float ls=.5+.5*sin(q.x*7.+d*u*3.);c=mix(c,vec3(.035,.018,.012),in1*max(.82*smoothstep(1.05,.25,abs(d)*(1.+.45*abs(u))),.4*ls*smoothstep(2.3,.6,d)*step(0.,d)));return vec4(c,lidMask(e));}
+#include <common>`).replace('#include <map_fragment>','#include <map_fragment>\nfloat ug=length(vec2(vGp.x/uG.y,(vGp.z-uG.x)/uG.z))<1.&&vGp.y>uG.w&&uG.w>0.?1.:0.;diffuseColor.rgb=mix(diffuseColor.rgb,uGc,ug);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ug*.8));\n{float a=lidMask(uEa),b=lidMask(uEb);vec3 e=a>b?uEa:uEb;vec2 q=(vGp.xz-e.xy)*1000.;normal=normalize(mix(normal,(viewMatrix*vec4(normalize(vec3(q.x/e.z*.0004,1.,q.y*.06)),0.)).xyz,max(a,b)*.5));}')}
+  if(!m.noTint)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uP;').replace('#include <map_fragment>',`#include <map_fragment>${m.under?'\n{vec4 a=lidCol(uEa),b=lidCol(uEb);diffuseColor.rgb=mix(mix(diffuseColor.rgb,a.rgb,a.a),b.rgb,b.a);}':''}
   {float sk=smoothstep(.03,.12,diffuseColor.r-diffuseColor.b),l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.93,1.22)*l*.92,uP*sk);}`)};m.customProgramCacheKey=()=>'bend'+(m.noTint?1:0)+(m.under?'u':'');return m}
 
 /* ---------- loading ---------- */
@@ -343,7 +349,7 @@ async function loadBody(key){
   LM={sternum:pt(0,q.sternum),mouth:pt(0,q.mouth),neck:pt(-.05,q.neck),shL:pt(-PATIENT.sh,q.shoulder),shR:pt(PATIENT.sh,q.shoulder),padHigh:pt(-.08,q.padHigh),padLow:pt(.13,q.padLow),fore:pt(0,.045)};const band=(s,a,w=.018)=>{const m=V();let c=0;for(let i=0;i<n;i++){const x=ox[i]*s;if(x>a-w&&x<a+w){m.x+=pos[i*3];m.y=Math.max(m.y,pos[i*3+1]);m.z+=pos[i*3+2];c++}}m.x/=c||1;m.z/=c||1;return m};/* a point on the arm, found from where the vertices sat before the arm was lowered */const armAt=(s,a)=>{const p=band(s,a);p.u=band(s,a+.03).sub(band(s,a-.03)).setY(0).normalize();p.y=top(p.x,p.z);return p};Object.assign(LM,{vein:armAt(-1,PATIENT.arm[0]),finger:armAt(-1,PATIENT.arm[1]),cuff:armAt(1,PATIENT.arm[2]),shin:pt(PATIENT.shin[0],PATIENT.shin[1]),RA:pt(-.125,q.padHigh-.013),LA:pt(.125,q.padHigh-.013),LL:pt(.105,q.padLow+.063)});
   const hm=new Float32Array(140*130);{const put=(x,y,z)=>{const a=Math.round((x+1.05)/.015),b=Math.round((z+.05)/.015);if(a>=0&&a<140&&b>=0&&b<130&&hm[b*140+a]<y)hm[b*140+a]=y},I=geo.index,N=I?I.count:n;for(let i=0;i<N;i+=3){const t=[0,1,2].map(o=>(I?I.getX(i+o):i+o)*3),m=[0,1,2].map(o=>(pos[t[0]+o]+pos[t[1]+o]+pos[t[2]+o])/3);for(const a of t){put(pos[a],pos[a+1],pos[a+2]);put((pos[a]+m[0])/2,(pos[a+1]+m[1])/2,(pos[a+2]+m[2])/2)}put(...m)}}
   MENB[key]={body,LM,hm};if(CASE.man===key)wear(key)}
-function wear(key){if(body)S3.remove(body);PATIENT=MEN[key];H=PATIENT.height;body=MENB[key].body;LM=MENB[key].LM;HM2=MENB[key].hm;S3.add(body);U.uC.value.copy(LM.sternum);U.uV.value.copy(LM.vein);U.uW.value.copy(LM.vein.u);U.uN.value.set(0,.05,PATIENT.marks.neck*H+.015)}
+function wear(key){if(body)S3.remove(body);PATIENT=MEN[key];H=PATIENT.height;body=MENB[key].body;LM=MENB[key].LM;HM2=MENB[key].hm;S3.add(body);U.uEa.value.fromArray(PATIENT.eyes[0]);U.uEb.value.fromArray(PATIENT.eyes[1]);U.uLid.value.set(PATIENT.lid);U.uC.value.copy(LM.sternum);U.uV.value.copy(LM.vein);U.uW.value.copy(LM.vein.u);U.uN.value.set(0,.05,PATIENT.marks.neck*H+.015)}
 /* texture seams split vertices: average normals across the splits so no lines show */
 function weldNormals(g){const p=g.attributes.position,n=g.attributes.normal,m=new Map();for(let i=0;i<p.count;i++){const k=(p.getX(i)*2e4|0)+','+(p.getY(i)*2e4|0)+','+(p.getZ(i)*2e4|0);(m.get(k)||m.set(k,[]).get(k)).push(i)}
   for(const a of m.values())if(a.length>1){let x=0,y=0,z=0;for(const i of a){x+=n.getX(i);y+=n.getY(i);z+=n.getZ(i)}const l=Math.hypot(x,y,z)||1;for(const i of a)n.setXYZ(i,x/l,y/l,z/l)}}
