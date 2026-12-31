@@ -145,7 +145,7 @@ h2{font-size:17px;margin:20px 0 8px}
     <div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3ee07a" stroke-width="2.2"><path d="M2 13h5l2-6 3 12 3-9 2 3h5"/></svg></i><div><b>CPR</b><small>Adult cardiac arrest · first look to ICU</small></div></div>
     <div class="segd" id="levels"></div><div class="dinfo" id="dinfo"></div>
     <div class="info"><b>You find him on the floor</b><br>Check him, call for help and start CPR. Press and let go on his chest to compress. When the team arrives you lead: shocks, drugs, airway and the cause.</div>
-    <div class="h2">Patient cases</div><div id="cases"></div>
+    <div class="h2">Patient cases</div><div id="cases"><div class="info" id="wait">Loading the patients…</div></div>
   </div></div>
   <div class="sheet" id="start" hidden><div>
     <button class="bk" id="toList">‹ Patient cases</button>
@@ -160,6 +160,14 @@ h2{font-size:17px;margin:20px 0 8px}
   <div class="box" id="pause" hidden><div><h3>Paused</h3><p>The clock has stopped.</p><button class="go" id="pGo">Continue</button><button class="go alt" id="pRe">Start this case again</button><button class="go alt" id="pLi">Patient cases</button><button class="go alt" id="pMa">Main menu</button></div></div>
   <div class="box" id="wall" hidden><div><div style="font-size:36px;line-height:1.2">🔒</div><h3>CPR cases are Pro</h3><p>Unlock <b>AesthesiaSim Pro</b> to run all 4 cardiac arrests, plus every anaesthesia case, the crisis drills and the clinical exam.</p><button class="go" id="wU">⭐ Unlock Pro</button><button class="go alt" id="wB">Back to patient cases</button></div></div>
 </div>
+<script>
+/* works before (and without) the 3D part: the way back, and a clear message if this device cannot show 3D */
+document.getElementById('toMain').onclick=function(){try{if(window.parent!==window&&window.parent.closeCpr){window.parent.closeCpr();return}}catch(e){}location.href='/'};
+function cprFail(t){var w=document.getElementById('wait');if(w)w.innerHTML='<b>The CPR cases could not open</b><br>'+t}
+(function(){var ok=false;try{var c=document.createElement('canvas');var g=c.getContext('webgl2')||c.getContext('webgl');ok=!!g;var x=g&&g.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){}
+if(!ok)cprFail('This browser cannot show 3D. Update it, or try Chrome or Safari on another device.');
+else setTimeout(function(){cprFail('The connection is slow. Go back to the main menu and open CPR again.')},45000)})();
+</script>
 <script type="importmap">{"imports":{"three":"/vendor/three160/three.module.min.js","three/addons/":"/vendor/three160/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
